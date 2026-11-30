@@ -1,0 +1,53 @@
+<view class="page">
+    <!-- 宝宝切换 -->
+    <scroll-view class="baby-bar" scroll-x enable-flex>
+        <view
+            wx:for="{{babies}}"
+            wx:key="id"
+            class="baby-chip {{index === currentBabyIndex ? 'active' : ''}}"
+            data-index="{{index}}"
+            bindtap="onSwitchBaby"
+        >
+            <view class="baby-avatar">{{item.initial}}</view>
+            <view class="baby-meta">
+                <text class="baby-name">{{item.name}}</text>
+                <text class="baby-age">{{item.ageText}}</text>
+            </view>
+        </view>
+    </scroll-view>
+
+    <!-- 瀑布流 -->
+    <view class="waterfall">
+        <view class="column">
+            <view
+                wx:for="{{leftColumn}}"
+                wx:key="id"
+                class="card"
+                style="height: {{item.height}}rpx; background: {{item.color}};"
+                data-id="{{item.id}}"
+                bindtap="onOpenPost"
+            >
+                <text class="card-title">{{item.title}}</text>
+                <text class="card-date">{{item.date}}</text>
+            </view>
+        </view>
+        <view class="column">
+            <view
+                wx:for="{{rightColumn}}"
+                wx:key="id"
+                class="card"
+                style="height: {{item.height}}rpx; background: {{item.color}};"
+                data-id="{{item.id}}"
+                bindtap="onOpenPost"
+            >
+                <text class="card-title">{{item.title}}</text>
+                <text class="card-date">{{item.date}}</text>
+            </view>
+        </view>
+    </view>
+
+    <view class="empty-tip">以上为占位数据，接入后端后替换</view>
+
+    <!-- 发布 -->
+    <view class="fab" bindtap="onCreatePost">＋</view>
+</view>
