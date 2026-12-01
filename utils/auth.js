@@ -1,0 +1,146 @@
+/**
+ * 登录链路：静默登录 → 短信绑定 → 持 token 调业务接口。
+ *
+ * 对应 baby-growth/docs/api/auth.md 的五步。三条硬规则：
+ *   1. token 只存 globalData + storage 两处，页面不自己拼 Authorization（request.js 统一注入）
+ *   2. **单飞**：并发请求同时发现没 token 时，只能触发一次静默登录，否则会拿两次 ticket 互相覆盖
+ *   3. ticket 只在 needPhone=true 时返回且 10 分钟过期；过期后重新走静默登录，**不是重试发短信**
+ */
+const { request } = require('./request');
+
+/**
+ * 登录流程的并发锁。
+ * Promise 本身是"结果"，这里存的是"正在进行的登录"，第二个调用方直接复用同一个 Promise。
+ */
+let inflight = null;
+
+function saveSession(token, userId) {
+    const app = getApp();
+    app.globalData.token = token || '';
+    app.globalData.userId = userId || null;
+    wx.setStorageSync('token', token || '');
+    wx.setStorageSync('userId', userId || '');
+}
+
+function clearSession() {
+    const app = getApp();
+    app.globalData.token = '';
+    app.globalData.userId = null;
+    app.globalData.loginTicket = '';
+    wx.removeStorageSync('token');
+    wx.removeStorageSync('userId');
+}
+
+/** wx.login 包成 Promise；拿不到 code 直接失败，不静默继续（否则后端会 9002） */
+function wxLogin() {
+    return new Promise((resolve, reject) => {
+        wx.login({
+            success(res) {
+                if (res.code) {
+                    resolve(res.code);
+                } else {
+                    reject(new Error('微信登录失败：未取到 code'));
+                }
+            },
+            fail(err) {
+                reject(new Error(`微信登录失败：${(err && err.errMsg) || '未知错误'}`));
+            },
+        });
+    });
+}
+
+/** 取本次静默登录要发的 code：mock 模式用固定值，真实环境走 wx.login */
+async function loginCode() {
+    const { devOpenid } = getApp().globalData;
+    if (devOpenid) {
+        return `mock:${devOpenid}`;
+    }
+    return wxLogin();
+}
+
+/**
+ * 静默登录。
+ * @returns {Promise<{needPhone:boolean, ticket:string|null, token:string|null, userId:number|null}>}
+ */
+async function silentLogin() {
+    const data = await request({
+        url: '/auth/login/silent',
+        method: 'POST',
+        data: { code: await loginCode() },
+    });
+
+    if (!data.needPhone) {
+        saveSession(data.token, data.userId);
+    } else {
+        // ticket 交给登录页；放 globalData 而不是 URL 参数，ticket 很长
+        getApp().globalData.loginTicket = data.ticket;
+    }
+    return data;
+}
+
+/**
+ * 确保已登录。已有 token 直接返回；否则触发（或复用）一次静默登录。
+ * @returns {Promise<{needPhone:boolean, ticket?:string, token?:string, userId?:number}>}
+ */
+function ensureLogin() {
+    const app = getApp();
+    if (app.globalData.token) {
+        return Promise.resolve({ needPhone: false, token: app.globalData.token, userId: app.globalData.userId });
+    }
+    if (inflight) {
+        return inflight;
+    }
+    inflight = silentLogin().finally(() => {
+        // 无论成败都要放开锁，否则一次失败会把后续所有请求卡在这个 Promise 上
+        inflight = null;
+    });
+    return inflight;
+}
+
+/** 清掉本地会话后重新登录。401 时调用（token 被换密钥/用户被删）。 */
+function relogin() {
+    clearSession();
+    return ensureLogin();
+}
+
+/**
+ * 发验证码。**每次都重新取 captchaToken**——它是一次性的，复用必然 400/1001。
+ * @returns {Promise<{retryAfterSeconds:number}>}
+ */
+async function sendLoginCode(phone, ticket) {
+    const { captchaToken } = await request({ url: '/auth/captcha' });
+    return request({
+        url: '/auth/sms/send',
+        method: 'POST',
+        data: { phone, ticket, captchaToken },
+    });
+}
+
+/**
+ * 校验验证码并登录。成功即写入 token。
+ * @returns {Promise<{token:string, userId:number}>}
+ */
+async function verifyLoginCode(phone, code, ticket) {
+    const data = await request({
+        url: '/auth/sms/verify',
+        method: 'POST',
+        data: { phone, code, ticket },
+    });
+    saveSession(data.token, data.userId);
+    return data;
+}
+
+/** 当前用户（用于校验本地 token 是否还有效） */
+function me() {
+    return request({ url: '/auth/me' });
+}
+
+module.exports = {
+    ensureLogin,
+    silentLogin,
+    relogin,
+    sendLoginCode,
+    verifyLoginCode,
+    me,
+    clearSession,
+};

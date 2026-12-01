@@ -1,0 +1,30 @@
+<view class="page">
+    <view class="bar">
+        <text class="bar-cancel" bindtap="onBack">取消</text>
+        <text class="bar-title">写给 {{childName}}</text>
+        <view class="bar-submit {{canSubmit && !submitting ? '' : 'disabled'}}" bindtap="onSubmit">发表</view>
+    </view>
+
+    <view class="editor">
+        <input
+            class="title-input"
+            maxlength="{{titleMax}}"
+            placeholder="这一刻的标题"
+            placeholder-class="placeholder"
+            value="{{title}}"
+            bindinput="onTitleInput"
+        />
+        <textarea
+            class="content-input"
+            maxlength="{{contentMax}}"
+            placeholder="今天发生了什么？"
+            placeholder-class="placeholder"
+            value="{{content}}"
+            bindinput="onContentInput"
+            auto-height
+        />
+        <view class="counter">{{title.length}}/{{titleMax}}　{{content.length}}/{{contentMax}}</view>
+    </view>
+
+    <view class="tip">图片上传尚未开放，本期只能发文字</view>
+</view>

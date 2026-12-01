@@ -1,25 +1,205 @@
-const app = getApp();
+const api = require('../../utils/api');
+const auth = require('../../utils/auth');
+const { ageText, formatDay, initial } = require('../../utils/format');
+
+const PAGE_SIZE = 10;
 
 Page({
     data: {
-        babies: [
-            { id: 1, name: '小满', initial: '满', ageText: '1 岁 3 个月' },
-            { id: 2, name: '小禾', initial: '禾', ageText: '3 个月' },
-        ],
+        /** loading | needLogin | error | noFamily | noChild | ready */
+        state: 'loading',
+        errorText: '',
+
+        families: [],
+        currentFamilyId: null,
+        currentFamilyName: '',
+        writable: true,
+
+        babies: [],
         currentBabyIndex: 0,
-        // 实际数据来自后端 /api/posts?babyId=&cursor=，这里先用占位数据跑通布局
-        leftColumn: [
-            { id: 1, title: '第一次翻身', date: '2026-11-20', height: 220, color: '#ffe7d6' },
-            { id: 2, title: '今天会叫妈妈了', date: '2026-11-12', height: 160, color: '#d9ecff' },
-        ],
-        rightColumn: [
-            { id: 3, title: '打疫苗，很勇敢', date: '2026-11-18', height: 170, color: '#e3f6e5' },
-            { id: 4, title: '公园晒太阳', date: '2026-11-08', height: 240, color: '#fff3c4' },
-        ],
+
+        leftColumn: [],
+        rightColumn: [],
+
+        loadingMore: false,
+        hasMore: true,
+        emptyTimeline: false,
     },
 
-    onLoad() {
-        // TODO: 登录后拉取家庭与宝宝列表
+    /** 游标：只放实例上，不进 data（setData 传输无意义） */
+    cursor: { time: null, id: null },
+    /** 防止 onShow 与下拉刷新同时进入 */
+    booting: false,
+
+    onShow() {
+        this.bootstrap();
+    },
+
+    onPullDownRefresh() {
+        this.bootstrap().finally(() => wx.stopPullDownRefresh());
+    },
+
+    onReachBottom() {
+        this.loadTimeline(false);
+    },
+
+    /**
+     * 启动流程：登录 → 我的家庭 → 选当前家庭/宝宝 → 拉时间轴。
+     *
+     * 每次 onShow 都重跑：发布页返回后要看到新日记，而"局部通知刷新"在页面栈里
+     * 容易漏（比如从登录页回来）。这里最多两个查询，代价可控。
+     */
+    async bootstrap() {
+        if (this.booting) {
+            return;
+        }
+        this.booting = true;
+        this.setData({ state: this.data.state === 'ready' ? 'ready' : 'loading', errorText: '' });
+
+        try {
+            const login = await auth.ensureLogin();
+            if (login.needPhone) {
+                this.setData({ state: 'needLogin' });
+                wx.navigateTo({ url: '/pages/login/login' });
+                return;
+            }
+
+            const data = await api.myFamilies();
+            if (!data.families || data.families.length === 0) {
+                this.setData({ state: 'noFamily', families: [] });
+                return;
+            }
+
+            const family = this.pickFamily(data.families);
+            if (!family.children || family.children.length === 0) {
+                this.setData({
+                    state: 'noChild',
+                    families: data.families,
+                    currentFamilyId: family.familyId,
+                    currentFamilyName: family.name,
+                    writable: family.writable,
+                    babies: [],
+                });
+                return;
+            }
+
+            const babies = family.children.map((child) => ({
+                id: child.id,
+                name: child.name,
+                initial: initial(child.name),
+                ageText: ageText(child.birthday),
+            }));
+
+            // 上次看的宝宝若还在这个家庭里就继续看它，否则回到第一个
+            const remembered = this.data.babies[this.data.currentBabyIndex];
+            let index = 0;
+            if (remembered) {
+                const found = babies.findIndex((item) => item.id === remembered.id);
+                index = found >= 0 ? found : 0;
+            }
+
+            this.setData({
+                state: 'ready',
+                families: data.families,
+                currentFamilyId: family.familyId,
+                currentFamilyName: family.name,
+                writable: family.writable,
+                babies,
+                currentBabyIndex: index,
+                leftColumn: [],
+                rightColumn: [],
+                emptyTimeline: false,
+            });
+            this.cursor = { time: null, id: null };
+            this.setData({ hasMore: true });
+            await this.loadTimeline(true);
+
+            if (!family.writable) {
+                wx.showToast({ title: '该家庭已申请删除，仅可查看', icon: 'none' });
+            }
+        } catch (err) {
+            if (err.isAuth) {
+                // 重登后仍 401：账号侧有问题（被删/被停用），回登录页
+                this.setData({ state: 'needLogin' });
+                wx.navigateTo({ url: '/pages/login/login' });
+                return;
+            }
+            this.setData({ state: 'error', errorText: err.message || '加载失败' });
+        } finally {
+            this.booting = false;
+        }
+    },
+
+    /** 优先当前家庭，其次第一个可写的，最后第一个（全部冻结时也得能看） */
+    pickFamily(families) {
+        if (this.data.currentFamilyId) {
+            const kept = families.find((item) => item.familyId === this.data.currentFamilyId);
+            if (kept && kept.writable) {
+                return kept;
+            }
+        }
+        return families.find((item) => item.writable) || families[0];
+    },
+
+    /**
+     * 拉时间轴。
+     * @param {boolean} reset true=首屏/刷新，false=翻页
+     */
+    async loadTimeline(reset) {
+        const { currentFamilyId, babies, currentBabyIndex } = this.data;
+        const baby = babies[currentBabyIndex];
+        if (!currentFamilyId || !baby) {
+            return;
+        }
+        if (!reset && (!this.data.hasMore || this.data.loadingMore)) {
+            return;
+        }
+
+        this.setData({ loadingMore: !reset });
+        try {
+            const items = await api.timeline(currentFamilyId, {
+                childId: baby.id,
+                limit: PAGE_SIZE,
+                cursorTime: reset ? null : this.cursor.time,
+                cursorId: reset ? null : this.cursor.id,
+            });
+
+            const cards = items.map((item) => ({
+                id: item.id,
+                title: item.title || '',
+                text: item.textContent || '',
+                day: formatDay(item.postTime),
+                height: estimateHeight(item.title || '', item.textContent || ''),
+            }));
+
+            // 游标记最后一条：后端按 (post_time, id) 倒序，游标必须成对带回去
+            if (items.length > 0) {
+                const last = items[items.length - 1];
+                this.cursor = { time: last.postTime, id: last.id };
+            }
+
+            const columns = reset
+                ? { left: [], right: [] }
+                : { left: this.data.leftColumn, right: this.data.rightColumn };
+            distribute(cards, columns);
+
+            this.setData({
+                leftColumn: columns.left,
+                rightColumn: columns.right,
+                // 没有 total / hasMore：返回条数 < limit 就是到底
+                hasMore: items.length >= PAGE_SIZE,
+                emptyTimeline: reset && items.length === 0,
+            });
+        } catch (err) {
+            if (err.isAuth) {
+                this.setData({ state: 'needLogin' });
+                wx.navigateTo({ url: '/pages/login/login' });
+                return;
+            }
+            wx.showToast({ title: err.message || '加载失败', icon: 'none' });
+        } finally {
+            this.setData({ loadingMore: false });
+        }
     },
 
     onSwitchBaby(e) {
@@ -27,17 +207,137 @@ Page({
         if (index === this.data.currentBabyIndex) {
             return;
         }
-        this.setData({ currentBabyIndex: index });
-        app.globalData.currentBaby = this.data.babies[index];
-        wx.showToast({ title: `已切换到 ${this.data.babies[index].name}`, icon: 'none' });
+        this.setData({
+            currentBabyIndex: index,
+            leftColumn: [],
+            rightColumn: [],
+            emptyTimeline: false,
+            hasMore: true,
+        });
+        this.cursor = { time: null, id: null };
+        this.loadTimeline(true);
+    },
+
+    onSwitchFamily() {
+        const { families } = this.data;
+        if (families.length < 2) {
+            return;
+        }
+        wx.showActionSheet({
+            itemList: families.map((item) => (item.writable ? item.name : `${item.name}（只读）`)),
+            success: (res) => {
+                const picked = families[res.tapIndex];
+                if (picked.familyId === this.data.currentFamilyId) {
+                    return;
+                }
+                const babies = (picked.children || []).map((child) => ({
+                    id: child.id,
+                    name: child.name,
+                    initial: initial(child.name),
+                    ageText: ageText(child.birthday),
+                }));
+                this.setData({
+                    currentFamilyId: picked.familyId,
+                    currentFamilyName: picked.name,
+                    writable: picked.writable,
+                    babies,
+                    currentBabyIndex: 0,
+                    leftColumn: [],
+                    rightColumn: [],
+                    emptyTimeline: false,
+                    hasMore: true,
+                    state: babies.length === 0 ? 'noChild' : 'ready',
+                });
+                this.cursor = { time: null, id: null };
+                if (babies.length > 0) {
+                    this.loadTimeline(true);
+                }
+            },
+        });
+    },
+
+    onCreateFamily() {
+        wx.showModal({
+            title: '创建家庭',
+            editable: true,
+            placeholderText: '给家庭起个名字（1-20 字）',
+            success: async (res) => {
+                if (!res.confirm) {
+                    return;
+                }
+                const name = (res.content || '').trim();
+                if (!name) {
+                    wx.showToast({ title: '请填写家庭名称', icon: 'none' });
+                    return;
+                }
+                wx.showLoading({ title: '创建中', mask: true });
+                try {
+                    await api.createFamily(name);
+                    wx.hideLoading();
+                    await this.bootstrap();
+                } catch (err) {
+                    wx.hideLoading();
+                    // 3008 配额满：重试永远不会成功，只提示不给重试按钮
+                    wx.showModal({ title: '无法创建', content: err.message, showCancel: false });
+                }
+            },
+        });
+    },
+
+    onAddChild() {
+        wx.navigateTo({ url: `/pages/child-edit/child-edit?familyId=${this.data.currentFamilyId}` });
+    },
+
+    onRetry() {
+        this.bootstrap();
     },
 
     onCreatePost() {
-        wx.showToast({ title: '发布功能待接入后端', icon: 'none' });
+        if (!this.data.writable) {
+            wx.showToast({ title: '该家庭已申请删除，仅可查看', icon: 'none' });
+            return;
+        }
+        const baby = this.data.babies[this.data.currentBabyIndex];
+        if (!baby) {
+            return;
+        }
+        wx.navigateTo({
+            url: `/pages/post/post?familyId=${this.data.currentFamilyId}&childId=${baby.id}&childName=${baby.name}`,
+        });
     },
 
-    onOpenPost(e) {
-        const id = e.currentTarget.dataset.id;
-        wx.showToast({ title: `动态 ${id} 详情页待实现`, icon: 'none' });
+    onOpenPost() {
+        // 详情接口本期没有（baby-growth/docs/api/README.md §7），先如实告知，不做假页面
+        wx.showToast({ title: '日记详情页尚未开放', icon: 'none' });
     },
 });
+
+/** 卡片高度估算：没有图片，按文字行数推。比例只影响瀑布流整不整齐，不追求精确。 */
+function estimateHeight(title, text) {
+    const titleLines = Math.min(2, Math.max(1, Math.ceil(title.length / 11)));
+    const textLines = Math.min(4, Math.ceil(text.length / 13));
+    return 96 + titleLines * 44 + textLines * 36 + 40;
+}
+
+/**
+ * 瀑布流分列：每张卡放进当前较矮的一列。
+ * 纯文字卡片用高度估算即可，不需要"等图片 onload 再重排"那套。
+ */
+function distribute(cards, columns) {
+    let leftHeight = sumHeight(columns.left);
+    let rightHeight = sumHeight(columns.right);
+
+    cards.forEach((card) => {
+        if (leftHeight <= rightHeight) {
+            columns.left.push(card);
+            leftHeight += card.height;
+        } else {
+            columns.right.push(card);
+            rightHeight += card.height;
+        }
+    });
+}
+
+function sumHeight(list) {
+    return list.reduce((total, item) => total + (item.height || 0), 0);
+}

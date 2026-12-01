@@ -1,53 +1,102 @@
 <view class="page">
-    <!-- 宝宝切换 -->
-    <scroll-view class="baby-bar" scroll-x enable-flex>
-        <view
-            wx:for="{{babies}}"
-            wx:key="id"
-            class="baby-chip {{index === currentBabyIndex ? 'active' : ''}}"
-            data-index="{{index}}"
-            bindtap="onSwitchBaby"
-        >
-            <view class="baby-avatar">{{item.initial}}</view>
-            <view class="baby-meta">
-                <text class="baby-name">{{item.name}}</text>
-                <text class="baby-age">{{item.ageText}}</text>
-            </view>
-        </view>
-    </scroll-view>
-
-    <!-- 瀑布流 -->
-    <view class="waterfall">
-        <view class="column">
-            <view
-                wx:for="{{leftColumn}}"
-                wx:key="id"
-                class="card"
-                style="height: {{item.height}}rpx; background: {{item.color}};"
-                data-id="{{item.id}}"
-                bindtap="onOpenPost"
-            >
-                <text class="card-title">{{item.title}}</text>
-                <text class="card-date">{{item.date}}</text>
-            </view>
-        </view>
-        <view class="column">
-            <view
-                wx:for="{{rightColumn}}"
-                wx:key="id"
-                class="card"
-                style="height: {{item.height}}rpx; background: {{item.color}};"
-                data-id="{{item.id}}"
-                bindtap="onOpenPost"
-            >
-                <text class="card-title">{{item.title}}</text>
-                <text class="card-date">{{item.date}}</text>
-            </view>
-        </view>
+    <!-- 加载中：只在首屏出现，翻页用底部提示 -->
+    <view wx:if="{{state === 'loading' || state === 'needLogin'}}" class="state-box">
+        <view class="state-icon">· · ·</view>
+        <text class="state-title">正在打开小屋</text>
     </view>
 
-    <view class="empty-tip">以上为占位数据，接入后端后替换</view>
+    <view wx:elif="{{state === 'error'}}" class="state-box">
+        <view class="state-icon">!</view>
+        <text class="state-title">{{errorText}}</text>
+        <text class="state-hint">检查后端是否已启动，以及 app.js 里的 apiBaseUrl 是否指向电脑的局域网 IP</text>
+        <view class="state-button" bindtap="onRetry">重试</view>
+    </view>
 
-    <!-- 发布 -->
-    <view class="fab" bindtap="onCreatePost">＋</view>
+    <view wx:elif="{{state === 'noFamily'}}" class="state-box">
+        <view class="state-icon">🏠</view>
+        <text class="state-title">还没有属于你们的家庭</text>
+        <text class="state-hint">创建一个家庭，就可以开始记录宝宝成长了</text>
+        <view class="state-button" bindtap="onCreateFamily">创建家庭</view>
+    </view>
+
+    <view wx:elif="{{state === 'noChild'}}" class="state-box">
+        <view class="state-icon">🍼</view>
+        <text class="state-title">{{currentFamilyName}} 还没有宝宝档案</text>
+        <text class="state-hint">添加宝宝后就能发布第一条日记</text>
+        <view class="state-button" bindtap="onAddChild">添加宝宝</view>
+    </view>
+
+    <block wx:else>
+        <!-- 当前家庭：多于一个家庭时可切换 -->
+        <view class="family-bar">
+            <text class="family-name">{{currentFamilyName}}</text>
+            <text wx:if="{{families.length > 1}}" class="family-switch" bindtap="onSwitchFamily">切换 ▾</text>
+        </view>
+
+        <view wx:if="{{!writable}}" class="readonly-tip">该家庭已申请删除，仅可查看</view>
+
+        <!-- 宝宝切换 -->
+        <scroll-view class="baby-bar" scroll-x enable-flex>
+            <view
+                wx:for="{{babies}}"
+                wx:key="id"
+                class="baby-chip {{index === currentBabyIndex ? 'active' : ''}}"
+                data-index="{{index}}"
+                bindtap="onSwitchBaby"
+            >
+                <view class="baby-avatar">{{item.initial}}</view>
+                <view class="baby-meta">
+                    <text class="baby-name">{{item.name}}</text>
+                    <text class="baby-age">{{item.ageText}}</text>
+                </view>
+            </view>
+            <view class="baby-chip baby-chip-add" bindtap="onAddChild">
+                <text class="baby-add-text">＋</text>
+            </view>
+        </scroll-view>
+
+        <!-- 时间轴空态 -->
+        <view wx:if="{{emptyTimeline}}" class="empty-box">
+            <text class="empty-title">还没有记录</text>
+            <text class="empty-hint">点右下角的 ＋ 写下第一条</text>
+        </view>
+
+        <!-- 瀑布流 -->
+        <view wx:else class="waterfall">
+            <view class="column">
+                <view
+                    wx:for="{{leftColumn}}"
+                    wx:key="id"
+                    class="card"
+                    style="min-height: {{item.height}}rpx;"
+                    data-id="{{item.id}}"
+                    bindtap="onOpenPost"
+                >
+                    <text wx:if="{{item.title}}" class="card-title">{{item.title}}</text>
+                    <text wx:if="{{item.text}}" class="card-text">{{item.text}}</text>
+                    <text class="card-date">{{item.day}}</text>
+                </view>
+            </view>
+            <view class="column">
+                <view
+                    wx:for="{{rightColumn}}"
+                    wx:key="id"
+                    class="card"
+                    style="min-height: {{item.height}}rpx;"
+                    data-id="{{item.id}}"
+                    bindtap="onOpenPost"
+                >
+                    <text wx:if="{{item.title}}" class="card-title">{{item.title}}</text>
+                    <text wx:if="{{item.text}}" class="card-text">{{item.text}}</text>
+                    <text class="card-date">{{item.day}}</text>
+                </view>
+            </view>
+        </view>
+
+        <view wx:if="{{loadingMore}}" class="load-more">加载中…</view>
+        <view wx:elif="{{!hasMore && !emptyTimeline}}" class="load-more">没有更多了</view>
+
+        <!-- 发布：家庭只读时隐藏（不是禁用，禁用会引诱点击） -->
+        <view wx:if="{{writable}}" class="fab" bindtap="onCreatePost">＋</view>
+    </block>
 </view>

@@ -1,16 +1,41 @@
 App({
     globalData: {
         appName: '宝宝成长日记',
-        // 本地联调改成 http://localhost:8080/api，并在开发者工具里勾选「不校验合法域名」
-        apiBaseUrl: 'https://api.example.com/api',
+
+        /**
+         * 后端基地址。**全项目唯一一处**（见 AGENTS.md §3），页面里禁止硬编码。
+         *   开发者工具：http://127.0.0.1:8080/api，并在「详情 → 本地设置」勾选
+         *     「不校验合法域名、web-view、TLS 版本以及 HTTPS 证书」
+         *   真机预览：必须换成电脑的**局域网 IP**（如 http://192.168.1.7:8080/api），
+         *     127.0.0.1 在手机上指向手机自己；且真机要打开「调试模式」才能走 http。
+         */
+        apiBaseUrl: 'http://127.0.0.1:8080/api',
+
+        /**
+         * ⚠️ 仅当后端 app.wechat.mock=true 时使用。
+         *
+         * 后端假实现会把 code 原样当 openid（MockWechatClient），而 wx.login() 每次返回的
+         * code 都不同 → 每次都成了新用户，登录链路根本走不完（永远停在建家庭）。
+         * 所以联调阶段用固定值代替 wx.login。
+         *
+         * **接真实 appid + secret（WECHAT_MOCK=false）后必须置为 ''**，
+         * 否则会把 mock:xxx 当 code 发给微信，拿到 502/9002。
+         */
+        devOpenid: 'dev-openid-001',
+
         token: '',
-        currentBaby: null,
+        userId: null,
+
+        /** needPhone=true 时的登录票据，只在登录页用；10 分钟过期 */
+        loginTicket: '',
     },
 
     onLaunch() {
         const token = wx.getStorageSync('token');
+        const userId = wx.getStorageSync('userId');
         if (token) {
             this.globalData.token = token;
+            this.globalData.userId = userId || null;
         }
     },
 });

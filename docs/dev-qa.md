@@ -1,0 +1,115 @@
+# 本地联调步骤（前端 ↔ 后端）
+
+本文只写「怎么把这条路走通」以及**会卡住人的地方**。接口字段以
+`../../baby-growth/docs/api/` 为准，这里不重复。
+
+## 1. 起后端
+
+在 `baby-growth` 根目录：
+
+```bash
+./gradlew :server:bootstrap:bootRun
+```
+
+等日志出现 `Started BabyGrowthApplication` 后确认连通：
+
+```bash
+curl http://127.0.0.1:8080/api/health/db     # {"database":"UP"}
+```
+
+### 1.1 打开自助注册（必做一次）
+
+`registration_open` 的种子值是 `false`（生产语义）。不改的话，新手机号在
+「发验证码」这一步会稳定拿到 `403 / 3003 账号未开通`，看起来像前端传错了参数。
+
+```bash
+python server/scripts/dev-enable-registration.py --db ./server/bootstrap/data/baby-growth.db
+```
+
+配置每次请求现读，改完**不用重启**。
+
+> **`--db` 为什么这么长**：`bootRun` 的工作目录是 `server/bootstrap`，
+> 所以 `./data/baby-growth.db` 实际落在 `server/bootstrap/data/` 下，
+> 不是仓库根目录的 `data/`。写错路径脚本会报「找不到数据库」。
+> 自己指定过 `DB_PATH` 的话，用同一个路径。
+
+## 2. 起前端
+
+微信开发者工具 → 导入 `miniprogram/` 目录 → 详情 → 本地设置 → 勾选
+**「不校验合法域名、web-view（业务域名）、TLS 版本以及 HTTPS 证书」**。
+
+`app.js` 里两处必须和你的后端一致：
+
+| 配置 | 默认 | 说明 |
+|---|---|---|
+| `apiBaseUrl` | `http://127.0.0.1:8080/api` | 真机预览要换成电脑的局域网 IP，`127.0.0.1` 在手机上指向手机自己 |
+| `devOpenid` | `'dev-openid-001'` | 见下 |
+
+### 2.1 `devOpenid` 是干什么的
+
+后端 `app.wechat.mock=true` 时，`MockWechatClient` 把收到的 `code` 原样当 openid：
+
+```
+code = "mock:xxx"  →  openid = "xxx"（去掉前缀）
+其他任何 code      →  openid = code 本身
+```
+
+而 `wx.login()` **每次返回的 code 都不同**。不加处理的话每次静默登录都是一个新用户，
+永远停在「没有家庭」的空态，登录链路根本走不完。
+
+所以 `devOpenid` 非空时，`auth.js` 不发 `wx.login`，直接发 `mock:<devOpenid>` 当 code。
+换 openid 就等于换一个用户，测多用户场景直接改这个值。
+
+**接真实 appid + secret（`WECHAT_MOCK=false`）后必须置为 `''`**，否则会把
+`mock:xxx` 当 code 发给微信，后端拿到 `502 / 9002`。
+
+## 3. 验证码从哪看
+
+本地短信走 `LoggingSmsSender`（`SMS_PROVIDER=log`），验证码只打在**后端控制台**：
+
+```
+【本地短信】发送登录验证码 phone=139****1234 code=482913
+```
+
+真机联调时就是靠人肉看这一行。没有接真实短信通道，别去找手机。
+
+## 4. 走一遍完整链路
+
+新用户不存在「先逛一逛」的可能：`needPhone=true` 时就跳登录页，登录后才是空态。
+所以下面 6 步是**严格顺序**，跳不过去。
+
+| # | 操作 | 预期 | 失败时看 |
+|---|---|---|---|
+| 1 | 首次进入首页 | 自动跳登录页（新用户 `needPhone=true`） | 停在首页不动 → `devOpenid` 没设，每次都新用户 |
+| 2 | 输手机号 → 获取验证码 → 填后端日志里那 6 位 → 登录 | 回首页，显示「还没有属于你们的家庭」 | `3003` 没开注册；`1003` 码过期；`1001` captchaToken 复用 |
+| 3 | 点「创建家庭」→ 输入名字 → 确认 | 显示「XX 还没有宝宝档案」 | `1005` 名字为空或超 20 字；`3008` 配额满 |
+| 4 | 点「添加宝宝」→ 填名字 + 生日 → 保存 | 回首页，顶部宝宝栏出现 | `1006` 名字超 12 字；`1007` 生日非法；`3007` 不是 owner |
+| 5 | 点右下角 ＋ → 写标题/正文 → 发布 | 时间轴顶部出现新卡片 | `1013` requestId 格式；`1012` postTime 未来 |
+| 6 | 下拉刷新 / 上拉触底 | 刷新重拉第一页；触底追加下一页 | 触底无反应 → `hasMore` 已变 false（不足 10 条就是到底） |
+
+第 3、4 步不能合并：`POST /api/families/{familyId}/children` 要求宝宝挂在某个家庭下，
+而新用户没有家庭。所以空态是两个分支（`noFamily` / `noChild`），分别给「创建家庭」和「添加宝宝」。
+
+## 5. 已知坑
+
+| 现象 | 原因 | 处理 |
+|---|---|---|
+| 每次进来都是新用户 | `wx.login` 的 code 每次都不同，mock 模式下被当成不同 openid | 设 `devOpenid` |
+| `403 / 3003 账号未开通` | `registration_open=false` | 跑 `dev-enable-registration.py` |
+| `429 / 6003` | 同一 IP 每小时发码超限（默认 10 条） | 等一小时，或改 `sms_hourly_per_ip` |
+| 真机请求超时 | `apiBaseUrl` 还是 `127.0.0.1`，或没开调试模式 | 换局域网 IP + 开调试模式 |
+| 验证码一直 `1001` | `captchaToken` 被复用；它是一次性的 | `auth.js` 已每次重取，别在页面里缓存 |
+| 建家庭按钮点不动 | 用 `families.length` 判断配额 | 要用 `quotaUsed >= quotaLimit`，被邀请加入的家庭不占配额 |
+| 改完 `system_config` 没生效 | 改错了库文件（见 §1.1 的路径说明） | 用 `--db` 指定实际路径 |
+
+## 6. 自动化验证（可选）
+
+后端 E2E 已覆盖同一条链路（`baby-growth/server/bootstrap/src/test/.../MinimalLoopE2ETest.java`，
+14 个用例），跑一遍比手点快：
+
+```bash
+cd ../baby-growth && ./gradlew :server:bootstrap:test
+```
+
+前端逻辑目前只能靠开发者工具手点。`utils/` 下的模块是纯 CommonJS，
+理论上可以用 Node 桩掉 `wx.*` 跑，但收益不大——真正的风险在渲染与交互，不在请求层。

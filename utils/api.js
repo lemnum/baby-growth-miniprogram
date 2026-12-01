@@ -1,0 +1,87 @@
+/**
+ * 业务接口封装。字段名**严格按契约**（baby-growth/docs/api/）：
+ *   - 宝宝列表项的主键叫 `id`，但发日记请求里叫 `childId`（不对称，照抄会 400/1008）
+ *   - 发日记请求字段是 `content`，时间轴返回是 `textContent`
+ *
+ * 只做两件事：拼参数、401 时重登重试一次。业务判断留给页面。
+ */
+const { request } = require('./request');
+const auth = require('./auth');
+
+/**
+ * 带 token 的调用：遇到 401（token 过期/密钥轮换/用户被删）先重新登录再重试一次。
+ * 只重试一次——重登后仍 401 说明账号侧有问题，继续重试只会变成死循环。
+ */
+async function call(options) {
+    try {
+        return await request(options);
+    } catch (err) {
+        if (!err.isAuth) {
+            throw err;
+        }
+        await auth.relogin();
+        return request(options);
+    }
+}
+
+/** 我的家庭列表：{ families, quotaLimit, quotaUsed } */
+function myFamilies() {
+    return call({ url: '/families' });
+}
+
+/** 建家庭 → { familyId } */
+function createFamily(name) {
+    return call({ url: '/families', method: 'POST', data: { name } });
+}
+
+/** 加宝宝 → { childId } */
+function addChild(familyId, child) {
+    return call({
+        url: `/families/${familyId}/children`,
+        method: 'POST',
+        data: {
+            name: child.name,
+            gender: child.gender || 'unknown',
+            birthday: child.birthday,
+        },
+    });
+}
+
+/**
+ * 时间轴（游标分页，**没有 total / hasMore**：返回条数 < limit 即到底）。
+ * @param {number} familyId
+ * @param {{childId:number, limit?:number, cursorTime?:number, cursorId?:number}} params
+ * @returns {Promise<Array<{id:number,title:string,textContent:string,imageCount:number,postTime:number}>>}
+ */
+function timeline(familyId, params) {
+    const { childId, limit = 10, cursorTime, cursorId } = params;
+    let url = `/families/${familyId}/diaries?childId=${childId}&limit=${limit}`;
+    // 游标必须成对出现：只传一个会让后端按"从头开始"或"跨过边界"，翻页会重或漏
+    if (cursorTime != null && cursorId != null) {
+        url += `&cursorTime=${cursorTime}&cursorId=${cursorId}`;
+    }
+    return call({ url });
+}
+
+/**
+ * 发日记 → { diaryId }
+ * @param {number} familyId
+ * @param {{childId:number,title?:string,content?:string,imageCount?:number,postTime?:number,requestId?:string}} diary
+ */
+function postDiary(familyId, diary) {
+    return call({
+        url: `/families/${familyId}/diaries`,
+        method: 'POST',
+        data: {
+            childId: diary.childId,
+            title: diary.title || '',
+            content: diary.content || '',
+            imageCount: diary.imageCount || 0,
+            ...(diary.postTime ? { postTime: diary.postTime } : {}),
+            // 幂等键：由发布页每次进入时生成一次，重试复用同一个
+            ...(diary.requestId ? { requestId: diary.requestId } : {}),
+        },
+    });
+}
+
+module.exports = { myFamilies, createFamily, addChild, timeline, postDiary };

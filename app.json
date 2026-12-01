@@ -1,6 +1,9 @@
 {
   "pages": [
-    "pages/index/index"
+    "pages/index/index",
+    "pages/login/login",
+    "pages/post/post",
+    "pages/child-edit/child-edit"
   ],
   "window": {
     "backgroundTextStyle": "light",

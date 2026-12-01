@@ -1,33 +1,89 @@
-const app = getApp();
+/**
+ * 统一请求封装：解壳 + 错误归一 + 401 标记。
+ *
+ * 约定（见 baby-growth/docs/api/README.md）：
+ *   成功：`{ code: 0, message: "ok", data: ... }` → **直接 resolve data**，页面拿不到壳
+ *   失败：HTTP 4xx/5xx + `{ code, message, data: null }` → reject 一个 ApiError
+ *
+ * 两件事**刻意不在这里做**：
+ *   1. 401 后自动重新登录。重登要调 /login/silent，而那个请求本身也可能失败，
+ *      放在这里必然写出递归。交给 utils/auth.js 的 ensureLogin 单飞处理。
+ *   2. 业务兜底提示（toast）。同一份错误在首页要弹、在表单要就地显示，封装里弹会打架。
+ */
+const TIMEOUT_MS = 15000;
+
+function currentApp() {
+    // 不缓存 getApp() 结果：热重载时缓存会拿到过期的 globalData
+    return getApp();
+}
 
 /**
- * 统一请求封装。
- * 后端地址在 app.js 的 globalData.apiBaseUrl 中配置。
+ * @typedef {Error & { code:number, httpStatus:number, isAuth:boolean, isNetwork:boolean }} ApiError
+ */
+
+function makeError(httpStatus, code, message) {
+    const err = new Error(message);
+    err.name = 'ApiError';
+    err.httpStatus = httpStatus;
+    err.code = code;
+    // 401 与业务码 2001 是同一件事（token 缺失/过期/用户被删），统一成一个标记
+    err.isAuth = httpStatus === 401 || code === 2001;
+    err.isNetwork = httpStatus === 0;
+    return err;
+}
+
+/**
+ * @param {{url:string, method?:string, data?:object, timeout?:number}} options
+ * @returns {Promise<any>} 解壳后的 data
  */
 function request(options) {
-    const { url, method = 'GET', data = {} } = options;
+    const { url, method = 'GET', data = {}, timeout = TIMEOUT_MS } = options;
+    const app = currentApp();
+    const token = app.globalData.token;
 
     return new Promise((resolve, reject) => {
-        wx.request({
-            url: `${app.globalData.apiBaseUrl}${url}`,
-            method,
-            data,
-            header: {
-                'content-type': 'application/json',
-                ...(app.globalData.token ? { Authorization: `Bearer ${app.globalData.token}` } : {}),
-            },
-            success(res) {
-                if (res.statusCode >= 200 && res.statusCode < 300) {
-                    resolve(res.data);
-                } else {
-                    reject(new Error(`HTTP ${res.statusCode}`));
-                }
-            },
-            fail(err) {
-                reject(err);
-            },
-        });
+        // try/catch 不是多余的：wx.request 在参数非法（比如 apiBaseUrl 还是空串）、
+        // 或者某个桩实现里同步抛错时，异常会被 Promise 构造器吞掉，
+        // 而这个 Promise 就永远 pending —— 页面一直停在 loading，连错误提示都没有。
+        try {
+            wx.request({
+                url: `${app.globalData.apiBaseUrl}${url}`,
+                method,
+                data,
+                timeout,
+                header: {
+                    'content-type': 'application/json',
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
+                success(res) {
+                    const body = res.data || {};
+                    if (res.statusCode >= 200 && res.statusCode < 300 && body.code === 0) {
+                        resolve(body.data);
+                        return;
+                    }
+                    // 后端回了壳但 code 非 0；也可能是反代/网关返回的 HTML（此时 code 缺失）
+                    reject(makeError(
+                        res.statusCode,
+                        typeof body.code === 'number' ? body.code : 9000,
+                        body.message || `请求失败（HTTP ${res.statusCode}）`,
+                    ));
+                },
+                fail(err) {
+                    // 域名未配置、断网、超时都会走这里：statusCode 记 0，
+                    // 让调用方能区分"网络问题（可重试）"和"业务拒绝（重试无用）"
+                    const isTimeout = err && /timeout/i.test(err.errMsg || '');
+                    reject(makeError(0, isTimeout ? 9003 : 9000,
+                        isTimeout ? '请求超时，请检查网络后重试' : '网络连接失败，请检查网络'));
+                },
+            });
+        } catch (e) {
+            reject(makeError(0, 9000, `请求未能发出：${(e && e.message) || e}`));
+        }
     });
 }
 
-module.exports = { request };
+function isApiError(err) {
+    return Boolean(err && err.name === 'ApiError');
+}
+
+module.exports = { request, isApiError };
