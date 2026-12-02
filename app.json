@@ -4,7 +4,8 @@
     "pages/login/login",
     "pages/post/post",
     "pages/diary/diary",
-    "pages/child-edit/child-edit"
+    "pages/child-edit/child-edit",
+    "pages/recycle/recycle"
   ],
   "window": {
     "backgroundTextStyle": "light",

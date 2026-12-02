@@ -1,0 +1,166 @@
+.page {
+    min-height: 100vh;
+    padding-bottom: 48rpx;
+    background: #f7f7f7;
+}
+
+/* ---------------------------------------------------------------- 状态页 */
+.state-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+    padding: 0 64rpx;
+    box-sizing: border-box;
+}
+
+.state-icon {
+    margin-bottom: 24rpx;
+    font-size: 64rpx;
+    line-height: 1.2;
+    color: #ffb27d;
+}
+
+.state-title {
+    margin-bottom: 12rpx;
+    font-size: 30rpx;
+    font-weight: 600;
+    color: #333333;
+    text-align: center;
+}
+
+.state-hint {
+    margin-top: 8rpx;
+    font-size: 24rpx;
+    line-height: 1.6;
+    color: #999999;
+    text-align: center;
+}
+
+.state-button {
+    margin-top: 40rpx;
+    padding: 20rpx 56rpx;
+    border-radius: 999rpx;
+    background: #ff8a4c;
+    color: #ffffff;
+    font-size: 28rpx;
+}
+
+/* ---------------------------------------------------------------- 顶部说明 */
+.tip {
+    padding: 20rpx 32rpx;
+}
+
+.tip-text {
+    font-size: 24rpx;
+    line-height: 1.6;
+    color: #999999;
+}
+
+/* ---------------------------------------------------------------- 列表 */
+.list {
+    padding: 0 24rpx;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20rpx;
+    padding: 24rpx;
+    border-radius: 20rpx;
+    background: #ffffff;
+}
+
+.row-main {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-width: 0;
+}
+
+.row-cover {
+    flex: none;
+    width: 112rpx;
+    height: 112rpx;
+    margin-right: 20rpx;
+    border-radius: 12rpx;
+    background: #f2f2f2;
+}
+
+/* 图已过期：不要露出一个破图标，直接说明"图没了" */
+.row-cover-lost {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.row-cover-text {
+    font-size: 20rpx;
+    color: #bbbbbb;
+}
+
+.row-cover-text-only {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32rpx;
+    color: #cccccc;
+    background: #f7f3ee;
+}
+
+.row-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.row-title {
+    overflow: hidden;
+    font-size: 28rpx;
+    font-weight: 600;
+    color: #333333;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.row-meta {
+    margin-top: 10rpx;
+    overflow: hidden;
+    font-size: 22rpx;
+    color: #999999;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.row-expire {
+    margin-top: 6rpx;
+    font-size: 22rpx;
+    color: #e58b4c;
+}
+
+.row-action {
+    flex: none;
+    margin-left: 20rpx;
+    padding: 12rpx 28rpx;
+    border: 1rpx solid #ff8a4c;
+    border-radius: 999rpx;
+    font-size: 24rpx;
+    color: #ff8a4c;
+}
+
+.row-action-disabled {
+    flex: none;
+    margin-left: 20rpx;
+    font-size: 22rpx;
+    color: #cccccc;
+}
+
+.load-more {
+    padding: 24rpx 0 40rpx;
+    font-size: 24rpx;
+    color: #999999;
+    text-align: center;
+}

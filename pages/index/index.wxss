@@ -55,9 +55,19 @@
 }
 
 .family-name {
+    flex: 1;
+    overflow: hidden;
     font-size: 30rpx;
     font-weight: 600;
     color: #333333;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.family-actions {
+    display: flex;
+    flex: none;
+    align-items: center;
 }
 
 .family-switch {
@@ -67,6 +77,16 @@
     background: #ffffff;
     font-size: 22rpx;
     color: #ff8a4c;
+}
+
+/* 回收站入口：文字按钮，不做成图标——这是个低频但必须能找到的入口 */
+.family-bin {
+    margin-left: 16rpx;
+    padding: 4rpx 16rpx;
+    border-radius: 999rpx;
+    background: #ffffff;
+    font-size: 22rpx;
+    color: #999999;
 }
 
 .readonly-tip {

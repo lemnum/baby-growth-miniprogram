@@ -85,22 +85,54 @@ Page({
                 : (diary.auditStatus === 'reject' ? '未通过' : ''),
             auditReason: diary.auditRejectReason || '',
             imageCount: diary.imageCount,
+            images: this.buildImageCells(diary),
+        });
+    },
+
+    /**
+     * 图片格子：长度按 `imageCount` 铺满，**按 `sortNo` 落位**，缺的那些留灰格。
+     *
+     * 为什么不能直接渲染 `images` 数组：图像过期被物理清理后，`images` 只剩没删的那几张，
+     * 直接渲染等于把后面的图往前挪——用户会以为"图被换了"。灰格才是"这里原本有张图"。
+     * 后端返回的 `images` 只有 `status='normal'` 的，`sortNo` 是删除前的位置。
+     */
+    buildImageCells(diary) {
+        const loaded = diary.images || [];
+        const total = Math.max(diary.imageCount || 0, loaded.length);
+        if (total === 0) {
+            return [];
+        }
+        const bySort = {};
+        loaded.forEach((image) => {
+            bySort[image.sortNo] = image;
+        });
+        const cells = [];
+        for (let index = 0; index < total; index += 1) {
+            const image = bySort[index];
+            if (!image) {
+                cells.push({ key: `missing-${index}`, missing: true, src: '', width: 0, height: 0 });
+                continue;
+            }
             // 后端给的是站内相对路径（/files/...），这里统一拼成绝对地址。
             // width/height 可能是 0（WebP/HEIC 读不出尺寸）：用 auto 高度，别硬算比例
-            images: (diary.images || []).map((image) => ({
+            cells.push({
+                key: `file-${image.fileId}`,
                 fileId: image.fileId,
+                missing: false,
                 src: api.mediaUrl(image.url),
                 width: image.width || 0,
                 height: image.height || 0,
-            })),
-        });
+            });
+        }
+        return cells;
     },
 
     /** 点图看大图：current 用 src 而不是下标，wx.previewImage 按值匹配 */
     onPreviewImage(e) {
         const src = e.currentTarget.dataset.src;
-        const urls = this.data.images.map((image) => image.src);
-        if (urls.length === 0) {
+        // 灰格没有地址，别把它放进预览列表（否则大图里会多出一个空白页）
+        const urls = this.data.images.filter((image) => !image.missing).map((image) => image.src);
+        if (!src || urls.length === 0) {
             return;
         }
         wx.previewImage({ current: src, urls });
@@ -205,7 +237,8 @@ Page({
         }
         wx.showModal({
             title: '删除这条记录？',
-            content: '删除后不能恢复',
+            // 不是"永久删除"：进回收站，保留期内还能找回（天数由删除接口返回）
+            content: '会先移入「最近删除」，到期后自动清除',
             confirmText: '删除',
             confirmColor: '#e54d42',
             success: async (res) => {
@@ -215,9 +248,14 @@ Page({
                 this.setData({ submitting: true });
                 wx.showLoading({ title: '删除中', mask: true });
                 try {
-                    await api.deleteDiary(familyId, diaryId);
+                    const result = await api.deleteDiary(familyId, diaryId);
                     wx.hideLoading();
-                    wx.showToast({ title: '已删除', icon: 'success' });
+                    // 天数用接口返回的 remainingDays，不写死 30（保留期可配）
+                    const days = result && result.remainingDays;
+                    wx.showToast({
+                        title: days ? `已移入最近删除，${days} 天后清除` : '已移入最近删除',
+                        icon: 'none',
+                    });
                     // 回首页：首页 onShow 会重新拉时间轴，不需要额外通知机制
                     setTimeout(() => wx.navigateBack(), 400);
                 } catch (err) {

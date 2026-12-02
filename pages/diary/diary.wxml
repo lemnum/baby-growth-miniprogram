@@ -59,7 +59,7 @@
             <text wx:if="{{!diary.title && !diary.textContent && !images.length}}" class="content content-empty">（这条记录没有内容）</text>
 
             <!-- 图片：单图展示、多图九宫格。点击看大图（预览地址与列表同源） -->
-            <view wx:if="{{images.length === 1}}" class="photo-single">
+            <view wx:if="{{images.length === 1 && !images[0].missing}}" class="photo-single">
                 <image
                     class="photo-single-img"
                     src="{{images[0].src}}"
@@ -68,16 +68,21 @@
                     bindtap="onPreviewImage"
                 />
             </view>
-            <view wx:elif="{{images.length > 1}}" class="photo-grid">
-                <image
-                    wx:for="{{images}}"
-                    wx:key="fileId"
-                    class="photo-grid-img"
-                    src="{{item.src}}"
-                    mode="aspectFill"
-                    data-src="{{item.src}}"
-                    bindtap="onPreviewImage"
-                />
+            <view wx:elif="{{images.length > 0}}" class="photo-grid">
+                <block wx:for="{{images}}" wx:key="key">
+                    <!-- 灰格：这张图已过期被清理，但位置要留着（重排会让用户以为图被换了） -->
+                    <view wx:if="{{item.missing}}" class="photo-grid-img photo-grid-missing">
+                        <text class="photo-missing-text">已过期</text>
+                    </view>
+                    <image
+                        wx:else
+                        class="photo-grid-img"
+                        src="{{item.src}}"
+                        mode="aspectFill"
+                        data-src="{{item.src}}"
+                        bindtap="onPreviewImage"
+                    />
+                </block>
             </view>
 
             <view wx:if="{{diary.editCount > 0}}" class="edited">已编辑 {{diary.editCount}} 次</view>

@@ -1,0 +1,49 @@
+<view class="page">
+    <view wx:if="{{state === 'loading'}}" class="state-box">
+        <view class="state-icon">· · ·</view>
+        <text class="state-title">正在查看最近删除</text>
+    </view>
+
+    <view wx:elif="{{state === 'error'}}" class="state-box">
+        <view class="state-icon">!</view>
+        <text class="state-title">{{errorText}}</text>
+        <view class="state-button" bindtap="onRetry">重试</view>
+    </view>
+
+    <block wx:else>
+        <view class="tip">
+            <text class="tip-text">删除的记录会在这里保留一段时间，到期后自动清除</text>
+        </view>
+
+        <view wx:if="{{empty}}" class="state-box">
+            <view class="state-icon">🍂</view>
+            <text class="state-title">这里空空的</text>
+            <text class="state-hint">删掉的日记会先放到这儿，还能找回来</text>
+        </view>
+
+        <view wx:else class="list">
+            <view wx:for="{{items}}" wx:key="id" class="row">
+                <view class="row-main">
+                    <image wx:if="{{item.cover}}" class="row-cover" src="{{item.cover}}" mode="aspectFill" />
+                    <view wx:elif="{{item.coverLost}}" class="row-cover row-cover-lost">
+                        <text class="row-cover-text">图片已过期</text>
+                    </view>
+                    <view wx:else class="row-cover row-cover-text-only">文</view>
+
+                    <view class="row-body">
+                        <text class="row-title">{{item.title || item.text || '（无文字的记录）'}}</text>
+                        <text class="row-meta">{{item.childName}} · {{item.day}} · {{item.deletedBy}}删除</text>
+                        <text class="row-expire">{{item.remainingDays}} 天后自动删除</text>
+                    </view>
+                </view>
+
+                <!-- canRestore=false 的条目不画按钮：点了必然 403，403 的含义就是"本来就不该渲染" -->
+                <view wx:if="{{item.canRestore}}" class="row-action" data-id="{{item.id}}" bindtap="onRestore">恢复</view>
+                <text wx:else class="row-action-disabled">无权限</text>
+            </view>
+        </view>
+
+        <view wx:if="{{loadingMore}}" class="load-more">加载中…</view>
+        <view wx:elif="{{!hasMore && !empty}}" class="load-more">没有更多了</view>
+    </block>
+</view>

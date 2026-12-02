@@ -151,9 +151,45 @@ function updateDiary(familyId, diaryId, { title, content }) {
     });
 }
 
-/** 删除（逻辑删除）。重复删返回 404/4006，不要当成失败提示。 */
+/**
+ * 删除（进回收站）→ `{ diaryId, purgeAt, remainingDays }`
+ *
+ * 不是"删了就没了"：提示语"已移入回收站，N 天后自动删除"里的 `N` 用返回的 `remainingDays`，
+ * **不要写死 30**——保留期是可配的（默认 30 天，下限 7 天），写死就会出现提示与实际不符。
+ * 重复删返回 404/4006，不要当成失败提示。
+ */
 function deleteDiary(familyId, diaryId) {
     return call({ url: `/families/${familyId}/diaries/${diaryId}`, method: 'DELETE' });
+}
+
+/**
+ * 最近删除（回收站）。游标是 `(deletedAt, id)`，与时间轴同构。
+ *
+ * 只返回**还没到期**的记录；返回条数 < limit 即到底（没有 total / hasMore）。
+ * 每项的 `canRestore` 是服务端算好的，false 的条目**不要渲染恢复按钮**——点下去必然 403。
+ *
+ * @returns {Promise<Array<{id:number,childId:number,childName:string,title:string|null,
+ *   textContent:string|null,imageCount:number,coverUrl:string|null,postTime:number,
+ *   deletedAt:number,deletedByUserId:number,deletedByName:string,purgeAt:number,
+ *   remainingDays:number,mine:boolean,canRestore:boolean}>>}
+ */
+function deletedDiaries(familyId, { limit = 10, cursorDeletedAt, cursorId } = {}) {
+    let url = `/families/${familyId}/diaries/deleted?limit=${limit}`;
+    // 游标必须成对：只传一个会让后端跨过边界，翻页会重或漏
+    if (cursorDeletedAt != null && cursorId != null) {
+        url += `&cursorDeletedAt=${cursorDeletedAt}&cursorId=${cursorId}`;
+    }
+    return call({ url });
+}
+
+/**
+ * 从回收站恢复 → `{ diaryId, missingImages:[sort_no...], imageCount }`
+ *
+ * `missingImages` 是**已过期被清掉的图片序号**，前端按位置留灰格，**不要重排**剩下的图。
+ * 可能抛：1019 已过期 / 3009 纯图日记的图全没了 / 4006 已恢复 / 5004 被别处抢先 / 3012 冷静期。
+ */
+function restoreDiary(familyId, diaryId) {
+    return call({ url: `/families/${familyId}/diaries/${diaryId}/restore`, method: 'POST' });
 }
 
 module.exports = {
@@ -167,4 +203,6 @@ module.exports = {
     diaryDetail,
     updateDiary,
     deleteDiary,
+    deletedDiaries,
+    restoreDiary,
 };

@@ -111,7 +111,7 @@ code = "mock:xxx"  →  openid = "xxx"（去掉前缀）
 
 ## 6. 自动化验证（可选）
 
-后端 E2E 覆盖同一条链路（6 个测试类 36 个用例，含图片上传、绑定与孤儿清理），跑一遍比手点快：
+后端 E2E 覆盖同一条链路（9 个测试类 47 个用例，含图片上传、绑定、孤儿清理与回收站），跑一遍比手点快：
 
 ```bash
 cd ../baby-growth && ./gradlew :server:bootstrap:test
@@ -122,12 +122,27 @@ cd ../baby-growth && ./gradlew :server:bootstrap:test
 不是渲染：
 
 ```bash
-node ../.workbuddy/temp/mp-harness.js     # 47 项
+node ../.workbuddy/temp/mp-harness.js     # 77 项
 ```
 
 渲染与交互仍然只能靠开发者工具手点——`<image>` 的裁切、九宫格换行这些 Node 测不出来。
 
-### 6.1 验证孤儿清理（不用等一小时）
+### 6.1 验证回收站（不用等 30 天）
+
+删一条日记 → 首页右上角「最近删除」里能看到它、有「恢复」按钮。想看到期清理：
+
+```bash
+# 把到期时刻推到过去（日记与它的图都要推，正常路径下两者是同一个值）
+sqlite3 data/baby-growth.db \
+  "UPDATE diary SET purge_at = 1 WHERE id = 21;
+   UPDATE file_asset SET purge_at = 1 WHERE biz_type='diary' AND biz_id = 21"
+```
+
+再等下一个 03:00（或把 `app.file.recycle-purge.cron` 临时改成 `*/1 * * * * *` 重启），
+图片状态变 `purged`、盘上文件消失。这之后它**不能再恢复**（列表里也不显示，
+强行调恢复接口返回 `400/1019`）——这是设计行为，不是 bug。
+
+### 6.2 验证孤儿清理（不用等一小时）
 
 孤儿清理每小时第 17 分跑一次（`app.file.orphan-cleanup.cron`）。想立刻看到效果，两条路：
 

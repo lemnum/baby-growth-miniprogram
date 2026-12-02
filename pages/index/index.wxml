@@ -30,7 +30,10 @@
         <!-- 当前家庭：多于一个家庭时可切换 -->
         <view class="family-bar">
             <text class="family-name">{{currentFamilyName}}</text>
-            <text wx:if="{{families.length > 1}}" class="family-switch" bindtap="onSwitchFamily">切换 ▾</text>
+            <view class="family-actions">
+                <text wx:if="{{families.length > 1}}" class="family-switch" bindtap="onSwitchFamily">切换 ▾</text>
+                <text class="family-bin" bindtap="onOpenRecycle">最近删除</text>
+            </view>
         </view>
 
         <view wx:if="{{!writable}}" class="readonly-tip">该家庭已申请删除，仅可查看</view>

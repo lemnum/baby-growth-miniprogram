@@ -298,6 +298,14 @@ Page({
         this.bootstrap();
     },
 
+    /** 回收站入口：只传 familyId，列表范围由服务端按"我写的/我删的"过滤 */
+    onOpenRecycle() {
+        if (!this.data.currentFamilyId) {
+            return;
+        }
+        wx.navigateTo({ url: `/pages/recycle/recycle?familyId=${this.data.currentFamilyId}` });
+    },
+
     onCreatePost() {
         if (!this.data.writable) {
             wx.showToast({ title: '该家庭已申请删除，仅可查看', icon: 'none' });

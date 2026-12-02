@@ -218,3 +218,18 @@
 .photo-grid-img:nth-child(3n) {
     margin-right: 0;
 }
+
+/* 已过期被清掉的图：留格不留给破图标，写清楚"这里原本有张图" */
+.photo-grid-missing {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1rpx dashed #dddddd;
+    background: #fafafa;
+    box-sizing: border-box;
+}
+
+.photo-missing-text {
+    font-size: 22rpx;
+    color: #bbbbbb;
+}
