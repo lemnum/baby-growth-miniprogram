@@ -5,7 +5,11 @@
     "pages/post/post",
     "pages/diary/diary",
     "pages/child-edit/child-edit",
-    "pages/recycle/recycle"
+    "pages/recycle/recycle",
+    "pages/members/members",
+    "pages/invite/invite",
+    "pages/invites/invites",
+    "pages/switches/switches"
   ],
   "window": {
     "backgroundTextStyle": "light",

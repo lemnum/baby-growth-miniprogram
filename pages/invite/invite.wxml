@@ -1,0 +1,79 @@
+<view class="page">
+    <view wx:if="{{state === 'loading'}}" class="state-box">
+        <view class="state-icon">· · ·</view>
+        <text class="state-title">正在准备邀请</text>
+    </view>
+
+    <view wx:elif="{{state === 'error'}}" class="state-box">
+        <view class="state-icon">!</view>
+        <text class="state-title">{{errorText}}</text>
+    </view>
+
+    <block wx:else>
+        <view class="card">
+            <view class="field">
+                <text class="field-label">邀请方式</text>
+                <picker mode="selector" range="{{types}}" range-key="label" value="{{typeIndex}}" bindchange="onPickType">
+                    <view class="picker">{{types[typeIndex].label}} ▾</view>
+                </picker>
+            </view>
+            <text class="field-hint">{{typeHint}}</text>
+
+            <view class="field">
+                <text class="field-label">{{types[typeIndex].label}}</text>
+                <input
+                    class="input"
+                    value="{{value}}"
+                    placeholder="填写对方的{{types[typeIndex].label}}"
+                    placeholder-class="input-placeholder"
+                    bindinput="onInput"
+                />
+            </view>
+
+            <view class="field">
+                <text class="field-label">加入后的身份</text>
+                <view class="role-group">
+                    <view
+                        class="role-chip {{role === 'parent' ? 'active' : ''}}"
+                        data-role="parent"
+                        bindtap="onPickRole"
+                    >家长</view>
+                    <view
+                        class="role-chip {{role === 'kid' ? 'active' : ''}}"
+                        data-role="kid"
+                        bindtap="onPickRole"
+                    >小孩</view>
+                </view>
+            </view>
+
+            <!-- 只有小孩邀请要选宝宝：小孩账号会绑定到具体档案上 -->
+            <block wx:if="{{role === 'kid'}}">
+                <view wx:if="{{children.length > 0}}" class="field">
+                    <text class="field-label">绑定到哪个宝宝</text>
+                    <picker mode="selector" range="{{children}}" range-key="name" value="{{childIndex}}" bindchange="onPickChild">
+                        <view class="picker">{{children[childIndex].name}} ▾</view>
+                    </picker>
+                </view>
+                <text wx:else class="field-hint field-warn">还没有宝宝档案，先去首页添加一个才能邀请小孩</text>
+            </block>
+
+            <view class="submit" bindtap="onSubmit">发出邀请</view>
+        </view>
+
+        <view class="section-title">已发出（7 天内有效）</view>
+        <view wx:if="{{sent.length === 0}}" class="empty-hint">还没有待处理的邀请</view>
+        <view wx:else class="list">
+            <view wx:for="{{sent}}" wx:key="id" class="row">
+                <view class="row-body">
+                    <text class="row-value">{{item.value}}</text>
+                    <text class="row-meta">{{item.typeLabel}} · {{item.roleText}}{{item.childName ? ' · ' + item.childName : ''}} · {{item.expireText}}</text>
+                </view>
+                <view class="row-action" data-id="{{item.id}}" bindtap="onRevoke">撤销</view>
+            </view>
+        </view>
+
+        <view class="footer-note">
+            邀请是单点的：一条只对一个人有效，接受后即作废。没有分享链接——家庭是私密的。
+        </view>
+    </block>
+</view>

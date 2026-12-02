@@ -1,0 +1,44 @@
+<view class="page">
+    <view wx:if="{{state === 'loading'}}" class="state-box">
+        <view class="state-icon">· · ·</view>
+        <text class="state-title">正在查看邀请</text>
+    </view>
+
+    <view wx:elif="{{state === 'error'}}" class="state-box">
+        <view class="state-icon">!</view>
+        <text class="state-title">{{errorText}}</text>
+      </view>
+
+    <view wx:elif="{{items.length === 0}}" class="state-box">
+        <view class="state-icon">📮</view>
+        <text class="state-title">没有待处理的邀请</text>
+        <text class="state-hint">家人邀请你时会出现在这里。V1 没有消息推送，需要你主动进来看看</text>
+    </view>
+
+    <block wx:else>
+        <view class="tip">
+            <text class="tip-text">加入后就能看到这个家庭的日记。同一时间可以属于多个家庭，随时切换</text>
+        </view>
+
+        <view class="list">
+            <view wx:for="{{items}}" wx:key="id" class="card">
+                <view class="card-head">
+                    <text class="card-title">{{item.familyName}}</text>
+                    <text class="card-role">{{item.roleText}}</text>
+                </view>
+                <text class="card-meta">{{item.inviterName}} 邀请你{{item.childName ? '，绑定到 ' + item.childName : ''}}</text>
+                <text class="card-expire">{{item.expireText}}</text>
+
+                <view class="card-actions">
+                    <view class="button ghost" data-id="{{item.id}}" bindtap="onReject">拒绝</view>
+                    <view
+                        class="button primary"
+                        data-id="{{item.id}}"
+                        data-family-id="{{item.familyId}}"
+                        bindtap="onAccept"
+                    >加入</view>
+                </view>
+            </view>
+        </view>
+    </block>
+</view>

@@ -192,6 +192,91 @@ function restoreDiary(familyId, diaryId) {
     return call({ url: `/families/${familyId}/diaries/${diaryId}/restore`, method: 'POST' });
 }
 
+// ---------------------------------------------------------------- 成员
+
+/**
+ * 成员列表 → `[{memberId, userId, username, nickname, role, joinedAt, mine, canRemove, relations[]}]`
+ *
+ * `canRemove` 是**服务端算好的**（我是创建者 且 对方不是创建者 且 不是我）。不要自己重算：
+ * 它包含两条规则，前端算一次就多一处会漂移的判据。false 的条目不要画移除按钮——
+ * 点了必然是 403（小程序里 403 的含义就是"按钮本来就不该出现"）。
+ */
+function members(familyId) {
+    return call({ url: `/families/${familyId}/members` });
+}
+
+/** 移除成员（仅创建者）。用 memberId，不是 userId——同一账号重新加入会有新的 memberId。 */
+function removeMember(familyId, memberId) {
+    return call({ url: `/families/${familyId}/members/${memberId}`, method: 'DELETE' });
+}
+
+/** 主动退出。创建者调用会 403/3010（他只能转让或删除家庭）。 */
+function leaveFamily(familyId) {
+    return call({ url: `/families/${familyId}/leave`, method: 'POST' });
+}
+
+// ---------------------------------------------------------------- 家庭开关
+
+/** 开关 → `[{permCode, allowParent, allowKid}]`，固定 5 项、固定顺序。 */
+function switches(familyId) {
+    return call({ url: `/families/${familyId}/switches` });
+}
+
+/** 整包更新（仅创建者）。只提交改过的项，返回更新后的全集，直接 setData 即可。 */
+function updateSwitches(familyId, list) {
+    return call({
+        url: `/families/${familyId}/switches`,
+        method: 'PUT',
+        data: { switches: list },
+    });
+}
+
+// ---------------------------------------------------------------- 邀请
+
+/**
+ * 发起邀请（仅创建者）→ `{inviteId, expireAt, presetRole, childId}`
+ *
+ * 三种标识的可用性不同：手机号允许预邀请（对方没注册也能发）；用户名与邮箱必须已存在，
+ * 否则 400/1020。所以前端在 `username`/`email` 上要给出"对方得先有账号"的提示。
+ */
+function invite(familyId, { inviteeType, inviteeValue, presetRole, childId }) {
+    const data = { inviteeType, inviteeValue, presetRole };
+    if (childId != null) {
+        data.childId = childId;
+    }
+    return call({ url: `/families/${familyId}/invites`, method: 'POST', data });
+}
+
+/** 该家庭发出、仍待处理的邀请（仅创建者）。过期的不会返回。 */
+function sentInvites(familyId) {
+    return call({ url: `/families/${familyId}/invites` });
+}
+
+/** 撤销邀请（仅创建者）。对方已处理 → 409/5006。 */
+function revokeInvite(familyId, inviteId) {
+    return call({ url: `/families/${familyId}/invites/${inviteId}`, method: 'DELETE' });
+}
+
+/**
+ * 我收到的待处理邀请（跨家庭，不分页）。
+ *
+ * `data.length` 就是「我的」页红点数。没有推送，用户只能自己进来看到——
+ * 这是 V1 的产品缺口，前端文案要说清"对方登录后会在这里看到"。
+ */
+function pendingInvites() {
+    return call({ url: '/invites/pending' });
+}
+
+/** 接受邀请 → `{familyId, memberId, role}`。成功后必须重拉 myFamilies()，不要只塞本地列表。 */
+function acceptInvite(inviteId) {
+    return call({ url: `/invites/${inviteId}/accept`, method: 'POST' });
+}
+
+/** 拒绝邀请。拒绝不等于加入，不会建成员行。 */
+function rejectInvite(inviteId) {
+    return call({ url: `/invites/${inviteId}/reject`, method: 'POST' });
+}
+
 module.exports = {
     mediaUrl,
     myFamilies,
@@ -205,4 +290,15 @@ module.exports = {
     deleteDiary,
     deletedDiaries,
     restoreDiary,
+    members,
+    removeMember,
+    leaveFamily,
+    switches,
+    updateSwitches,
+    invite,
+    sentInvites,
+    revokeInvite,
+    pendingInvites,
+    acceptInvite,
+    rejectInvite,
 };

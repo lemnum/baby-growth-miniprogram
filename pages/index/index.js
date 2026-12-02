@@ -24,12 +24,29 @@ Page({
         loadingMore: false,
         hasMore: true,
         emptyTimeline: false,
+
+        /** 待处理邀请条数：「我的」还没做，先在首页给一个提醒入口 */
+        pendingCount: 0,
     },
 
     /** 游标：只放实例上，不进 data（setData 传输无意义） */
     cursor: { time: null, id: null },
     /** 防止 onShow 与下拉刷新同时进入 */
     booting: false,
+
+    /**
+     * 接受邀请后会用 `reLaunch('/pages/index/index?familyId=N')` 回到这里，
+     * 要求首页直接切到那个家庭——否则用户点了"加入"，回到首页看到的还是旧家庭。
+     * 只用一次：用掉就清空，避免之后一直钉死在它上面。
+     */
+    preferredFamilyId: null,
+
+    onLoad(query) {
+        const preferred = Number(query && query.familyId);
+        if (preferred) {
+            this.preferredFamilyId = preferred;
+        }
+    },
 
     onShow() {
         this.bootstrap();
@@ -113,6 +130,8 @@ Page({
             this.cursor = { time: null, id: null };
             this.setData({ hasMore: true });
             await this.loadTimeline(true);
+            // 不 await：首页首屏不该等这个第二请求，失败了也只是没有红点
+            this.loadPendingCount();
 
             if (!family.writable) {
                 wx.showToast({ title: '该家庭已申请删除，仅可查看', icon: 'none' });
@@ -130,8 +149,15 @@ Page({
         }
     },
 
-    /** 优先当前家庭，其次第一个可写的，最后第一个（全部冻结时也得能看） */
+    /** 优先"刚加入的那个"，其次当前家庭，再次第一个可写的，最后第一个（全部冻结时也得能看） */
     pickFamily(families) {
+        if (this.preferredFamilyId) {
+            const preferred = families.find((item) => item.familyId === this.preferredFamilyId);
+            this.preferredFamilyId = null;
+            if (preferred) {
+                return preferred;
+            }
+        }
         if (this.data.currentFamilyId) {
             const kept = families.find((item) => item.familyId === this.data.currentFamilyId);
             if (kept && kept.writable) {
@@ -296,6 +322,30 @@ Page({
 
     onRetry() {
         this.bootstrap();
+    },
+
+    /** 待处理邀请条数。失败静默：首页不该因为这个第二请求挂掉 */
+    async loadPendingCount() {
+        try {
+            const list = await api.pendingInvites();
+            this.setData({ pendingCount: (list || []).length });
+        } catch (err) {
+            this.setData({ pendingCount: 0 });
+        }
+    },
+
+    onOpenInvites() {
+        wx.navigateTo({ url: '/pages/invites/invites' });
+    },
+
+    onOpenMembers() {
+        if (!this.data.currentFamilyId) {
+            return;
+        }
+        wx.navigateTo({
+            url: `/pages/members/members?familyId=${this.data.currentFamilyId}`
+                + `&familyName=${encodeURIComponent(this.data.currentFamilyName || '')}`,
+        });
     },
 
     /** 回收站入口：只传 familyId，列表范围由服务端按"我写的/我删的"过滤 */

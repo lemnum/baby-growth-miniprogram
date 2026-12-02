@@ -111,7 +111,7 @@ code = "mock:xxx"  →  openid = "xxx"（去掉前缀）
 
 ## 6. 自动化验证（可选）
 
-后端 E2E 覆盖同一条链路（9 个测试类 47 个用例，含图片上传、绑定、孤儿清理与回收站），跑一遍比手点快：
+后端 E2E 覆盖同一条链路（10 个测试类 59 个用例，含图片上传、绑定、孤儿清理、回收站与成员邀请），跑一遍比手点快：
 
 ```bash
 cd ../baby-growth && ./gradlew :server:bootstrap:test
@@ -122,10 +122,34 @@ cd ../baby-growth && ./gradlew :server:bootstrap:test
 不是渲染：
 
 ```bash
-node ../.workbuddy/temp/mp-harness.js     # 77 项
+node ../.workbuddy/temp/mp-harness.js     # 118 项
 ```
 
 渲染与交互仍然只能靠开发者工具手点——`<image>` 的裁切、九宫格换行这些 Node 测不出来。
+
+### 6.0 验证成员与邀请（要三个账号）
+
+小程序里没有账号切换，最快的路径是直接打接口：
+
+```bash
+# A 建家庭后邀请 B（B 的手机号）
+curl -s -X POST http://127.0.0.1:8080/api/families/1/invites \
+  -H "Authorization: Bearer $TOKEN_A" -H 'Content-Type: application/json' \
+  -d '{"inviteeType":"phone","inviteeValue":"13412345678","presetRole":"parent"}'
+
+# B 的待处理邀请
+curl -s http://127.0.0.1:8080/api/invites/pending -H "Authorization: Bearer $TOKEN_B"
+
+# B 接受
+curl -s -X POST http://127.0.0.1:8080/api/invites/1/accept -H "Authorization: Bearer $TOKEN_B"
+```
+
+三个容易看错的地方：
+
+- **预邀请**：用没注册过的手机号邀请也能成功（返回 `inviteeUserId: null`），
+  对方注册后靠身份匹配看到邀请。这不是"邀请发给了不存在的人"。
+- **创建者点不到「退出家庭」**：他现在只能转让或删家庭，而这两个接口还没开——是设计，不是漏做。
+- **满员**：把 `family.max_members` 改成 2，第二个邀请在接受时会拿到 `403/3014`。
 
 ### 6.1 验证回收站（不用等 30 天）
 

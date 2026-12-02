@@ -1,0 +1,122 @@
+.page {
+    min-height: 100vh;
+    padding-bottom: 48rpx;
+    background: #f7f7f7;
+}
+
+.state-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+    padding: 0 64rpx;
+    box-sizing: border-box;
+}
+
+.state-icon {
+    margin-bottom: 24rpx;
+    font-size: 64rpx;
+    line-height: 1.2;
+    color: #ffb27d;
+}
+
+.state-title {
+    margin-bottom: 12rpx;
+    font-size: 30rpx;
+    font-weight: 600;
+    color: #333333;
+    text-align: center;
+}
+
+.state-hint {
+    margin-top: 8rpx;
+    font-size: 24rpx;
+    line-height: 1.6;
+    color: #999999;
+    text-align: center;
+}
+
+.tip {
+    padding: 20rpx 32rpx;
+}
+
+.tip-text {
+    font-size: 24rpx;
+    line-height: 1.6;
+    color: #999999;
+}
+
+.list {
+    padding: 0 24rpx;
+}
+
+.card {
+    margin-bottom: 20rpx;
+    padding: 28rpx 24rpx;
+    border-radius: 20rpx;
+    background: #ffffff;
+}
+
+.card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.card-title {
+    flex: 1;
+    overflow: hidden;
+    font-size: 30rpx;
+    font-weight: 600;
+    color: #333333;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.card-role {
+    flex: none;
+    margin-left: 16rpx;
+    padding: 4rpx 16rpx;
+    border-radius: 999rpx;
+    background: #fff4ec;
+    font-size: 22rpx;
+    color: #ff8a4c;
+}
+
+.card-meta {
+    display: block;
+    margin-top: 12rpx;
+    font-size: 24rpx;
+    color: #666666;
+}
+
+.card-expire {
+    display: block;
+    margin-top: 6rpx;
+    font-size: 22rpx;
+    color: #e58b4c;
+}
+
+.card-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 24rpx;
+}
+
+.button {
+    margin-left: 16rpx;
+    padding: 14rpx 44rpx;
+    border-radius: 999rpx;
+    font-size: 26rpx;
+}
+
+.button.ghost {
+    border: 1rpx solid #dddddd;
+    color: #888888;
+}
+
+.button.primary {
+    background: #ff8a4c;
+    color: #ffffff;
+}

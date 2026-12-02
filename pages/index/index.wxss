@@ -79,6 +79,40 @@
     color: #ff8a4c;
 }
 
+/* 成员入口：与回收站同级，都是低频但必须能找到的入口 */
+.family-people {
+    margin-left: 16rpx;
+    padding: 4rpx 16rpx;
+    border-radius: 999rpx;
+    background: #ffffff;
+    font-size: 22rpx;
+    color: #ff8a4c;
+}
+
+/* 待处理邀请提示条：没有推送，这条横幅就是唯一的"提醒" */
+.invite-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 12rpx 24rpx 0;
+    padding: 20rpx 24rpx;
+    border-radius: 16rpx;
+    background: #fff4ec;
+}
+
+.invite-text {
+    flex: 1;
+    font-size: 26rpx;
+    color: #d97a3c;
+}
+
+.invite-arrow {
+    flex: none;
+    margin-left: 12rpx;
+    font-size: 30rpx;
+    color: #d97a3c;
+}
+
 /* 回收站入口：文字按钮，不做成图标——这是个低频但必须能找到的入口 */
 .family-bin {
     margin-left: 16rpx;

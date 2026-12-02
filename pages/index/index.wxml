@@ -32,8 +32,15 @@
             <text class="family-name">{{currentFamilyName}}</text>
             <view class="family-actions">
                 <text wx:if="{{families.length > 1}}" class="family-switch" bindtap="onSwitchFamily">切换 ▾</text>
+                <text class="family-people" bindtap="onOpenMembers">成员</text>
                 <text class="family-bin" bindtap="onOpenRecycle">最近删除</text>
             </view>
+        </view>
+
+        <!-- 待处理邀请：没有推送，只能靠这个入口让人想起来去看 -->
+        <view wx:if="{{pendingCount > 0}}" class="invite-banner" bindtap="onOpenInvites">
+            <text class="invite-text">你有 {{pendingCount}} 条家庭邀请待处理</text>
+            <text class="invite-arrow">›</text>
         </view>
 
         <view wx:if="{{!writable}}" class="readonly-tip">该家庭已申请删除，仅可查看</view>
