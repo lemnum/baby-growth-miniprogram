@@ -77,7 +77,7 @@ Page({
         this.setData({ submitting: true });
         wx.showLoading({ title: '发布中', mask: true });
         try {
-            await api.postDiary(familyId, {
+            const result = await api.postDiary(familyId, {
                 childId,
                 title: title.trim(),
                 content: content.trim(),
@@ -86,12 +86,25 @@ Page({
                 requestId: this.requestId,
             });
             wx.hideLoading();
-            wx.showToast({ title: '已发布', icon: 'success' });
+            if (result.auditStatus === 'auditing') {
+                // 审核超时不等于失败：内容已经存下了，别让用户重发一条
+                wx.showToast({ title: '已提交，审核中', icon: 'none' });
+            } else {
+                wx.showToast({ title: '已发布', icon: 'success' });
+            }
             // 回首页后 onShow 会重新拉时间轴，新日记自然出现在顶部
             setTimeout(() => wx.navigateBack(), 600);
         } catch (err) {
             wx.hideLoading();
-            if (err.code === 5002) {
+            if (err.code === 1014) {
+                // 审核驳回：内容已保存，别让人重写一遍。留在本页，改完再发（换新 requestId）
+                this.requestId = makeRequestId();
+                wx.showModal({
+                    title: '未通过审核',
+                    content: err.message || '请修改后重试',
+                    showCancel: false,
+                });
+            } else if (err.code === 5002) {
                 // 上一次请求还没落库：内容不能丢，隔 1-2 秒重试同一个 requestId 就会命中首次结果
                 wx.showModal({
                     title: '正在处理',

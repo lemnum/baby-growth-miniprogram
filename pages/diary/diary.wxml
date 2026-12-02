@@ -1,0 +1,69 @@
+<view class="page">
+    <view wx:if="{{state === 'loading'}}" class="state-box">
+        <text class="state-title">正在打开…</text>
+    </view>
+
+    <view wx:elif="{{state === 'gone'}}" class="state-box">
+        <view class="state-icon">·</view>
+        <text class="state-title">{{errorText}}</text>
+        <text class="state-hint">可能已经被作者删除了</text>
+        <view class="state-button" bindtap="onBack">返回</view>
+    </view>
+
+    <view wx:elif="{{state === 'error'}}" class="state-box">
+        <view class="state-icon">!</view>
+        <text class="state-title">{{errorText}}</text>
+        <view class="state-button" bindtap="onRetry">重试</view>
+    </view>
+
+    <block wx:else>
+        <view class="head">
+            <text class="child">{{diary.childName}}</text>
+            <text class="time">{{dayText}} {{clockText}}</text>
+            <text class="author">{{authorText}}</text>
+        </view>
+
+        <!-- 审核状态：只有作者自己看得到这些角标（家人根本看不到这条） -->
+        <view wx:if="{{auditBadge}}" class="badge badge-{{diary.auditStatus}}">{{auditBadge}}</view>
+        <view wx:if="{{auditReason}}" class="badge-reason">{{auditReason}}</view>
+
+        <!-- 编辑态 -->
+        <block wx:if="{{state === 'editing'}}">
+            <input
+                class="edit-title"
+                value="{{draftTitle}}"
+                maxlength="{{titleMax}}"
+                placeholder="标题（可留空）"
+                bindinput="onTitleInput"
+            />
+            <textarea
+                class="edit-content"
+                value="{{draftContent}}"
+                maxlength="{{contentMax}}"
+                placeholder="写点什么…"
+                auto-height
+                bindinput="onContentInput"
+            />
+            <view class="edit-hint">保存后会重新审核，审核期间家人看不到</view>
+            <view class="actions">
+                <view class="btn btn-ghost" bindtap="onCancelEdit">取消</view>
+                <view class="btn btn-primary {{submitting ? 'disabled' : ''}}" bindtap="onSave">保存</view>
+            </view>
+        </block>
+
+        <!-- 阅读态 -->
+        <block wx:else>
+            <text wx:if="{{diary.title}}" class="title">{{diary.title}}</text>
+            <text wx:if="{{diary.textContent}}" class="content">{{diary.textContent}}</text>
+            <text wx:if="{{!diary.title && !diary.textContent}}" class="content content-empty">（这条记录只有图片）</text>
+
+            <view wx:if="{{diary.editCount > 0}}" class="edited">已编辑 {{diary.editCount}} 次</view>
+
+            <!-- canEdit / canDelete 由服务端算好：本人+非审核中、本人走开关或创建者 -->
+            <view wx:if="{{diary.canEdit || diary.canDelete}}" class="actions">
+                <view wx:if="{{diary.canDelete}}" class="btn btn-ghost btn-danger" bindtap="onDelete">删除</view>
+                <view wx:if="{{diary.canEdit}}" class="btn btn-primary" bindtap="onEdit">编辑</view>
+            </view>
+        </block>
+    </block>
+</view>

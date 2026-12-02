@@ -78,6 +78,16 @@ function initial(name) {
     return text ? text.slice(0, 1) : '宝';
 }
 
+/** UTC 毫秒 → '08:15'（详情页要看具体时刻，卡片只要"今天/昨天"） */
+function formatClock(timestamp) {
+    if (!timestamp) {
+        return '';
+    }
+    const date = new Date(timestamp);
+    const pad = (n) => (n < 10 ? `0${n}` : `${n}`);
+    return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 /**
  * 幂等键：8–64 位字母/数字/下划线/横线（后端 1013 的约束）。
  * 每次进发布页生成一次，重试（弱网、用户连点）复用同一个。
@@ -87,4 +97,4 @@ function makeRequestId() {
     return `mp-${Date.now().toString(36)}-${random}`;
 }
 
-module.exports = { ageText, formatDay, initial, makeRequestId };
+module.exports = { ageText, formatDay, formatClock, initial, makeRequestId };

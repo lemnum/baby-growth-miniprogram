@@ -17,6 +17,7 @@ miniprogram/
 │   ├── index/          首页：我的家庭 → 宝宝栏 → 日记瀑布流
 │   ├── login/          手机号 + 验证码（静默登录后的绑定步骤）
 │   ├── post/           发日记
+│   ├── diary/          日记详情 + 就地编辑 + 删除
 │   └── child-edit/     加宝宝（无家庭时先建家庭）
 ├── utils/
 │   ├── request.js      唯一网络出口：解壳 {code,message,data}、抛业务错误、401 清 token
@@ -40,6 +41,9 @@ miniprogram/
 - 401 只清 token，**不在 request 里递归重登**（会打出无限循环）；重登由调用方
   `await auth.relogin()` 显式触发。
 - 登录相关一律走 `utils/auth.js`：并发场景用 `ensureLogin()`（单飞），不要自己发 `/auth/login/silent`。
+- **权限判断不要写在前端**：详情返回的 `canEdit` / `canDelete`、家庭列表的 `writable` 都是服务端算好的，
+  前端只决定"按钮渲不渲染"。走到 403 说明前端漏判了，不要在 catch 里补救。
+- `PUT` 是**整包替换**：编辑时漏传 `title` 会把标题清空，提交前两个字段都要带上。
 - 图片列表必须带宽高，瀑布流按比例分列，避免跳版。
 - 年龄不落库、不缓存，展示时用生日实时计算（`utils/format.js` 的 `ageText`）。
 

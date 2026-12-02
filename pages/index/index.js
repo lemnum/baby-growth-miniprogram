@@ -306,9 +306,14 @@ Page({
         });
     },
 
-    onOpenPost() {
-        // 详情接口本期没有（baby-growth/docs/api/README.md §7），先如实告知，不做假页面
-        wx.showToast({ title: '日记详情页尚未开放', icon: 'none' });
+    onOpenPost(e) {
+        const diaryId = Number(e.currentTarget.dataset.id);
+        if (!diaryId || !this.data.currentFamilyId) {
+            return;
+        }
+        wx.navigateTo({
+            url: `/pages/diary/diary?familyId=${this.data.currentFamilyId}&diaryId=${diaryId}`,
+        });
     },
 });
 

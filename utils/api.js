@@ -64,7 +64,11 @@ function timeline(familyId, params) {
 }
 
 /**
- * 发日记 → { diaryId }
+ * 发日记 → { diaryId, auditStatus }
+ *
+ * `auditStatus` 三种值都要处理：pass（回时间轴）、auditing（显示"审核中"，内容已存下）、
+ * reject 不会走到这里——它返回 400/1014，走 catch。
+ *
  * @param {number} familyId
  * @param {{childId:number,title?:string,content?:string,imageCount?:number,postTime?:number,requestId?:string}} diary
  */
@@ -84,4 +88,41 @@ function postDiary(familyId, diary) {
     });
 }
 
-module.exports = { myFamilies, createFamily, addChild, timeline, postDiary };
+/**
+ * 日记详情。响应里的 `canEdit` / `canDelete` 是服务端算好的，页面直接用，不要自己再判一遍。
+ * @returns {Promise<{id,familyId,childId,childName,authorUserId,authorName,mine,
+ *   title,textContent,imageCount,likeCount,commentCount,postTime,createdAt,
+ *   status,auditStatus,auditRejectReason,editCount,canEdit,canDelete}>}
+ */
+function diaryDetail(familyId, diaryId) {
+    return call({ url: `/families/${familyId}/diaries/${diaryId}` });
+}
+
+/**
+ * 编辑：**整包替换**标题与正文（PUT 语义），不传等于清空。
+ * 成功后返回最新详情（`auditStatus` 会是 auditing 或 pass）。
+ * 审核中不许改，会得到 409/5003；驳回的可以改（`1014` 说明改完又被驳回了）。
+ */
+function updateDiary(familyId, diaryId, { title, content }) {
+    return call({
+        url: `/families/${familyId}/diaries/${diaryId}`,
+        method: 'PUT',
+        data: { title: title || '', content: content || '' },
+    });
+}
+
+/** 删除（逻辑删除）。重复删返回 404/4006，不要当成失败提示。 */
+function deleteDiary(familyId, diaryId) {
+    return call({ url: `/families/${familyId}/diaries/${diaryId}`, method: 'DELETE' });
+}
+
+module.exports = {
+    myFamilies,
+    createFamily,
+    addChild,
+    timeline,
+    postDiary,
+    diaryDetail,
+    updateDiary,
+    deleteDiary,
+};
