@@ -27,8 +27,10 @@ Page({
         titleMax: TITLE_MAX,
         contentMax: CONTENT_MAX,
         submitting: false,
-        /** 编辑页只允许改文字，图片数量不可变（后端也只接受这两个字段） */
+        /** 编辑页只允许改文字，图片不可变（后端也只接受标题与正文两个字段） */
         imageCount: 0,
+        /** [{ fileId, src, width, height }]，src 已拼成绝对地址，直接放进 <image> */
+        images: [],
     },
 
     onLoad(query) {
@@ -83,7 +85,25 @@ Page({
                 : (diary.auditStatus === 'reject' ? '未通过' : ''),
             auditReason: diary.auditRejectReason || '',
             imageCount: diary.imageCount,
+            // 后端给的是站内相对路径（/files/...），这里统一拼成绝对地址。
+            // width/height 可能是 0（WebP/HEIC 读不出尺寸）：用 auto 高度，别硬算比例
+            images: (diary.images || []).map((image) => ({
+                fileId: image.fileId,
+                src: api.mediaUrl(image.url),
+                width: image.width || 0,
+                height: image.height || 0,
+            })),
         });
+    },
+
+    /** 点图看大图：current 用 src 而不是下标，wx.previewImage 按值匹配 */
+    onPreviewImage(e) {
+        const src = e.currentTarget.dataset.src;
+        const urls = this.data.images.map((image) => image.src);
+        if (urls.length === 0) {
+            return;
+        }
+        wx.previewImage({ current: src, urls });
     },
 
     onRetry() {

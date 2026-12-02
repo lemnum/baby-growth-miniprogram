@@ -1,6 +1,14 @@
 .page {
-    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
     background: #ffffff;
+}
+
+/* 内容区自己滚：九宫格多起来时标题栏必须固定，不然"取消/发表"会被滚走 */
+.body {
+    flex: 1;
+    overflow: hidden;
 }
 
 .bar {
@@ -66,8 +74,99 @@
     color: #bbbbbb;
 }
 
+/* 九宫格：三列等分。用 flex-wrap + 百分比宽度，不写死 px，
+   不同机型宽度差异由 rpx 自己吸收 */
+.grid {
+    display: flex;
+    flex-wrap: wrap;
+    padding: 0 32rpx 8rpx;
+}
+
+.cell {
+    position: relative;
+    width: 31.5%;
+    height: 200rpx;
+    margin-right: 2.75%;
+    margin-bottom: 16rpx;
+    border-radius: 12rpx;
+    overflow: hidden;
+    background: #f5f5f5;
+}
+
+/* 每行第三个不留右边距，否则末位会被挤到下一行 */
+.cell:nth-child(3n) {
+    margin-right: 0;
+}
+
+.cell-img {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.cell-mask {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.45);
+    font-size: 22rpx;
+    color: #ffffff;
+}
+
+.cell-mask-failed {
+    flex-direction: column;
+    background: rgba(0, 0, 0, 0.6);
+}
+
+.cell-retry {
+    margin-top: 6rpx;
+    font-size: 20rpx;
+    color: #ffd8bf;
+    text-decoration: underline;
+}
+
+.cell-remove {
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: 44rpx;
+    height: 44rpx;
+    line-height: 40rpx;
+    text-align: center;
+    border-bottom-left-radius: 12rpx;
+    background: rgba(0, 0, 0, 0.5);
+    font-size: 28rpx;
+    color: #ffffff;
+}
+
+.cell-add {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 1rpx dashed #dddddd;
+    background: #fafafa;
+}
+
+.cell-add-plus {
+    font-size: 48rpx;
+    line-height: 1;
+    color: #cccccc;
+}
+
+.cell-add-text {
+    margin-top: 8rpx;
+    font-size: 20rpx;
+    color: #bbbbbb;
+}
+
 .tip {
-    margin: 24rpx 32rpx;
+    margin: 8rpx 32rpx 40rpx;
     padding: 20rpx 24rpx;
     border-radius: 16rpx;
     background: #f7f7f7;

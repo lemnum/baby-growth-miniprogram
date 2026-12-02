@@ -185,3 +185,36 @@
 .btn.disabled {
     opacity: 0.6;
 }
+
+/* ---------------------------------------------------------------- 图片 */
+/* 单图保留原比例（widthFix），多图统一裁成方格：详情页只有一个图，比例错不乱；
+   九张图各用各的比例会把页面撑得高低不齐，反而更难扫读 */
+.photo-single {
+    margin-top: 24rpx;
+    border-radius: 16rpx;
+    overflow: hidden;
+}
+
+.photo-single-img {
+    width: 100%;
+    display: block;
+}
+
+.photo-grid {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 24rpx;
+}
+
+.photo-grid-img {
+    width: 31.5%;
+    height: 200rpx;
+    margin-right: 2.75%;
+    margin-bottom: 12rpx;
+    border-radius: 12rpx;
+    background: #f5f5f5;
+}
+
+.photo-grid-img:nth-child(3n) {
+    margin-right: 0;
+}

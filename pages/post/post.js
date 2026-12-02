@@ -3,6 +3,8 @@ const { makeRequestId } = require('../../utils/format');
 
 const TITLE_MAX = 60;
 const CONTENT_MAX = 2000;
+/** 与后端 MAX_IMAGES 对齐。多选的图会被服务端 1011 拒掉，这里是提前拦一层 */
+const MAX_IMAGES = 9;
 
 Page({
     data: {
@@ -15,6 +17,16 @@ Page({
         titleMax: TITLE_MAX,
         contentMax: CONTENT_MAX,
 
+        /**
+         * 已选图片。每项：{ key, tmpPath, url, fileId, uploading, failed, errorText }
+         *
+         * `tmpPath` 是本地临时路径，立刻就能显示（上传慢不能让用户干等）；
+         * `url` 是服务端返回的站内相对路径，上传成功后才用得上。
+         * 只有 `fileId` 存在的那张才算"可提交"。
+         */
+        images: [],
+        maxImages: MAX_IMAGES,
+
         submitting: false,
         /** 弱网/连点时会重复触发，用标记位从入口挡住（幂等键是兜底，不是替代） */
         canSubmit: false,
@@ -22,9 +34,14 @@ Page({
 
     /** 幂等键：进页面生成一次，本次所有重试复用同一个。重进页面才算新的一条。 */
     requestId: '',
+    /** 正在上传的 key 集合（不进 data：它只用于拦重复上传，不影响渲染） */
+    inflight: null,
+    /** 队列是否正在抽水，防止两批选图同时开两个循环 */
+    draining: false,
 
     onLoad(query) {
         this.requestId = makeRequestId();
+        this.inflight = {};
         this.setData({
             familyId: Number(query.familyId),
             childId: Number(query.childId),
@@ -41,13 +58,161 @@ Page({
     },
 
     refreshCanSubmit() {
-        const { title, content } = this.data;
-        this.setData({ canSubmit: Boolean(title.trim() || content.trim()) });
+        const { title, content, images } = this.data;
+        this.setData({ canSubmit: Boolean(title.trim() || content.trim() || images.length) });
+    },
+
+    // ------------------------------------------------------------------ 图片
+
+    /**
+     * 选图 → 逐张上传。
+     *
+     * 选完立刻传，而不是等"发表"时再传：9 张图串行传完可能要十几秒，
+     * 让用户盯着一个没有进度的转圈是必然的差评点。失败也只影响那一张。
+     */
+    onChooseImage() {
+        const left = MAX_IMAGES - this.data.images.length;
+        if (left <= 0) {
+            wx.showToast({ title: `最多 ${MAX_IMAGES} 张`, icon: 'none' });
+            return;
+        }
+        wx.chooseMedia({
+            count: left,
+            mediaType: ['image'],
+            // 只用压缩图：手机原图动辄 5–10MB，弱网下传一张要半分钟，而且很容易顶到 10MB 上限
+            sizeType: ['compressed'],
+            sourceType: ['album', 'camera'],
+            success: (res) => {
+                const picked = (res.tempFiles || []).map((file, i) => ({
+                    key: `${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
+                    tmpPath: file.tempFilePath,
+                    url: '',
+                    fileId: null,
+                    uploading: true,
+                    failed: false,
+                    errorText: '',
+                }));
+                if (picked.length === 0) {
+                    return;
+                }
+                this.setData({ images: this.data.images.concat(picked) }, this.refreshCanSubmit);
+                this.uploadAll();
+            },
+        });
+    },
+
+    /**
+     * 串行上传队列：并发传 9 张在弱网下只会互相拖慢，还容易一起超时。
+     *
+     * 每轮都重新读一遍队列而不是快照：用户在上一批还没传完时又点了「＋」，
+     * 快照会对同一张图发起两次上传（同一个 key 传两遍，多一个孤儿文件）。
+     */
+    async uploadAll() {
+        // 只有一个"抽水"循环：选完一批又点「＋」时，第二轮直接进循环体，不会并发传
+        if (this.draining) {
+            return;
+        }
+        this.draining = true;
+        try {
+            let next = this.pickPendingKey();
+            while (next) {
+                await this.uploadOne(next);
+                next = this.pickPendingKey();
+            }
+        } finally {
+            this.draining = false;
+        }
+    },
+
+    /** 下一张要传的图：还在队列里、没失败、也没被别人握着 */
+    pickPendingKey() {
+        const item = this.data.images.find((image) => image.uploading && !image.failed && !this.inflight[image.key]);
+        return item ? item.key : null;
+    },
+
+    async uploadOne(key) {
+        // 同一个 key 同一时刻只允许一次上传：失败重试与队列推进可能同时点到它
+        if (this.inflight[key]) {
+            return;
+        }
+        const target = this.data.images.find((item) => item.key === key);
+        if (!target) {
+            return;
+        }
+        this.inflight[key] = true;
+        this.patchImage(key, { uploading: true, failed: false, errorText: '' });
+        try {
+            const result = await api.uploadImage(this.data.familyId, target.tmpPath);
+            this.patchImage(key, {
+                uploading: false,
+                failed: false,
+                fileId: result.fileId,
+                url: result.url,
+            });
+        } catch (err) {
+            this.patchImage(key, {
+                uploading: false,
+                failed: true,
+                fileId: null,
+                errorText: this.uploadErrorText(err),
+            });
+        } finally {
+            delete this.inflight[key];
+            this.refreshCanSubmit();
+        }
+    },
+
+    /** 上传失败的文案按码分：1015/1016 换一张就行，3007/3012 换图也没用，得说清原因。 */
+    uploadErrorText(err) {
+        switch (err.code) {
+            case 1015:
+                return '格式不支持';
+            case 1016:
+                return '超过 10MB';
+            case 1014:
+                return '未通过审核';
+            case 3007:
+                return '没有发日记权限';
+            case 3012:
+                return '家庭已申请删除';
+            default:
+                return '上传失败';
+        }
+    },
+
+    /** 就地改一项，不整包重设：9 张图每传完一张都重设整个数组会明显掉帧 */
+    patchImage(key, patch) {
+        this.setData({
+            images: this.data.images.map((item) => (item.key === key ? Object.assign({}, item, patch) : item)),
+        });
+    },
+
+    onRemoveImage(e) {
+        const key = e.currentTarget.dataset.key;
+        this.setData({ images: this.data.images.filter((item) => item.key !== key) }, this.refreshCanSubmit);
+    },
+
+    onRetryUpload(e) {
+        this.uploadOne(e.currentTarget.dataset.key);
+    },
+
+    /** 预览只看本地图：上传失败的也能看，用户才知道自己选了哪张 */
+    onPreviewImage(e) {
+        const key = e.currentTarget.dataset.key;
+        const urls = this.data.images.map((item) => item.tmpPath);
+        const current = this.data.images.find((item) => item.key === key);
+        wx.previewImage({ current: current ? current.tmpPath : urls[0], urls });
+    },
+
+    // ------------------------------------------------------------------ 提交
+
+    hasContent() {
+        const { title, content, images } = this.data;
+        return Boolean(title.trim() || content.trim() || images.length);
     },
 
     onBack() {
-        const { title, content } = this.data;
-        if (title.trim() || content.trim()) {
+        if (this.hasContent()) {
             wx.showModal({
                 title: '放弃这条记录？',
                 content: '已填写的内容不会保存',
@@ -65,12 +230,20 @@ Page({
     },
 
     async onSubmit() {
-        const { familyId, childId, title, content, submitting } = this.data;
+        const { familyId, childId, title, content, images, submitting } = this.data;
         if (submitting) {
             return;
         }
-        if (!title.trim() && !content.trim()) {
-            wx.showToast({ title: '标题和正文至少写一项', icon: 'none' });
+        if (!this.hasContent()) {
+            wx.showToast({ title: '写点什么，或选一张图', icon: 'none' });
+            return;
+        }
+        if (images.some((item) => item.uploading)) {
+            wx.showToast({ title: '图片还在上传，稍等一下', icon: 'none' });
+            return;
+        }
+        if (images.some((item) => item.failed || !item.fileId)) {
+            wx.showToast({ title: '有图片没传成功，请重试或移除', icon: 'none' });
             return;
         }
 
@@ -81,7 +254,8 @@ Page({
                 childId,
                 title: title.trim(),
                 content: content.trim(),
-                imageCount: 0,
+                // 顺序即展示顺序：服务端按数组下标写 sort_no，这里不要重排
+                fileIds: images.map((item) => item.fileId),
                 // 不传 postTime：用服务端当前时间。补录要单独做日期选择器，本期没做
                 requestId: this.requestId,
             });
@@ -102,6 +276,13 @@ Page({
                 wx.showModal({
                     title: '未通过审核',
                     content: err.message || '请修改后重试',
+                    showCancel: false,
+                });
+            } else if (err.code === 1017) {
+                // 有图被别人占了（或不是自己传的）：重试同一个 fileId 永远不会成功，只能重选
+                wx.showModal({
+                    title: '图片已失效',
+                    content: '请移除提示失败的图片，重新选一张再发',
                     showCancel: false,
                 });
             } else if (err.code === 5002) {

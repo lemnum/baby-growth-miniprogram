@@ -5,26 +5,57 @@
         <view class="bar-submit {{canSubmit && !submitting ? '' : 'disabled'}}" bindtap="onSubmit">发表</view>
     </view>
 
-    <view class="editor">
-        <input
-            class="title-input"
-            maxlength="{{titleMax}}"
-            placeholder="这一刻的标题"
-            placeholder-class="placeholder"
-            value="{{title}}"
-            bindinput="onTitleInput"
-        />
-        <textarea
-            class="content-input"
-            maxlength="{{contentMax}}"
-            placeholder="今天发生了什么？"
-            placeholder-class="placeholder"
-            value="{{content}}"
-            bindinput="onContentInput"
-            auto-height
-        />
-        <view class="counter">{{title.length}}/{{titleMax}}　{{content.length}}/{{contentMax}}</view>
-    </view>
+    <scroll-view class="body" scroll-y>
+        <view class="editor">
+            <input
+                class="title-input"
+                maxlength="{{titleMax}}"
+                placeholder="这一刻的标题"
+                placeholder-class="placeholder"
+                value="{{title}}"
+                bindinput="onTitleInput"
+            />
+            <textarea
+                class="content-input"
+                maxlength="{{contentMax}}"
+                placeholder="今天发生了什么？"
+                placeholder-class="placeholder"
+                value="{{content}}"
+                bindinput="onContentInput"
+                auto-height
+            />
+            <view class="counter">{{title.length}}/{{titleMax}}　{{content.length}}/{{contentMax}}</view>
+        </view>
 
-    <view class="tip">图片上传尚未开放，本期只能发文字</view>
+        <!-- 九宫格：上传中的盖一层遮罩，失败的显示原因并可点重试 -->
+        <view class="grid">
+            <view wx:for="{{images}}" wx:key="key" class="cell">
+                <image
+                    class="cell-img"
+                    src="{{item.tmpPath}}"
+                    mode="aspectFill"
+                    data-key="{{item.key}}"
+                    bindtap="onPreviewImage"
+                />
+                <view wx:if="{{item.uploading}}" class="cell-mask">上传中</view>
+                <view
+                    wx:elif="{{item.failed}}"
+                    class="cell-mask cell-mask-failed"
+                    data-key="{{item.key}}"
+                    bindtap="onRetryUpload"
+                >
+                    <text>{{item.errorText}}</text>
+                    <text class="cell-retry">点此重试</text>
+                </view>
+                <view class="cell-remove" data-key="{{item.key}}" catchtap="onRemoveImage">×</view>
+            </view>
+
+            <view wx:if="{{images.length < maxImages}}" class="cell cell-add" bindtap="onChooseImage">
+                <text class="cell-add-plus">＋</text>
+                <text class="cell-add-text">{{images.length}}/{{maxImages}}</text>
+            </view>
+        </view>
+
+        <view class="tip">图片逐张上传，全部传完才能发表。已发的日记不支持换图。</view>
+    </scroll-view>
 </view>

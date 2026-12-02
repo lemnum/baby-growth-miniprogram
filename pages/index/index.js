@@ -164,13 +164,19 @@ Page({
                 cursorId: reset ? null : this.cursor.id,
             });
 
-            const cards = items.map((item) => ({
-                id: item.id,
-                title: item.title || '',
-                text: item.textContent || '',
-                day: formatDay(item.postTime),
-                height: estimateHeight(item.title || '', item.textContent || ''),
-            }));
+            const cards = items.map((item) => {
+                // coverUrl 是站内相对路径，拼成绝对地址才能直接放进 <image>
+                const cover = item.coverUrl ? api.mediaUrl(item.coverUrl) : '';
+                return {
+                    id: item.id,
+                    title: item.title || '',
+                    text: item.textContent || '',
+                    day: formatDay(item.postTime),
+                    cover,
+                    imageCount: item.imageCount || 0,
+                    height: estimateHeight(item.title || '', item.textContent || '', Boolean(cover)),
+                };
+            });
 
             // 游标记最后一条：后端按 (post_time, id) 倒序，游标必须成对带回去
             if (items.length > 0) {
@@ -317,11 +323,15 @@ Page({
     },
 });
 
-/** 卡片高度估算：没有图片，按文字行数推。比例只影响瀑布流整不整齐，不追求精确。 */
-function estimateHeight(title, text) {
+/**
+ * 卡片高度估算：有封面就加上封面高度，没封面按文字行数推。
+ * 只影响瀑布流分列的均匀度，不追求精确——传入的宽度都是一半屏，比例固定即可。
+ */
+function estimateHeight(title, text, hasCover) {
     const titleLines = Math.min(2, Math.max(1, Math.ceil(title.length / 11)));
     const textLines = Math.min(4, Math.ceil(text.length / 13));
-    return 96 + titleLines * 44 + textLines * 36 + 40;
+    const coverHeight = hasCover ? 240 : 0;
+    return 96 + coverHeight + titleLines * 44 + textLines * 36 + 40;
 }
 
 /**

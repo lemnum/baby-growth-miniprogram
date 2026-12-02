@@ -72,6 +72,7 @@
                     data-id="{{item.id}}"
                     bindtap="onOpenPost"
                 >
+                    <image wx:if="{{item.cover}}" class="card-cover" src="{{item.cover}}" mode="aspectFill" />
                     <text wx:if="{{item.title}}" class="card-title">{{item.title}}</text>
                     <text wx:if="{{item.text}}" class="card-text">{{item.text}}</text>
                     <text class="card-date">{{item.day}}</text>
@@ -86,6 +87,7 @@
                     data-id="{{item.id}}"
                     bindtap="onOpenPost"
                 >
+                    <image wx:if="{{item.cover}}" class="card-cover" src="{{item.cover}}" mode="aspectFill" />
                     <text wx:if="{{item.title}}" class="card-title">{{item.title}}</text>
                     <text wx:if="{{item.text}}" class="card-text">{{item.text}}</text>
                     <text class="card-date">{{item.day}}</text>

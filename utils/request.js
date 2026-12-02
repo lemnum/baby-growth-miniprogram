@@ -86,4 +86,61 @@ function isApiError(err) {
     return Boolean(err && err.name === 'ApiError');
 }
 
-module.exports = { request, isApiError };
+/**
+ * 上传文件（multipart）。和 {@link request} 是两套 wx API，但错误形状必须一致——
+ * 页面里 `catch` 之后拿到的都该是同一个 ApiError，否则每个上传点都要单独判。
+ *
+ * 三个 wx.uploadFile 特有的坑：
+ *   1. `res.data` 是**字符串**，不是对象，必须自己 JSON.parse（解析失败多半是网关返回了 HTML）
+ *   2. 不能手动设 `content-type`：让 wx 自己生成 multipart 边界，设了会缺 boundary 直接 400
+ *   3. `uploadFile` 只接受 POST，没有 method 参数
+ *
+ * @param {{url:string, filePath:string, name?:string, formData?:object, timeout?:number}} options
+ * @returns {Promise<any>} 解壳后的 data
+ */
+function upload(options) {
+    const { url, filePath, name = 'file', formData = {}, timeout = 60000 } = options;
+    const app = currentApp();
+    const token = app.globalData.token;
+
+    return new Promise((resolve, reject) => {
+        try {
+            wx.uploadFile({
+                url: `${app.globalData.apiBaseUrl}${url}`,
+                filePath,
+                name,
+                formData,
+                timeout,
+                header: token ? { Authorization: `Bearer ${token}` } : {},
+                success(res) {
+                    let body = {};
+                    try {
+                        body = JSON.parse(res.data || '{}');
+                    } catch (e) {
+                        // 反代返回 HTML / 空响应：给一个能看懂的 9000，别把解析异常抛给页面
+                        reject(makeError(res.statusCode || 9000, 9000, `上传失败（HTTP ${res.statusCode}）`));
+                        return;
+                    }
+                    if (res.statusCode >= 200 && res.statusCode < 300 && body.code === 0) {
+                        resolve(body.data);
+                        return;
+                    }
+                    reject(makeError(
+                        res.statusCode,
+                        typeof body.code === 'number' ? body.code : 9000,
+                        body.message || `上传失败（HTTP ${res.statusCode}）`,
+                    ));
+                },
+                fail(err) {
+                    const isTimeout = err && /timeout/i.test(err.errMsg || '');
+                    reject(makeError(0, isTimeout ? 9003 : 9000,
+                        isTimeout ? '图片上传超时，请检查网络' : '图片上传失败，请检查网络'));
+                },
+            });
+        } catch (e) {
+            reject(makeError(0, 9000, `上传未能发出：${(e && e.message) || e}`));
+        }
+    });
+}
+
+module.exports = { request, upload, isApiError };

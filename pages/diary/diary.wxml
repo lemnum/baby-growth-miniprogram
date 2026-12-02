@@ -55,7 +55,30 @@
         <block wx:else>
             <text wx:if="{{diary.title}}" class="title">{{diary.title}}</text>
             <text wx:if="{{diary.textContent}}" class="content">{{diary.textContent}}</text>
-            <text wx:if="{{!diary.title && !diary.textContent}}" class="content content-empty">（这条记录只有图片）</text>
+            <!-- 一条图都没有时才说"只有图片"；有图就在下面渲染 -->
+            <text wx:if="{{!diary.title && !diary.textContent && !images.length}}" class="content content-empty">（这条记录没有内容）</text>
+
+            <!-- 图片：单图展示、多图九宫格。点击看大图（预览地址与列表同源） -->
+            <view wx:if="{{images.length === 1}}" class="photo-single">
+                <image
+                    class="photo-single-img"
+                    src="{{images[0].src}}"
+                    mode="widthFix"
+                    data-src="{{images[0].src}}"
+                    bindtap="onPreviewImage"
+                />
+            </view>
+            <view wx:elif="{{images.length > 1}}" class="photo-grid">
+                <image
+                    wx:for="{{images}}"
+                    wx:key="fileId"
+                    class="photo-grid-img"
+                    src="{{item.src}}"
+                    mode="aspectFill"
+                    data-src="{{item.src}}"
+                    bindtap="onPreviewImage"
+                />
+            </view>
 
             <view wx:if="{{diary.editCount > 0}}" class="edited">已编辑 {{diary.editCount}} 次</view>
 
