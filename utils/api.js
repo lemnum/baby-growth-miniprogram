@@ -129,13 +129,95 @@ async function uploadImage(familyId, filePath) {
 }
 
 /**
- * 日记详情。响应里的 `canEdit` / `canDelete` 是服务端算好的，页面直接用，不要自己再判一遍。
+ * 日记详情。响应里的 `canEdit` / `canDelete` / `canLike` / `canComment` 是服务端算好的，
+ * 页面直接用，不要自己再判一遍。
+ *
+ * `likedByMe` 一并下发：详情页要立刻画出红心还是空心，让前端再拉一次点赞人列表
+ * 既慢又会在"我刚点完"的瞬间读到旧值。
+ *
  * @returns {Promise<{id,familyId,childId,childName,authorUserId,authorName,mine,
  *   title,textContent,imageCount,likeCount,commentCount,postTime,createdAt,
- *   status,auditStatus,auditRejectReason,editCount,canEdit,canDelete}>}
+ *   status,auditStatus,auditRejectReason,editCount,canEdit,canDelete,
+ *   likedByMe,canLike,canComment,images}>}
  */
 function diaryDetail(familyId, diaryId) {
     return call({ url: `/families/${familyId}/diaries/${diaryId}` });
+}
+
+// ---------------------------------------------------------------- 点赞 / 评论
+
+/**
+ * 点赞 → `{ diaryId, liked:true, likeCount }`
+ *
+ * **幂等**：重复调用不会报错也不会加两次。但前端仍然要做防连点——不是为了数据正确，
+ * 而是避免用户看到"数字跳了两下又回到原值"。
+ */
+function likeDiary(familyId, diaryId) {
+    return call({ url: `/families/${familyId}/diaries/${diaryId}/like`, method: 'POST' });
+}
+
+/** 取消点赞 → `{ diaryId, liked:false, likeCount }`。本来没赞也返回 200。 */
+function unlikeDiary(familyId, diaryId) {
+    return call({ url: `/families/${familyId}/diaries/${diaryId}/like`, method: 'DELETE' });
+}
+
+/**
+ * 点赞人列表 → `[{ userId, nickname, role, mine, createdAt }]`
+ *
+ * 已退出家庭的成员也在列（`role` 可能还是 `parent`）：点赞是既成事实，人走了不该让
+ * "12 个赞"在列表里变成 9 个。不分页——家庭人数上限 20。
+ */
+function diaryLikes(familyId, diaryId) {
+    return call({ url: `/families/${familyId}/diaries/${diaryId}/likes` });
+}
+
+/**
+ * 评论列表（升序游标，**早的在上面**，像朋友圈）。
+ *
+ * 每项的 `canDelete` 是服务端算好的：创建者能删任何人的，其他人只能删自己的且受开关约束。
+ * false 的条目不要画删除入口。
+ *
+ * `quoteContent` / `quoteAuthorName` 是**发表那一刻的快照**，被引评论删了也照常显示。
+ *
+ * @returns {Promise<Array<{id:number,authorUserId:number,authorName:string,authorRole:string,
+ *   mine:boolean,quoteCommentId:number|null,quoteContent:string|null,quoteAuthorName:string|null,
+ *   contentType:string,content:string,createdAt:number,canDelete:boolean}>>}
+ */
+function diaryComments(familyId, diaryId, { limit = 20, cursorTime, cursorId } = {}) {
+    let url = `/families/${familyId}/diaries/${diaryId}/comments?limit=${limit}`;
+    if (cursorTime != null && cursorId != null) {
+        url += `&cursorTime=${cursorTime}&cursorId=${cursorId}`;
+    }
+    return call({ url });
+}
+
+/**
+ * 发评论 → `{ comment, commentCount }`
+ *
+ * @param {{contentType:'text'|'emoji', content:string, quoteCommentId?:number}} payload
+ *
+ * 表情评论的 `content` 是**编码**（`[smile]`），不是表情符号本身——编码走白名单格式校验，
+ * 而且表情不送审核（它是枚举值，不是自由文本）。
+ * 文本评论被驳回是 400/1014，**且不会落库**：与日记不同，评论重打一遍成本很低。
+ */
+function postComment(familyId, diaryId, payload) {
+    return call({
+        url: `/families/${familyId}/diaries/${diaryId}/comments`,
+        method: 'POST',
+        data: {
+            contentType: payload.contentType || 'text',
+            content: payload.content,
+            ...(payload.quoteCommentId ? { quoteCommentId: payload.quoteCommentId } : {}),
+        },
+    });
+}
+
+/** 删评论 → `{ commentId, commentCount }`。重复删是 404/4009，当成"已经没了"处理。 */
+function deleteComment(familyId, diaryId, commentId) {
+    return call({
+        url: `/families/${familyId}/diaries/${diaryId}/comments/${commentId}`,
+        method: 'DELETE',
+    });
 }
 
 /**
@@ -344,6 +426,12 @@ module.exports = {
     deleteDiary,
     deletedDiaries,
     restoreDiary,
+    likeDiary,
+    unlikeDiary,
+    diaryLikes,
+    diaryComments,
+    postComment,
+    deleteComment,
     members,
     removeMember,
     leaveFamily,

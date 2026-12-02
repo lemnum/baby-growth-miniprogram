@@ -233,3 +233,211 @@
     font-size: 22rpx;
     color: #bbbbbb;
 }
+
+/* ---------------------------------------------------------------- 互动：点赞 + 评论 */
+
+/* 底部有固定输入栏时给内容留出空间，否则最后一条评论会被压在栏下面 */
+.page-has-composer {
+    padding-bottom: 300rpx;
+}
+
+.interact {
+    margin-top: 48rpx;
+    padding-top: 24rpx;
+    border-top: 1rpx solid #eeeeee;
+}
+
+.like-row {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.like-btn {
+    display: flex;
+    align-items: center;
+    height: 64rpx;
+    padding: 0 24rpx;
+    border-radius: 32rpx;
+    background: #fff;
+    border: 1rpx solid #eeeeee;
+}
+
+.like-icon {
+    font-size: 34rpx;
+    color: #999999;
+    margin-right: 8rpx;
+}
+
+.like-count {
+    font-size: 26rpx;
+    color: #999999;
+}
+
+/* 点亮的红心用红色，与"取消"的灰色形成对比；不用动画——点赞是高频动作，
+   每次加动效会让人等它播完 */
+.like-on {
+    background: #fff1ef;
+    border-color: #ffd9d4;
+}
+
+.like-on .like-icon,
+.like-on .like-count {
+    color: #e54d42;
+}
+
+/* 冻结家庭（冷静期）不能点赞：按钮留着但不给交互，比凭空消失更好解释 */
+.like-disabled {
+    opacity: 0.4;
+}
+
+.comment-head {
+    margin: 32rpx 0 16rpx;
+    font-size: 26rpx;
+    color: #999999;
+}
+
+.comment-empty {
+    padding: 24rpx 0;
+    font-size: 26rpx;
+    color: #bbbbbb;
+}
+
+.comment-item {
+    padding: 16rpx 0;
+    border-bottom: 1rpx solid #f2f2f2;
+}
+
+.comment-main {
+    font-size: 28rpx;
+    line-height: 1.6;
+    word-break: break-all;
+}
+
+.comment-author {
+    color: #3d7eff;
+    margin-right: 12rpx;
+}
+
+.comment-text {
+    color: #333333;
+}
+
+/* 纯表情评论单独放大：跟着 28rpx 的正文走会小到看不清 */
+.comment-emoji {
+    font-size: 40rpx;
+    line-height: 1.4;
+}
+
+/* 引用块：左侧竖线，一眼能看出"这是在回复哪句" */
+.comment-quote {
+    margin-top: 8rpx;
+    padding: 8rpx 16rpx;
+    border-left: 4rpx solid #e5e5e5;
+    background: #fafafa;
+    font-size: 24rpx;
+    color: #888888;
+    word-break: break-all;
+}
+
+.comment-meta {
+    display: flex;
+    align-items: center;
+    margin-top: 8rpx;
+}
+
+.comment-time {
+    font-size: 22rpx;
+    color: #bbbbbb;
+}
+
+.comment-hint {
+    margin-left: 16rpx;
+    font-size: 22rpx;
+    color: #cccccc;
+}
+
+/* ---------------------------------------------------------------- 评论输入栏 */
+
+.composer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 12rpx 24rpx calc(12rpx + env(safe-area-inset-bottom));
+    background: #ffffff;
+    border-top: 1rpx solid #eeeeee;
+    z-index: 20;
+}
+
+.composer-quote {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8rpx 16rpx;
+    margin-bottom: 8rpx;
+    background: #fafafa;
+    border-radius: 8rpx;
+}
+
+.composer-quote-text {
+    font-size: 24rpx;
+    color: #888888;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.composer-quote-close {
+    padding: 0 8rpx;
+    font-size: 30rpx;
+    color: #bbbbbb;
+}
+
+.composer-row {
+    display: flex;
+    align-items: center;
+}
+
+.composer-input {
+    flex: 1;
+    height: 72rpx;
+    padding: 0 24rpx;
+    background: #f5f5f5;
+    border-radius: 36rpx;
+    font-size: 28rpx;
+}
+
+.composer-emoji {
+    width: 76rpx;
+    text-align: center;
+    font-size: 40rpx;
+    color: #999999;
+}
+
+.composer-send {
+    padding: 0 24rpx;
+    height: 64rpx;
+    line-height: 64rpx;
+    border-radius: 32rpx;
+    background: #ffb74d;
+    color: #ffffff;
+    font-size: 28rpx;
+}
+
+.composer-send-disabled {
+    opacity: 0.6;
+}
+
+.emoji-panel {
+    display: flex;
+    flex-wrap: wrap;
+    padding: 16rpx 0 8rpx;
+}
+
+.emoji-item {
+    width: 12.5%;
+    height: 80rpx;
+    line-height: 80rpx;
+    text-align: center;
+    font-size: 44rpx;
+}

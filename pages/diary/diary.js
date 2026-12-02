@@ -1,8 +1,10 @@
 const api = require('../../utils/api');
+const emoji = require('../../utils/emoji');
 const { formatDay, formatClock } = require('../../utils/format');
 
 const TITLE_MAX = 60;
 const CONTENT_MAX = 2000;
+const COMMENT_MAX = 200;
 
 Page({
     data: {
@@ -31,6 +33,29 @@ Page({
         imageCount: 0,
         /** [{ fileId, src, width, height }]，src 已拼成绝对地址，直接放进 <image> */
         images: [],
+
+        // ---------------------------------------------------------- 点赞
+        /**
+         * 单独维护 `liked` / `likeCount` 而不是只读 `diary.likedByMe`：
+         * 点赞要"本地先行"（点下去立刻变红，不等网络），乐观更新必须有一个能改的本地副本。
+         * 请求回来后用服务端的权威值覆盖——本地算的 `likeCount` 在并发下会偏。
+         */
+        liked: false,
+        likeCount: 0,
+        liking: false,
+
+        // ---------------------------------------------------------- 评论
+        /** [{ id, authorText, contentText, quoteText, quoteName, mine, canDelete, timeText }] */
+        comments: [],
+        commentsLoading: false,
+        commentsLoaded: false,
+        commentDraft: '',
+        commentMax: COMMENT_MAX,
+        sendingComment: false,
+        emojiOpen: false,
+        emojis: emoji.EMOJIS,
+        /** 引用态：{ id, name, text } 或 null。显示在输入框上方，可取消 */
+        quote: null,
     },
 
     onLoad(query) {
@@ -59,6 +84,9 @@ Page({
         try {
             const diary = await api.diaryDetail(familyId, diaryId);
             this.apply(diary);
+            // 评论单独一个请求：详情页先出来，评论慢一点不该让人对着白屏等。
+            // 失败也不影响详情——不 catch 会让整页变成 error 态
+            this.loadComments().catch(() => {});
         } catch (err) {
             if (err.isAuth) {
                 wx.navigateTo({ url: '/pages/login/login' });
@@ -75,7 +103,6 @@ Page({
 
     apply(diary) {
         this.setData({
-            state: 'ready',
             diary,
             dayText: formatDay(diary.postTime),
             clockText: formatClock(diary.postTime),
@@ -86,6 +113,10 @@ Page({
             auditReason: diary.auditRejectReason || '',
             imageCount: diary.imageCount,
             images: this.buildImageCells(diary),
+            liked: Boolean(diary.likedByMe),
+            likeCount: diary.likeCount || 0,
+            // 只有详情加载成功、且没有正在编辑时才切 ready：编辑中被一次下拉刷新打断会很糟
+            state: this.data.state === 'editing' ? 'editing' : 'ready',
         });
     },
 
@@ -272,5 +303,235 @@ Page({
                 }
             },
         });
+    },
+
+    // ---------------------------------------------------------------- 点赞
+
+    /**
+     * 点赞 / 取消：**本地先行**，失败回滚。
+     *
+     * <p>为什么不等接口回来再改：点赞是零成本轻互动，等一次往返（弱网下几百毫秒）
+     * 才变色会让人觉得"没点上"，然后连点三次。
+     *
+     * <p>`liking` 是防连点锁，**不是为了数据正确**（接口幂等，点两次也只有一个赞），
+     * 而是为了避免"数字跳了两下"这种观感——用户看到 +1 又 -1 会以为出了 bug。
+     * 用锁而不是排队：排在后面的那次通常是用户发现"没反应"的重复点击，本来就该丢弃。
+     */
+    async onToggleLike() {
+        const { familyId, diaryId, diary, liked, likeCount, liking } = this.data;
+        if (!diary || !diary.canLike || liking) {
+            return;
+        }
+        const next = !liked;
+        this.setData({
+            liked: next,
+            likeCount: Math.max(0, likeCount + (next ? 1 : -1)),
+            liking: true,
+        });
+
+        try {
+            const state = next
+                ? await api.likeDiary(familyId, diaryId)
+                : await api.unlikeDiary(familyId, diaryId);
+            // 权威值覆盖本地估算：并发点赞时本地 +1 会偏
+            this.setData({ liked: Boolean(state.liked), likeCount: state.likeCount || 0 });
+        } catch (err) {
+            // 回滚到点击之前的状态，而不是"再取反一次"——中间可能已经有别的更新
+            this.setData({ liked, likeCount });
+            if (err.isAuth) {
+                wx.navigateTo({ url: '/pages/login/login' });
+                return;
+            }
+            if (err.code === 4006) {
+                // 日记刚被别人删了：刷新一次，让页面自己进入"已删除"态
+                wx.showToast({ title: '这条记录已被删除', icon: 'none' });
+                await this.load();
+                return;
+            }
+            wx.showToast({ title: err.message || '操作失败', icon: 'none' });
+        } finally {
+            this.setData({ liking: false });
+        }
+    },
+
+    // ---------------------------------------------------------------- 评论
+
+    async loadComments() {
+        const { familyId, diaryId, commentsLoading } = this.data;
+        if (!familyId || !diaryId || commentsLoading) {
+            return;
+        }
+        this.setData({ commentsLoading: true });
+        try {
+            const rows = await api.diaryComments(familyId, diaryId, { limit: 50 });
+            this.setData({
+                comments: (rows || []).map((row) => this.toCommentView(row)),
+                commentsLoaded: true,
+            });
+        } finally {
+            this.setData({ commentsLoading: false });
+        }
+    },
+
+    /**
+     * 评论行 → 展示模型。
+     *
+     * <p>表情在**这里**转成字符，而不是在 WXML 里做字符串替换：WXML 没有函数调用能力，
+     * 唯一能做的就是在 setData 之前把展示文本算好。
+     */
+    toCommentView(row) {
+        return {
+            id: row.id,
+            authorText: row.mine ? '我' : (row.authorName || '家人'),
+            contentText: emoji.render(row.content),
+            emojiOnly: emoji.isEmoji(row.content),
+            quoteText: row.quoteContent ? emoji.render(row.quoteContent) : '',
+            quoteName: row.quoteAuthorName || '',
+            mine: Boolean(row.mine),
+            canDelete: Boolean(row.canDelete),
+            timeText: formatClock(row.createdAt),
+        };
+    },
+
+    onCommentInput(e) {
+        this.setData({ commentDraft: e.detail.value });
+    },
+
+    onToggleEmoji() {
+        this.setData({ emojiOpen: !this.data.emojiOpen });
+    },
+
+    /**
+     * 点表情 = 直接发一条表情评论。
+     *
+     * <p>不做"插进输入框再点发送"：表情评论是一条独立评论（内容是单个编码），
+     * 插进输入框会变成"文字 + 表情"混排，而后端的 `contentType` 是二选一的。
+     */
+    async onPickEmoji(e) {
+        const code = e.currentTarget.dataset.code;
+        if (!code || this.data.sendingComment) {
+            return;
+        }
+        this.setData({ emojiOpen: false });
+        await this.sendComment('emoji', code);
+    },
+
+    /** 点某条评论 → 进入引用态。再点一次取消。 */
+    onQuoteComment(e) {
+        const id = Number(e.currentTarget.dataset.id);
+        const { quote, comments } = this.data;
+        if (quote && quote.id === id) {
+            this.setData({ quote: null });
+            return;
+        }
+        const target = comments.find((item) => item.id === id);
+        if (!target) {
+            return;
+        }
+        this.setData({
+            quote: { id, name: target.authorText, text: target.contentText },
+            emojiOpen: false,
+        });
+    },
+
+    onCancelQuote() {
+        this.setData({ quote: null });
+    },
+
+    async onSendComment() {
+        const text = (this.data.commentDraft || '').trim();
+        if (!text) {
+            wx.showToast({ title: '说点什么吧', icon: 'none' });
+            return;
+        }
+        await this.sendComment('text', text);
+    },
+
+    /**
+     * 发一条评论。
+     *
+     * <p>成功后**把草稿与引用一起清掉**：只有真正写进去了才清，失败时保留，
+     * 否则用户被驳回（1014）之后会发现刚打的一句话没了，得重写。
+     */
+    async sendComment(contentType, content) {
+        const { familyId, diaryId, quote, sendingComment } = this.data;
+        if (sendingComment) {
+            return;
+        }
+        this.setData({ sendingComment: true });
+        try {
+            const result = await api.postComment(familyId, diaryId, {
+                contentType,
+                content,
+                quoteCommentId: quote ? quote.id : undefined,
+            });
+            const row = (result && result.comment) || null;
+            const next = row ? this.data.comments.concat(this.toCommentView(row)) : this.data.comments;
+            this.setData({
+                comments: next,
+                commentDraft: '',
+                quote: null,
+                emojiOpen: false,
+                // 权威评论数覆盖本地：详情里的数字要跟列表一致
+                diary: Object.assign({}, this.data.diary, {
+                    commentCount: (result && result.commentCount) || next.length,
+                }),
+            });
+        } catch (err) {
+            if (err.isAuth) {
+                wx.navigateTo({ url: '/pages/login/login' });
+                return;
+            }
+            // 1014 是审核驳回（**没落库**），草稿留着让人改了再发
+            wx.showToast({ title: err.message || '发送失败', icon: 'none' });
+        } finally {
+            this.setData({ sendingComment: false });
+        }
+    },
+
+    /** 长按删评论：`canDelete` 是服务端算好的，false 的条目连长按都不该有反应。 */
+    onLongPressComment(e) {
+        const id = Number(e.currentTarget.dataset.id);
+        const target = this.data.comments.find((item) => item.id === id);
+        if (!target || !target.canDelete) {
+            return;
+        }
+        wx.showModal({
+            title: '删除这条评论？',
+            content: '删除后无法恢复',
+            confirmText: '删除',
+            confirmColor: '#e54d42',
+            success: async (res) => {
+                if (!res.confirm) {
+                    return;
+                }
+                await this.removeComment(id);
+            },
+        });
+    },
+
+    async removeComment(commentId) {
+        const { familyId, diaryId } = this.data;
+        try {
+            const result = await api.deleteComment(familyId, diaryId, commentId);
+            const next = this.data.comments.filter((item) => item.id !== commentId);
+            this.setData({
+                comments: next,
+                // 被删的那条正在被引用时，把引用也取消——否则发出去会引用一条不存在的评论
+                quote: this.data.quote && this.data.quote.id === commentId ? null : this.data.quote,
+                diary: Object.assign({}, this.data.diary, {
+                    commentCount: (result && result.commentCount) || next.length,
+                }),
+            });
+        } catch (err) {
+            if (err.code === 4009) {
+                // 已经被删了（另一个端操作过）：从本地列表里摘掉，不报错
+                this.setData({
+                    comments: this.data.comments.filter((item) => item.id !== commentId),
+                });
+                return;
+            }
+            wx.showToast({ title: err.message || '删除失败', icon: 'none' });
+        }
     },
 });

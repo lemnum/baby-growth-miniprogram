@@ -1,4 +1,4 @@
-<view class="page">
+<view class="page {{state === 'ready' && diary.canComment ? 'page-has-composer' : ''}}">
     <view wx:if="{{state === 'loading'}}" class="state-box">
         <text class="state-title">正在打开…</text>
     </view>
@@ -92,6 +92,88 @@
                 <view wx:if="{{diary.canDelete}}" class="btn btn-ghost btn-danger" bindtap="onDelete">删除</view>
                 <view wx:if="{{diary.canEdit}}" class="btn btn-primary" bindtap="onEdit">编辑</view>
             </view>
+
+            <!--
+              互动区。canLike / canComment 都是服务端算的：
+              canLike 就是"家庭可写"（冻结期只能看），canComment 还要叠加 diary.comment 开关。
+              按钮亮着但点下去 403，是小程序里最糟糕的一种交互——这里一律不渲染。
+            -->
+            <view class="interact">
+                <view class="like-row">
+                    <view
+                        class="like-btn {{liked ? 'like-on' : ''}} {{diary.canLike ? '' : 'like-disabled'}}"
+                        bindtap="onToggleLike"
+                    >
+                        <text class="like-icon">{{liked ? '♥' : '♡'}}</text>
+                        <text class="like-count">{{likeCount > 0 ? likeCount : '赞'}}</text>
+                    </view>
+                </view>
+
+                <view class="comment-head">评论 {{diary.commentCount}}</view>
+
+                <view wx:if="{{commentsLoaded && comments.length === 0}}" class="comment-empty">还没有评论</view>
+                <view wx:if="{{!commentsLoaded}}" class="comment-empty">正在加载评论…</view>
+
+                <view class="comment-list">
+                    <block wx:for="{{comments}}" wx:key="id">
+                        <!-- 单击引用、长按删除（canDelete 为 false 时长按无反应） -->
+                        <view
+                            class="comment-item"
+                            data-id="{{item.id}}"
+                            bindtap="onQuoteComment"
+                            bindlongpress="onLongPressComment"
+                        >
+                            <view class="comment-main">
+                                <text class="comment-author">{{item.authorText}}</text>
+                                <!-- 纯表情评论单独放大，混排在正文里会显小 -->
+                                <text wx:if="{{item.emojiOnly}}" class="comment-emoji">{{item.contentText}}</text>
+                                <text wx:else class="comment-text">{{item.contentText}}</text>
+                            </view>
+                            <!-- 引用快照：被引评论删了这段也照样在（后端存的是当时的原话） -->
+                            <view wx:if="{{item.quoteText}}" class="comment-quote">
+                                回复 {{item.quoteName}}：{{item.quoteText}}
+                            </view>
+                            <view class="comment-meta">
+                                <text class="comment-time">{{item.timeText}}</text>
+                                <text wx:if="{{item.canDelete}}" class="comment-hint">长按删除</text>
+                            </view>
+                        </view>
+                    </block>
+                </view>
+            </view>
         </block>
     </block>
+
+    <!--
+      评论输入栏。只在 ready + canComment 时出现：
+      frozen（冷静期）里家庭成员只能看，不该看到一个点了 3012 的输入框。
+    -->
+    <view wx:if="{{state === 'ready' && diary.canComment}}" class="composer">
+        <view wx:if="{{quote}}" class="composer-quote">
+            <text class="composer-quote-text">回复 {{quote.name}}：{{quote.text}}</text>
+            <text class="composer-quote-close" bindtap="onCancelQuote">×</text>
+        </view>
+        <view wx:if="{{emojiOpen}}" class="emoji-panel">
+            <view
+                wx:for="{{emojis}}"
+                wx:key="code"
+                class="emoji-item"
+                data-code="{{item.code}}"
+                bindtap="onPickEmoji"
+            >{{item.char}}</view>
+        </view>
+        <view class="composer-row">
+            <input
+                class="composer-input"
+                value="{{commentDraft}}"
+                maxlength="{{commentMax}}"
+                placeholder="{{quote ? '回复 ' + quote.name : '说点什么…'}}"
+                confirm-type="send"
+                bindinput="onCommentInput"
+                bindconfirm="onSendComment"
+            />
+            <view class="composer-emoji" bindtap="onToggleEmoji">☺</view>
+            <view class="composer-send {{sendingComment ? 'composer-send-disabled' : ''}}" bindtap="onSendComment">发送</view>
+        </view>
+    </view>
 </view>
