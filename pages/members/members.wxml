@@ -41,15 +41,19 @@
             </view>
         </view>
 
-        <!-- 创建者：邀请 + 家庭设置。非创建者看不到这两块 -->
+        <!-- 创建者：邀请 + 权限 + 家庭管理。非创建者看不到这三块 -->
         <block wx:if="{{isOwner}}">
             <view class="action-card" bindtap="onOpenInvite">
                 <text class="action-title">邀请家人</text>
                 <text class="action-hint">对方登录后会在「待处理邀请」里看到，没有推送通知</text>
             </view>
             <view class="action-card" bindtap="onOpenSwitches">
-                <text class="action-title">家庭设置</text>
+                <text class="action-title">权限设置</text>
                 <text class="action-hint">配置家长和小孩能做哪些事</text>
+            </view>
+            <view class="action-card" bindtap="onOpenSettings">
+                <text class="action-title">家庭管理</text>
+                <text class="action-hint">转让创建者、删除家庭</text>
             </view>
         </block>
 

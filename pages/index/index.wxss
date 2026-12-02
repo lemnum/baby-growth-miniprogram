@@ -124,11 +124,28 @@
 }
 
 .readonly-tip {
+    display: flex;
+    align-items: center;
     margin: 16rpx 24rpx 0;
     padding: 16rpx 20rpx;
     border-radius: 12rpx;
     background: #fff4e8;
     font-size: 24rpx;
+    color: #b26a2c;
+}
+
+.readonly-text {
+    flex: 1;
+}
+
+/* 「去处理」只画给创建者：家人点进去只能看到一堆置灰按钮，比不画更差 */
+.readonly-action {
+    flex: none;
+    margin-left: 16rpx;
+    padding: 6rpx 20rpx;
+    border: 1rpx solid #e0a366;
+    border-radius: 999rpx;
+    font-size: 22rpx;
     color: #b26a2c;
 }
 

@@ -277,6 +277,60 @@ function rejectInvite(inviteId) {
     return call({ url: `/invites/${inviteId}/reject`, method: 'POST' });
 }
 
+// ---------------------------------------------------------------- 转让 / 删除家庭
+
+/**
+ * 转让创建者（仅创建者）。用 `memberId` 而不是 `userId`——同一账号重新加入会有新的成员行。
+ *
+ * 只能转给 `parent`，转给小孩是 403/3011；转给自己是 400/1023。
+ * 冷静期内调用会 403/3012：想转让就先撤销删除，否则新创建者接手的是一个 3 天后就消失的家庭。
+ */
+function transferOwnership(familyId, targetMemberId) {
+    return call({ url: `/families/${familyId}/transfer`, method: 'POST', data: { targetMemberId } });
+}
+
+/**
+ * 申请删除家庭（仅创建者）→ `{familyId,name,status,freezeAt,purgeAvailableAt,
+ * remainingSeconds,emptyFamily,canCancel,canConfirm}`。
+ *
+ * `confirmName` 是**防误触**，必须与家庭名完全一致，否则 400/1022。
+ * 这个参数不是"再点一次确认"的替代品：输入名字这个动作足够慢，慢到能让人反应过来。
+ *
+ * 空家庭（没日记、没档案、没别人）会跳过冷静期，返回的 `remainingSeconds` 直接是 0。
+ */
+function requestDeleteFamily(familyId, confirmName) {
+    return call({
+        url: `/families/${familyId}/delete-request`,
+        method: 'POST',
+        data: { confirmName },
+    });
+}
+
+/**
+ * 家庭删除状态（任何成员都能看）。
+ *
+ * `remainingSeconds` 与 `canCancel` / `canConfirm` 都是服务端算的：
+ * 前端倒计时只是把这个数往下拨，**不要自己实现"满 7 天才可确认"**。
+ */
+function familyDeletionState(familyId) {
+    return call({ url: `/families/${familyId}/deletion` });
+}
+
+/** 撤销删除（仅创建者）。还没二次确认前任何时候都能撤销，满了冷静期也能。 */
+function cancelDeleteFamily(familyId) {
+    return call({ url: `/families/${familyId}/delete-cancel`, method: 'POST' });
+}
+
+/**
+ * 二次确认删除（仅创建者）。冷静期未满会 403/3013，message 里带剩余秒数。
+ *
+ * 成功后成员立刻全部被移出（含自己），**后续任何接口都是 404**——
+ * 数据由后台分批清，清理期间前端不该再进这个家庭。
+ */
+function confirmDeleteFamily(familyId) {
+    return call({ url: `/families/${familyId}/delete-confirm`, method: 'POST' });
+}
+
 module.exports = {
     mediaUrl,
     myFamilies,
@@ -301,4 +355,9 @@ module.exports = {
     pendingInvites,
     acceptInvite,
     rejectInvite,
+    transferOwnership,
+    requestDeleteFamily,
+    familyDeletionState,
+    cancelDeleteFamily,
+    confirmDeleteFamily,
 };

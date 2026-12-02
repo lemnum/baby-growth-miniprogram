@@ -92,6 +92,14 @@ Page({
         wx.navigateTo({ url: `/pages/switches/switches?familyId=${this.data.familyId}` });
     },
 
+    /** 家庭管理：转让创建者 + 删除家庭。只有创建者进得来，所以入口也只画给他。 */
+    onOpenSettings() {
+        wx.navigateTo({
+            url: `/pages/family-settings/family-settings?familyId=${this.data.familyId}`
+                + `&familyName=${encodeURIComponent(this.data.familyName || '')}`,
+        });
+    },
+
     onRemove(event) {
         const memberId = Number(event.currentTarget.dataset.memberId);
         const name = event.currentTarget.dataset.name;

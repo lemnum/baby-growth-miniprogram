@@ -1,0 +1,73 @@
+<view class="page">
+    <view wx:if="{{state === 'loading'}}" class="state-box">
+        <view class="state-icon">· · ·</view>
+        <text class="state-title">正在打开家庭管理</text>
+    </view>
+
+    <view wx:elif="{{state === 'error'}}" class="state-box">
+        <view class="state-icon">!</view>
+        <text class="state-title">{{errorText}}</text>
+        <view class="state-button" bindtap="load">重试</view>
+    </view>
+
+    <block wx:else>
+        <!-- 家庭信息 -->
+        <view class="hero">
+            <text class="hero-name">{{familyName}}</text>
+            <text class="hero-status {{status !== 'active' ? 'hero-status-frozen' : ''}}">{{status === 'active' ? '正常使用中' : '已申请删除'}}</text>
+        </view>
+
+        <!-- 冷静期：横幅 + 倒计时 + 撤销/确认。这三块只在 frozen 出现 -->
+        <block wx:if="{{status === 'frozen'}}">
+            <view class="cool-box">
+                <text class="cool-title">这个家庭已申请删除</text>
+                <text class="cool-countdown">{{countdownText}}</text>
+                <text class="cool-hint">冷静期内家人仍能查看内容，但发不了新记录。{{isOwner ? '你可以随时撤销，或等冷静期结束后确认删除。' : '如果不想删，请联系创建者撤销。'}}</text>
+            </view>
+
+            <block wx:if="{{isOwner}}">
+                <!-- canConfirm=false 时按钮置灰且不绑事件：点了必然 3013，白弹一次错误 -->
+                <view
+                    class="danger-button {{canConfirm ? '' : 'danger-button-disabled'}}"
+                    bindtap="{{canConfirm ? 'onConfirmDelete' : ''}}"
+                >
+                    {{canConfirm ? '永久删除这个家庭' : '冷静期结束后才能永久删除'}}
+                </view>
+                <view wx:if="{{canCancel}}" class="safe-button" bindtap="onCancelDelete">撤销删除，恢复使用</view>
+            </block>
+        </block>
+
+        <block wx:else>
+            <block wx:if="{{isOwner}}">
+                <view class="card" bindtap="onTransfer">
+                    <view class="card-line">
+                        <text class="card-title">转让创建者</text>
+                        <text class="card-arrow">›</text>
+                    </view>
+                    <text class="card-hint">把创建者身份交给家里的某位家长。转让后你不能再管理成员或删除家庭</text>
+                </view>
+
+                <view class="card" bindtap="onOpenSwitches">
+                    <view class="card-line">
+                        <text class="card-title">权限设置</text>
+                        <text class="card-arrow">›</text>
+                    </view>
+                    <text class="card-hint">配置家长和小孩能做哪些事</text>
+                </view>
+
+                <view class="section-label">危险操作</view>
+                <view class="card card-danger" bindtap="onRequestDelete">
+                    <view class="card-line">
+                        <text class="card-title card-title-danger">删除家庭</text>
+                        <text class="card-arrow">›</text>
+                    </view>
+                    <text class="card-hint">申请后进入 7 天冷静期，期间家人仍能看到内容，之后还需要你二次确认才会真正删除</text>
+                </view>
+            </block>
+
+            <view wx:else class="tip-box">
+                <text class="tip-text">只有家庭创建者可以转让或删除家庭。想退出这个家庭，去「成员」页点退出。</text>
+            </view>
+        </block>
+    </block>
+</view>

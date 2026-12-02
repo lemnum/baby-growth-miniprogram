@@ -43,7 +43,11 @@
             <text class="invite-arrow">›</text>
         </view>
 
-        <view wx:if="{{!writable}}" class="readonly-tip">该家庭已申请删除，仅可查看</view>
+        <!-- 冷静期横幅：全员可见（社交兜底），但只有创建者能去处理 -->
+        <view wx:if="{{!writable}}" class="readonly-tip">
+            <text class="readonly-text">该家庭已申请删除，仅可查看</text>
+            <text wx:if="{{currentRole === 'owner'}}" class="readonly-action" bindtap="onOpenFamilySettings">去处理</text>
+        </view>
 
         <!-- 宝宝切换 -->
         <scroll-view class="baby-bar" scroll-x enable-flex>

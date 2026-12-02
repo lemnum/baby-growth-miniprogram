@@ -13,6 +13,8 @@ Page({
         families: [],
         currentFamilyId: null,
         currentFamilyName: '',
+        /** owner|parent|kid：只有创建者能撤销删除/转让，横幅上的「去处理」据此渲染 */
+        currentRole: '',
         writable: true,
 
         babies: [],
@@ -94,6 +96,7 @@ Page({
                     families: data.families,
                     currentFamilyId: family.familyId,
                     currentFamilyName: family.name,
+                    currentRole: family.role,
                     writable: family.writable,
                     babies: [],
                 });
@@ -120,6 +123,7 @@ Page({
                 families: data.families,
                 currentFamilyId: family.familyId,
                 currentFamilyName: family.name,
+                currentRole: family.role,
                 writable: family.writable,
                 babies,
                 currentBabyIndex: index,
@@ -271,6 +275,7 @@ Page({
                 this.setData({
                     currentFamilyId: picked.familyId,
                     currentFamilyName: picked.name,
+                    currentRole: picked.role,
                     writable: picked.writable,
                     babies,
                     currentBabyIndex: 0,
@@ -354,6 +359,22 @@ Page({
             return;
         }
         wx.navigateTo({ url: `/pages/recycle/recycle?familyId=${this.data.currentFamilyId}` });
+    },
+
+    /**
+     * 冷静期横幅上的「去处理」：只有创建者看得到。
+     *
+     * 家人看到横幅只能干等或退出，能撤销的只有创建者——把入口画给他们，
+     * 点进去却看到一堆置灰按钮，比不画更差。
+     */
+    onOpenFamilySettings() {
+        if (!this.data.currentFamilyId) {
+            return;
+        }
+        wx.navigateTo({
+            url: `/pages/family-settings/family-settings?familyId=${this.data.currentFamilyId}`
+                + `&familyName=${encodeURIComponent(this.data.currentFamilyName || '')}`,
+        });
     },
 
     onCreatePost() {

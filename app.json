@@ -9,7 +9,8 @@
     "pages/members/members",
     "pages/invite/invite",
     "pages/invites/invites",
-    "pages/switches/switches"
+    "pages/switches/switches",
+    "pages/family-settings/family-settings"
   ],
   "window": {
     "backgroundTextStyle": "light",
