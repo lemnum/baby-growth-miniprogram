@@ -111,7 +111,7 @@ code = "mock:xxx"  →  openid = "xxx"（去掉前缀）
 
 ## 6. 自动化验证（可选）
 
-后端 E2E 覆盖同一条链路（5 个测试类 32 个用例，含图片上传与绑定），跑一遍比手点快：
+后端 E2E 覆盖同一条链路（6 个测试类 36 个用例，含图片上传、绑定与孤儿清理），跑一遍比手点快：
 
 ```bash
 cd ../baby-growth && ./gradlew :server:bootstrap:test
@@ -126,3 +126,18 @@ node ../.workbuddy/temp/mp-harness.js     # 47 项
 ```
 
 渲染与交互仍然只能靠开发者工具手点——`<image>` 的裁切、九宫格换行这些 Node 测不出来。
+
+### 6.1 验证孤儿清理（不用等一小时）
+
+孤儿清理每小时第 17 分跑一次（`app.file.orphan-cleanup.cron`）。想立刻看到效果，两条路：
+
+```bash
+# 1) 把保留期改成 0、cron 改成每分钟（改完重启），传一张图不发日记，等一分钟
+#    日志里应该出现：孤儿清理 Result[scanned=1, recycled=1, ...]
+# 2) 直接改库把上传时间推到 24 小时前，再等下一个整分
+sqlite3 data/baby-growth.db \
+  "UPDATE file_asset SET created_at = created_at - 86400000 WHERE biz_id IS NULL"
+```
+
+验证点：`file_asset.status` 变 `recycled`、`data/files/` 下对应文件消失、
+拿这个 `fileId` 发日记返回 `1017`。**别在已验证的家庭上做**——那张图删了就是真的没了。
