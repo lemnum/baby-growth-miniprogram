@@ -362,6 +362,22 @@ Page({
     },
 
     /**
+     * 相册入口：带上当前宝宝，这样点进去看到的就是"这个宝宝的相册"。
+     * 不带 childId 会变成全家所有宝宝的图混在一起——用户刚选过宝宝，预期不该是那样。
+     */
+    onOpenAlbum() {
+        const { currentFamilyId, babies, currentBabyIndex } = this.data;
+        if (!currentFamilyId) {
+            return;
+        }
+        const baby = babies[currentBabyIndex];
+        const query = baby
+            ? `familyId=${currentFamilyId}&childId=${baby.id}&childName=${encodeURIComponent(baby.name)}`
+            : `familyId=${currentFamilyId}`;
+        wx.navigateTo({ url: `/pages/album/album?${query}` });
+    },
+
+    /**
      * 冷静期横幅上的「去处理」：只有创建者看得到。
      *
      * 家人看到横幅只能干等或退出，能撤销的只有创建者——把入口画给他们，

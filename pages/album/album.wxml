@@ -1,0 +1,54 @@
+<view class="page">
+    <view wx:if="{{state === 'loading'}}" class="state-box">
+        <view class="state-icon">· · ·</view>
+        <text class="state-title">正在整理相册</text>
+    </view>
+
+    <view wx:elif="{{state === 'error'}}" class="state-box">
+        <view class="state-icon">!</view>
+        <text class="state-title">{{errorText}}</text>
+        <view class="state-button" bindtap="onRetry">重试</view>
+    </view>
+
+    <view wx:elif="{{state === 'empty'}}" class="state-box">
+        <view class="state-icon">🖼</view>
+        <text class="state-title">还没有照片</text>
+        <text class="state-hint">发一条带图的日记，照片就会自动收进这里</text>
+    </view>
+
+    <block wx:else>
+        <view class="album-head">
+            <text class="album-count">{{totalCount}} 张照片</text>
+            <text class="album-months">共 {{monthCount}} 个月</text>
+        </view>
+        <view class="album-tip">点开看大图，长按回到当天那条记录</view>
+
+        <view wx:for="{{groups}}" wx:key="month" class="month">
+            <view class="month-head">
+                <text class="month-label">{{item.label}}</text>
+                <!-- 张数来自月份索引（整月总数），不是"已加载几张"：滚到一半时数出来的数一定偏小 -->
+                <text class="month-count">{{item.total}} 张</text>
+            </view>
+
+            <view class="grid">
+                <view
+                    wx:for="{{item.items}}"
+                    wx:for-item="photo"
+                    wx:key="fileId"
+                    class="cell"
+                    data-month="{{item.month}}"
+                    data-file-id="{{photo.fileId}}"
+                    bindtap="onPreview"
+                    bindlongpress="onOpenDiary"
+                >
+                    <image class="cell-img" src="{{photo.src}}" mode="aspectFill" lazy-load />
+                    <!-- 每天只在第一张标一次日期；满屏都是"11月1日"等于没标 -->
+                    <text wx:if="{{photo.showDay}}" class="cell-day">{{photo.day}}</text>
+                </view>
+            </view>
+        </view>
+
+        <view wx:if="{{loadingMore}}" class="load-more">加载中…</view>
+        <view wx:elif="{{!hasMore}}" class="load-more">没有更多了</view>
+    </block>
+</view>

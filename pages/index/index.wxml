@@ -33,6 +33,7 @@
             <view class="family-actions">
                 <text wx:if="{{families.length > 1}}" class="family-switch" bindtap="onSwitchFamily">切换 ▾</text>
                 <text class="family-people" bindtap="onOpenMembers">成员</text>
+                <text class="family-album" bindtap="onOpenAlbum">相册</text>
                 <text class="family-bin" bindtap="onOpenRecycle">最近删除</text>
             </view>
         </view>

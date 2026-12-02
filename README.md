@@ -5,10 +5,20 @@
 ## 目录结构
 
 ```
-app.js / app.json / app.wxss   全局配置
-pages/index/                   首页（宝宝切换 + 瀑布流占位）
-utils/request.js               统一请求封装
-project.config.json            开发者工具项目配置
+app.js / app.json / app.wxss    全局配置
+pages/index/                    首页：家庭栏 + 宝宝切换 + 时间轴瀑布流
+pages/login/                    登录（静默登录 + 短信绑定）
+pages/post/                     发布 / 编辑日记（图片压缩上传、两阶段提交）
+pages/diary/                    详情：图文、点赞、评论、引用、表情面板、删除
+pages/album/                    相册：按月分组的图片宫格（点开预览、长按回原记录）
+pages/child-edit/               宝宝档案（新建 / 编辑）
+pages/recycle/                  最近删除（恢复 / 到期时间）
+pages/members/                  家庭成员（角色、移除、退出）
+pages/invite/ pages/invites/    发起邀请 / 待处理邀请
+pages/switches/                 家庭权限开关
+pages/family-settings/          家庭设置（转让创建者、申请删除、撤销）
+utils/                          request / api / auth / format / emoji
+docs/dev-qa.md                  联调步骤与走查清单（含每条链路的失败排查）
 ```
 
 ## 运行
@@ -19,8 +29,11 @@ project.config.json            开发者工具项目配置
 
 ## 现状
 
-- 首页为**静态占位数据**，用于先跑通布局与交互
-- 登录、家庭、宝宝、动态、评论、生长记录、疫苗、大事记等页面尚未实现
+- **没有 mock 数据**，所有页面都打真实接口（`../baby-growth/server`）。后端起不来时首页是错误态，不会假装有内容
+- 已实现：登录、家庭、成员/邀请/开关、宝宝档案、日记发布/详情/编辑/删除/回收站、点赞、评论、相册
+- 逻辑层自测：`node ../.workbuddy/temp/mp-harness.js`，用 `wx` / `Page` 桩跑页面逻辑（不依赖微信运行时），
+  断言"请求长什么样"和"状态机走没走对"；UI 靠开发者工具人眼过一遍
+- 未做：按年月跳转的相册导航、成长曲线、订阅消息、家庭封面与改名
 
 ## 仓库与相邻工程
 

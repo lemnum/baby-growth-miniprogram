@@ -82,8 +82,48 @@ function timeline(familyId, params) {
 }
 
 /**
- * 发日记 → { diaryId, auditStatus }
+ * 相册图流（按月折叠成宫格）。
  *
+ * `month` 是**本地月**（`yyyy-MM`），不是 UTC 月：服务端按 `app.album.tz-offset-minutes`
+ * 换算。前端不要自己算月份边界再传时间戳——那是两套时区算法，月末月初必错一格。
+ *
+ * 游标是**三元组** `(time, diaryId, sortNo)`：同一条日记的 9 张图 time 与 diaryId 完全相同，
+ * 少传 sortNo 会让第 2–9 张在翻页时被整段跳过。
+ *
+ * @param {number} familyId
+ * @param {{childId?:number,month?:string,limit?:number,
+ *   cursor?:{time:number,diaryId:number,sortNo:number}}} params
+ * @returns {Promise<{images:Array,nextCursor:Object|null,hasMore:boolean}>}
+ */
+function albumImages(familyId, params) {
+    const { childId, month, limit = 60, cursor } = params || {};
+    let url = `/families/${familyId}/diaries/album?limit=${limit}`;
+    if (childId) {
+        url += `&childId=${childId}`;
+    }
+    if (month) {
+        url += `&month=${month}`;
+    }
+    if (cursor && cursor.time != null && cursor.diaryId != null && cursor.sortNo != null) {
+        url += `&cursorTime=${cursor.time}&cursorDiaryId=${cursor.diaryId}`
+            + `&cursorSortNo=${cursor.sortNo}`;
+    }
+    return call({ url });
+}
+
+/**
+ * 相册月份索引 → `[{ month, imageCount, coverUrl, coverWidth, coverHeight }]`，月份倒序。
+ *
+ * 张数必须来自这里，不能让前端数已加载的图：滚动到一半时数出来的数一定偏小，
+ * 用户看到"11 月 12 张"点进去却有 42 张，会觉得相册丢了东西。
+ */
+function albumMonths(familyId, childId) {
+    const suffix = childId ? `?childId=${childId}` : '';
+    return call({ url: `/families/${familyId}/diaries/album/months${suffix}` });
+}
+
+/**
+ * 发日记 → { diaryId, auditStatus }
  * `auditStatus` 三种值都要处理：pass（回时间轴）、auditing（显示"审核中"，内容已存下）、
  * reject 不会走到这里——它返回 400/1014，走 catch。
  *
@@ -420,6 +460,8 @@ module.exports = {
     addChild,
     timeline,
     postDiary,
+    albumImages,
+    albumMonths,
     uploadImage,
     diaryDetail,
     updateDiary,

@@ -4,6 +4,7 @@
     "pages/login/login",
     "pages/post/post",
     "pages/diary/diary",
+    "pages/album/album",
     "pages/child-edit/child-edit",
     "pages/recycle/recycle",
     "pages/members/members",
