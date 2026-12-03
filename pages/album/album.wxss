@@ -67,6 +67,103 @@
     color: #bbbbbb;
 }
 
+/* ---------------------------------------------------------------- 年份 / 月份导航 */
+
+/*
+   年份条横向滚动：一个家庭记 5 年就是 5 个年份，超过 4 个在 375 宽的屏上就挤了。
+   `enable-flex` 让子项横排，`white-space: nowrap` 兜住没有 flex 的旧基础库。
+*/
+.year-bar {
+    display: flex;
+    padding: 20rpx 24rpx 0;
+    white-space: nowrap;
+}
+
+.year-chip {
+    flex: none;
+    margin-right: 16rpx;
+    padding: 10rpx 28rpx;
+    border-radius: 999rpx;
+    background: #ffffff;
+    font-size: 26rpx;
+    color: #666666;
+}
+
+/* 选中态用实心色块：相册里全是图，描边式的选中在缩略图背景上几乎看不出来 */
+.year-chip-active {
+    background: #ffb74d;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.month-picker {
+    padding: 16rpx 24rpx 0;
+}
+
+.month-chips {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+/* 12 个月排成 4 列：一个月两个字段（"11月" + "42 张"）横排会太宽 */
+.month-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: calc(25% - 12rpx);
+    margin: 0 16rpx 16rpx 0;
+    padding: 12rpx 0;
+    border-radius: 12rpx;
+    background: #ffffff;
+}
+
+.month-chip-active {
+    background: #fff1e0;
+    box-shadow: inset 0 0 0 2rpx #ffb74d;
+}
+
+.month-chip-label {
+    font-size: 26rpx;
+    color: #333333;
+}
+
+.month-chip-count {
+    margin-top: 4rpx;
+    font-size: 20rpx;
+    color: #aaaaaa;
+}
+
+/* 正在按月看：给一条明确的状态 + 出口，否则用户不知道自己在筛选态 */
+.filter-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 16rpx 24rpx 0;
+    padding: 16rpx 24rpx;
+    border-radius: 12rpx;
+    background: #fff1e0;
+}
+
+.filter-text {
+    font-size: 24rpx;
+    color: #a06a2a;
+}
+
+.filter-clear {
+    font-size: 24rpx;
+    font-weight: 600;
+    color: #ff8a4c;
+}
+
+.month-loading {
+    padding: 48rpx 0;
+    text-align: center;
+    font-size: 24rpx;
+    color: #bbbbbb;
+}
+
 /* ---------------------------------------------------------------- 月份分组 */
 
 .month {

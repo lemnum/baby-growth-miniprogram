@@ -30,6 +30,21 @@ Page({
         /** 总张数，来自月份索引 */
         totalCount: 0,
 
+        /**
+         * 年份导航：[{ year:'2026', count: 128, months:[{month,label,count}] }]，年份倒序。
+         *
+         * 只从月份索引推导，不额外请求：索引本来就是"每月一行"，按年前缀分组即可。
+         */
+        years: [],
+        /** 选中的年份（'' = 全部）。只决定下面那一排显示哪年的月份，不触发请求 */
+        activeYear: '',
+        /** activeYear 对应的月份数组（模板里不再写 wx:for 套 wx:if） */
+        activeMonths: [],
+        /** 选中的月份（'' = 连续时间流）。非空时图流只出这一个月 */
+        activeMonth: '',
+        /** 切月时的骨架：不整页转圈，保留年份条 */
+        monthLoading: false,
+
         loadingMore: false,
         hasMore: true,
     },
@@ -69,7 +84,7 @@ Page({
         this.setData({ state: this.data.groups.length ? 'ready' : 'loading', errorText: '' });
 
         try {
-            // 先要月份索引：它同时决定"空相册"和每月的准确张数。
+            // 先要月份索引：它同时决定"空相册"和每月的准确张数，也是年份导航的唯一数据源。
             // 空相册不打图流那一枪——新家庭首屏不该白等一次必然为空的请求。
             const months = await api.albumMonths(familyId, childId);
             if (!months || months.length === 0) {
@@ -78,6 +93,10 @@ Page({
                     groups: [],
                     monthCount: 0,
                     totalCount: 0,
+                    years: [],
+                    activeYear: '',
+                    activeMonths: [],
+                    activeMonth: '',
                     hasMore: false,
                 });
                 return;
@@ -90,6 +109,10 @@ Page({
                 groups: this.foldIntoGroups([], page.images || []),
                 monthCount: months.length,
                 totalCount: months.reduce((sum, item) => sum + (item.imageCount || 0), 0),
+                years: this.buildYears(months),
+                activeYear: '',
+                activeMonths: [],
+                activeMonth: '',
                 hasMore: Boolean(page.hasMore),
             });
         } catch (err) {
@@ -101,16 +124,97 @@ Page({
         }
     },
 
+    /**
+     * 月份索引 → 年份分组。
+     *
+     * 索引本身是"每月一行、月份倒序"，所以直接按 `yyyy` 前缀收进同一个桶，
+     * 桶的顺序天然也是倒序——不需要再排一次，也不能排（`new Date('2026-11')` 会按
+     * UTC 解析，本地时区下会滑到上一个月）。
+     */
+    buildYears(months) {
+        const years = [];
+        months.forEach((item) => {
+            if (!item || !item.month || item.month.length < 7) {
+                return;
+            }
+            const year = item.month.slice(0, 4);
+            let bucket = years[years.length - 1];
+            if (!bucket || bucket.year !== year) {
+                bucket = { year, count: 0, months: [] };
+                years.push(bucket);
+            }
+            bucket.count += item.imageCount || 0;
+            bucket.months.push({
+                month: item.month,
+                label: `${Number(item.month.slice(5, 7))}月`,
+                count: item.imageCount || 0,
+            });
+        });
+        return years;
+    },
+
+    /** 选年份：只切换下面那一排月份，不发请求。图流保持原样，等用户点具体月份 */
+    onPickYear(event) {
+        const year = String(event.currentTarget.dataset.year || '');
+        if (year === this.data.activeYear) {
+            // 再点一次收起月份排：省一屏高度
+            this.setData({ activeYear: '', activeMonths: [] });
+            return;
+        }
+        const bucket = this.data.years.find((item) => item.year === year);
+        this.setData({ activeYear: year, activeMonths: bucket ? bucket.months : [] });
+    },
+
+    /**
+     * 跳到某个月。
+     *
+     * `month` 是**本地月**，服务端按 `app.album.tz-offset-minutes` 换算边界。
+     * 前端不要自己算月初月末再传时间戳：那是两套时区算法，月末月初必错一格。
+     */
+    async onPickMonth(event) {
+        const month = String(event.currentTarget.dataset.month || '');
+        if (!month || month === this.data.activeMonth || this.data.monthLoading) {
+            return;
+        }
+        const { familyId, childId } = this.data;
+        this.cursor = null;
+        this.setData({ activeMonth: month, monthLoading: true, hasMore: false });
+
+        try {
+            const page = await api.albumImages(familyId, { childId, month, limit: PAGE_SIZE });
+            this.cursor = page.nextCursor || null;
+            this.setData({
+                groups: this.foldIntoGroups([], page.images || []),
+                hasMore: Boolean(page.hasMore),
+                monthLoading: false,
+            });
+        } catch (err) {
+            this.setData({ monthLoading: false, activeMonth: '' });
+            wx.showToast({ title: err.message || '这个月加载失败', icon: 'none' });
+        }
+    },
+
+    /** 回到连续时间流：月份过滤清空，游标从头开始 */
+    async onShowAll() {
+        if (!this.data.activeMonth) {
+            return;
+        }
+        this.setData({ activeMonth: '', activeYear: '', activeMonths: [] });
+        await this.load();
+    },
+
     async loadMore() {
         if (this.pulling || !this.data.hasMore || !this.cursor) {
             return;
         }
         this.pulling = true;
         this.setData({ loadingMore: true });
-        const { familyId, childId } = this.data;
+        const { familyId, childId, activeMonth } = this.data;
         try {
             const page = await api.albumImages(familyId, {
                 childId,
+                // 按月看时必须把 month 带上：不带的话第二页会顺着全局游标翻到下个月去
+                month: activeMonth || undefined,
                 limit: PAGE_SIZE,
                 cursor: this.cursor,
             });

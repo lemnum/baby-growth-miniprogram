@@ -23,6 +23,46 @@
         </view>
         <view class="album-tip">点开看大图，长按回到当天那条记录</view>
 
+        <!-- 年份导航：只切换下面那一排月份，不触发请求 -->
+        <scroll-view class="year-bar" scroll-x enable-flex>
+            <view
+                class="year-chip {{activeYear === '' && activeMonth === '' ? 'year-chip-active' : ''}}"
+                data-year=""
+                bindtap="onShowAll"
+            >全部</view>
+            <view
+                wx:for="{{years}}"
+                wx:key="year"
+                class="year-chip {{activeYear === item.year ? 'year-chip-active' : ''}}"
+                data-year="{{item.year}}"
+                bindtap="onPickYear"
+            >{{item.year}}</view>
+        </scroll-view>
+
+        <!-- 月份排：只在选了年份时出现。张数来自索引，不是"已加载几张" -->
+        <view wx:if="{{activeYear}}" class="month-picker">
+            <view class="month-chips">
+                <view
+                    wx:for="{{activeMonths}}"
+                    wx:key="month"
+                    class="month-chip {{activeMonth === item.month ? 'month-chip-active' : ''}}"
+                    data-month="{{item.month}}"
+                    bindtap="onPickMonth"
+                >
+                    <text class="month-chip-label">{{item.label}}</text>
+                    <text class="month-chip-count">{{item.count}} 张</text>
+                </view>
+            </view>
+        </view>
+
+        <!-- 正在看某个月：给一条"回到全部"的出口，否则用户只能退页面重进 -->
+        <view wx:if="{{activeMonth}}" class="filter-bar">
+            <text class="filter-text">只看 {{activeMonth}} 这个月</text>
+            <text class="filter-clear" bindtap="onShowAll">看全部</text>
+        </view>
+
+        <view wx:if="{{monthLoading}}" class="month-loading">正在加载这个月…</view>
+
         <view wx:for="{{groups}}" wx:key="month" class="month">
             <view class="month-head">
                 <text class="month-label">{{item.label}}</text>
@@ -49,6 +89,8 @@
         </view>
 
         <view wx:if="{{loadingMore}}" class="load-more">加载中…</view>
-        <view wx:elif="{{!hasMore}}" class="load-more">没有更多了</view>
+        <view wx:elif="{{!hasMore && groups.length > 0 && !monthLoading}}" class="load-more">
+            {{activeMonth ? '这个月看完了' : '没有更多了'}}
+        </view>
     </block>
 </view>
