@@ -325,6 +325,17 @@ Page({
         wx.navigateTo({ url: `/pages/child-edit/child-edit?familyId=${this.data.currentFamilyId}` });
     },
 
+    /** 当前宝宝的档案页：编辑资料、改家人称谓、删档案都在那一屏 */
+    onOpenChildProfile() {
+        const baby = this.data.babies[this.data.currentBabyIndex];
+        if (!baby) {
+            return;
+        }
+        wx.navigateTo({
+            url: `/pages/child-edit/child-edit?familyId=${this.data.currentFamilyId}&childId=${baby.id}`,
+        });
+    },
+
     onRetry() {
         this.bootstrap();
     },

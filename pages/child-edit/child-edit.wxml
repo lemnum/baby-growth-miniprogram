@@ -1,38 +1,101 @@
 <view class="page">
-    <view class="form">
-        <view class="field">
-            <text class="label">姓名 / 小名</text>
-            <input
-                class="input"
-                maxlength="12"
-                placeholder="1-12 个字"
-                placeholder-class="placeholder"
-                value="{{name}}"
-                bindinput="onNameInput"
-            />
-        </view>
-
-        <view class="field">
-            <text class="label">性别</text>
-            <picker mode="selector" range="{{genderLabels}}" value="{{genderIndex}}" bindchange="onGenderChange">
-                <view class="input picker">
-                    <text>{{genderLabels[genderIndex]}}</text>
-                    <text class="picker-arrow">▾</text>
-                </view>
-            </picker>
-        </view>
-
-        <view class="field">
-            <text class="label">生日</text>
-            <picker mode="date" start="{{minDate}}" end="{{today}}" value="{{birthday}}" bindchange="onBirthdayChange">
-                <view class="input picker">
-                    <text class="{{birthday ? '' : 'placeholder'}}">{{birthday || '请选择生日'}}</text>
-                    <text class="picker-arrow">▾</text>
-                </view>
-            </picker>
-            <text class="hint">年龄按生日实时计算，不落库；生日决定"这条记录时孩子多大"，请填准确</text>
-        </view>
-
-        <view class="submit" bindtap="onSubmit">保存</view>
+    <view wx:if="{{state === 'error'}}" class="state-box">
+        <view class="state-text">{{errorText}}</view>
     </view>
+
+    <block wx:else>
+        <view class="form">
+            <view class="field">
+                <text class="label">姓名 / 小名</text>
+                <input
+                    class="input"
+                    maxlength="12"
+                    placeholder="1-12 个字"
+                    placeholder-class="placeholder"
+                    value="{{name}}"
+                    disabled="{{editing && !canEdit}}"
+                    bindinput="onNameInput"
+                />
+            </view>
+
+            <view class="field">
+                <text class="label">性别</text>
+                <picker mode="selector" range="{{genderLabels}}" value="{{genderIndex}}"
+                        disabled="{{editing && !canEdit}}" bindchange="onGenderChange">
+                    <view class="input picker">
+                        <text>{{genderLabels[genderIndex]}}</text>
+                        <text class="picker-arrow">▾</text>
+                    </view>
+                </picker>
+            </view>
+
+            <view class="field">
+                <text class="label">生日</text>
+                <picker mode="date" start="{{minDate}}" end="{{today}}" value="{{birthday}}"
+                        disabled="{{editing && !canEdit}}" bindchange="onBirthdayChange">
+                    <view class="input picker">
+                        <text class="{{birthday ? '' : 'placeholder'}}">{{birthday || '请选择生日'}}</text>
+                        <text class="picker-arrow">▾</text>
+                    </view>
+                </picker>
+                <text class="hint">年龄按生日实时计算，不落库；生日决定"这条记录时孩子多大"，请填准确</text>
+            </view>
+
+            <view wx:if="{{editing && !canEdit}}" class="readonly-note">
+                创建者关闭了「编辑宝宝档案」权限，你可以查看，但不能修改
+            </view>
+
+            <view wx:if="{{editing && canEdit}}" class="submit" bindtap="onSubmit">
+                {{submitting ? '保存中…' : '保存'}}
+            </view>
+
+            <!-- ------------------------------------------------- 家人称谓 -->
+            <block wx:if="{{editing}}">
+                <view class="section-head">
+                    <text class="section-title">家人怎么称呼{{name}}</text>
+                    <text class="section-hint">创建者可改所有人，其他人只能改自己</text>
+                </view>
+
+                <view wx:if="{{relations.length === 0}}" class="relation-empty">还没有家人</view>
+
+                <view
+                    wx:for="{{relations}}"
+                    wx:key="memberId"
+                    class="relation-row {{item.editable ? '' : 'relation-row-static'}}"
+                    data-member-id="{{item.memberId}}"
+                    data-editable="{{item.editable}}"
+                    data-name="{{item.name}}"
+                    data-relation="{{item.relation}}"
+                    bindtap="onEditRelation"
+                >
+                    <view class="relation-who">
+                        <text class="relation-name">{{item.name}}</text>
+                        <text class="relation-role">{{item.roleText}}</text>
+                    </view>
+                    <view class="relation-value">
+                        <text class="{{item.relation ? '' : 'relation-unset'}}">{{item.relation || '家庭成员'}}</text>
+                        <text wx:if="{{item.editable}}" class="relation-arrow">›</text>
+                    </view>
+                </view>
+
+                <!-- ------------------------------------------------- 危险区 -->
+                <view wx:if="{{canDelete}}" class="danger-zone">
+                    <view
+                        class="danger-btn {{activeDiaryCount > 0 ? 'danger-btn-disabled' : ''}}"
+                        bindtap="onDelete"
+                    >删除这个宝宝档案</view>
+                    <text wx:if="{{activeDiaryCount > 0}}" class="danger-hint">
+                        名下还有 {{activeDiaryCount}} 条记录，先删掉才能删档案
+                    </text>
+                    <text wx:else class="danger-hint">
+                        档案会被删除，家人对这个孩子的称谓也会一起消失
+                    </text>
+                </view>
+            </block>
+
+            <view wx:if="{{!editing}}" class="submit" bindtap="onSubmit">
+                {{submitting ? '保存中…' : '保存'}}
+            </view>
+        </view>
+    </block>
 </view>

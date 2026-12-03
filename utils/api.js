@@ -66,6 +66,47 @@ function addChild(familyId, child) {
 }
 
 /**
+ * 宝宝档案详情：编辑页回填 + 称谓管理共用。
+ *
+ * `canEdit` / `canDelete` / `canSetRelation` 是服务端算好的，页面直接用。
+ * `activeDiaryCount > 0` 时不能删档案（403/3015），按钮该一开始就是灰的。
+ */
+function childDetail(familyId, childId) {
+    return call({ url: `/families/${familyId}/children/${childId}` });
+}
+
+/** 编辑宝宝档案（整包替换）→ 最新的 ChildDetail */
+function updateChild(familyId, childId, child) {
+    return call({
+        url: `/families/${familyId}/children/${childId}`,
+        method: 'PUT',
+        data: {
+            name: child.name,
+            gender: child.gender || 'unknown',
+            birthday: child.birthday,
+        },
+    });
+}
+
+/** 删除宝宝档案（仅创建者；名下有活跃日记会 403/3015） */
+function deleteChild(familyId, childId) {
+    return call({ url: `/families/${familyId}/children/${childId}`, method: 'DELETE' });
+}
+
+/**
+ * 设置某个家人对这个宝宝的称谓。
+ * `relation` 传 null 表示清除（显示"家庭成员"）——不要传空串，服务端虽然会归一，
+ * 但空串在 URL/日志里都看不出"这是故意的还是漏了"。
+ */
+function setChildRelation(familyId, childId, memberId, relation) {
+    return call({
+        url: `/families/${familyId}/children/${childId}/relations/${memberId}`,
+        method: 'PUT',
+        data: { relation: relation || null },
+    });
+}
+
+/**
  * 时间轴（游标分页，**没有 total / hasMore**：返回条数 < limit 即到底）。
  * @param {number} familyId
  * @param {{childId:number, limit?:number, cursorTime?:number, cursorId?:number}} params
@@ -458,6 +499,10 @@ module.exports = {
     myFamilies,
     createFamily,
     addChild,
+    childDetail,
+    updateChild,
+    deleteChild,
+    setChildRelation,
     timeline,
     postDiary,
     albumImages,

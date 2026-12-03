@@ -68,6 +68,13 @@
             <view class="baby-chip baby-chip-add" bindtap="onAddChild">
                 <text class="baby-add-text">＋</text>
             </view>
+            <!--
+                档案入口跟着"当前宝宝"走：用户刚选过宝宝，点进来就是那个孩子的资料。
+                不加在每个 chip 上（长按进档案）——长按没有可见性，等于没做这个入口。
+            -->
+            <view wx:if="{{babies.length > 0}}" class="baby-chip baby-chip-profile" bindtap="onOpenChildProfile">
+                <text class="baby-profile-text">档案</text>
+            </view>
         </scroll-view>
 
         <!-- 时间轴空态 -->

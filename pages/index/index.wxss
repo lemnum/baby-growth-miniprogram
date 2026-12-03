@@ -192,6 +192,18 @@
     color: #ff8a4c;
 }
 
+/* 档案入口：与「＋」并排，样式做成同一族但用描边而不是实心，避免和"加宝宝"抢注意力 */
+.baby-chip-profile {
+    justify-content: center;
+    min-width: 88rpx;
+    padding: 12rpx 24rpx;
+}
+
+.baby-profile-text {
+    font-size: 24rpx;
+    color: #999999;
+}
+
 .baby-avatar {
     width: 64rpx;
     height: 64rpx;

@@ -14,25 +14,120 @@ function toDateString(date) {
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+function genderIndexOf(value) {
+    const index = GENDERS.findIndex((item) => item.value === value);
+    return index < 0 ? 2 : index;
+}
+
+/**
+ * 宝宝档案页：添加 / 编辑 / 删除 / 家人称谓。
+ *
+ * 一个页面承担四件事，因为它们在产品上是同一屏（"这个孩子是谁"）：
+ * 拆成"编辑页"和"称谓页"会让用户为了改一个称谓先返回再进来。
+ *
+ * 三个约定：
+ * - 添加模式不请求详情（没有 childId），称谓区也不渲染——关系行还不存在
+ * - 编辑模式的权限全部来自服务端的 canEdit / canDelete / canSetRelation，
+ *   页面不自己拼"是不是创建者"这类判断
+ * - 删除按钮在有活跃日记时**不隐藏而是置灰**，旁边写清原因：
+ *   藏起来会让用户找不到入口，以为功能没做
+ */
 Page({
     data: {
+        /** false = 添加，true = 编辑 */
+        editing: false,
         familyId: null,
+        childId: null,
+
+        /** loading | ready | error */
+        state: 'ready',
+        errorText: '',
+
         name: '',
         genderLabels: GENDERS.map((item) => item.label),
         genderIndex: 0,
         birthday: '',
         today: '',
         minDate: '',
+
+        /** 服务端算好的权限 */
+        canEdit: false,
+        canDelete: false,
+        canSetRelation: false,
+        activeDiaryCount: 0,
+        boundAccount: false,
+
+        /** [{ memberId, name, role, relation, mine, editable }] */
+        relations: [],
+
         submitting: false,
+        deleting: false,
     },
 
     onLoad(query) {
         const now = new Date();
         const min = new Date(now.getFullYear() - 18, now.getMonth(), now.getDate());
+        const childId = query.childId ? Number(query.childId) : null;
+
         this.setData({
+            editing: !!childId,
             familyId: Number(query.familyId),
+            childId,
             today: toDateString(now),
             minDate: toDateString(min),
+        });
+
+        if (childId) {
+            wx.setNavigationBarTitle({ title: '宝宝档案' });
+            this.load();
+        } else {
+            // 添加模式：能不能加由服务端判（只有创建者）。这里不给"保存"提前置灰，
+            // 因为前端拿不到开关状态，猜错会让有权限的人点不了。
+            this.setData({ canEdit: true, state: 'ready' });
+        }
+    },
+
+    async load() {
+        const { familyId, childId } = this.data;
+        try {
+            const detail = await api.childDetail(familyId, childId);
+            this.apply(detail);
+        } catch (err) {
+            if (err.isAuth) {
+                wx.navigateTo({ url: '/pages/login/login' });
+                return;
+            }
+            if (err.code === 4005) {
+                this.setData({ state: 'error', errorText: '这个宝宝档案已被删除' });
+                return;
+            }
+            this.setData({ state: 'error', errorText: err.message || '加载失败' });
+        }
+    },
+
+    apply(detail) {
+        this.setData({
+            state: 'ready',
+            errorText: '',
+            name: detail.name,
+            genderIndex: genderIndexOf(detail.gender),
+            birthday: detail.birthday,
+            canEdit: detail.canEdit,
+            canDelete: detail.canDelete,
+            canSetRelation: detail.canSetRelation,
+            activeDiaryCount: detail.activeDiaryCount,
+            boundAccount: detail.boundAccount,
+            relations: (detail.relations || []).map((item) => ({
+                memberId: item.memberId,
+                // 建号时 nickname 是空串，给个兜底称呼；不暴露 userId
+                name: item.nickname || (item.mine ? '我' : '家人'),
+                role: item.role,
+                relation: item.relation || '',
+                mine: item.mine,
+                editable: item.editable,
+                roleText: item.role === 'owner' ? '创建者'
+                    : (item.role === 'kid' ? '小孩' : '家长'),
+            })),
         });
     },
 
@@ -49,8 +144,12 @@ Page({
     },
 
     async onSubmit() {
-        const { familyId, name, birthday, genderIndex, submitting } = this.data;
+        const { familyId, childId, editing, name, birthday, genderIndex, submitting, canEdit } = this.data;
         if (submitting) {
+            return;
+        }
+        if (editing && !canEdit) {
+            wx.showToast({ title: '没有编辑权限', icon: 'none' });
             return;
         }
 
@@ -64,26 +163,130 @@ Page({
             return;
         }
 
+        const payload = { name: trimmed, gender: GENDERS[genderIndex].value, birthday };
+
         this.setData({ submitting: true });
         wx.showLoading({ title: '保存中', mask: true });
         try {
-            await api.addChild(familyId, {
-                name: trimmed,
-                gender: GENDERS[genderIndex].value,
-                birthday,
-            });
-            wx.hideLoading();
-            wx.showToast({ title: '已添加', icon: 'success' });
-            setTimeout(() => wx.navigateBack(), 500);
+            if (editing) {
+                const detail = await api.updateChild(familyId, childId, payload);
+                wx.hideLoading();
+                this.apply(detail);
+                wx.showToast({ title: '已保存', icon: 'success' });
+                setTimeout(() => wx.navigateBack(), 500);
+            } else {
+                await api.addChild(familyId, payload);
+                wx.hideLoading();
+                wx.showToast({ title: '已添加', icon: 'success' });
+                setTimeout(() => wx.navigateBack(), 500);
+            }
         } catch (err) {
             wx.hideLoading();
-            if (err.code === 3007) {
-                wx.showModal({ title: '无法添加', content: err.message, showCancel: false });
+            if (err.code === 3007 || err.code === 3012) {
+                wx.showModal({ title: '无法保存', content: err.message, showCancel: false });
             } else {
                 wx.showToast({ title: err.message || '保存失败', icon: 'none' });
             }
         } finally {
             this.setData({ submitting: false });
         }
+    },
+
+    /**
+     * 删除档案。多一次确认不是啰嗦：它会连带删掉这个孩子的所有称谓，
+     * 而且没有恢复入口（档案逻辑删除，没有"恢复档案"接口）。
+     *
+     * 有活跃日记时**不藏按钮**，点下去说明原因——藏起来会被当成"功能没做"。
+     */
+    onDelete() {
+        const { familyId, childId, name, activeDiaryCount, boundAccount, deleting } = this.data;
+        if (deleting) {
+            return;
+        }
+        if (activeDiaryCount > 0) {
+            wx.showModal({
+                title: '还不能删除',
+                content: `「${name}」名下还有 ${activeDiaryCount} 条记录，先删掉这些记录再来删档案。`,
+                showCancel: false,
+            });
+            return;
+        }
+
+        const extra = boundAccount
+            ? '\n\n这个档案已绑定小孩账号，删除后该账号将看不到任何内容。'
+            : '';
+        wx.showModal({
+            title: '删除宝宝档案',
+            content: `确定删除「${name}」吗？家人对这个孩子的称谓也会一起删除。${extra}`,
+            confirmText: '删除',
+            confirmColor: '#e54d42',
+            success: async (res) => {
+                if (!res.confirm) {
+                    return;
+                }
+                this.setData({ deleting: true });
+                wx.showLoading({ title: '删除中', mask: true });
+                try {
+                    await api.deleteChild(familyId, childId);
+                    wx.hideLoading();
+                    wx.showToast({ title: '已删除', icon: 'success' });
+                    setTimeout(() => wx.navigateBack(), 500);
+                } catch (err) {
+                    wx.hideLoading();
+                    // 3015 = 拿到的详情已经过期（别人刚发了日记）。如实说，然后重新加载，
+                    // 让按钮变成灰的并显示最新条数——比让用户再点一次同样的按钮好
+                    if (err.code === 3015 || err.code === 4005) {
+                        wx.showModal({ title: '删除失败', content: err.message, showCancel: false });
+                        this.load();
+                    } else {
+                        wx.showToast({ title: err.message || '删除失败', icon: 'none' });
+                    }
+                } finally {
+                    this.setData({ deleting: false });
+                }
+            },
+        });
+    },
+
+    /**
+     * 改称谓。用 showModal 的 editable 而不是自建弹层：
+     * 一个输入框加两个按钮，系统弹窗在键盘、焦点、确认语义上都比自绘的稳。
+     *
+     * 提交空 = 清除称谓（服务端归一成 null，显示"家庭成员"）。
+     */
+    onEditRelation(e) {
+        const { memberId, editable, name, relation } = e.currentTarget.dataset;
+        if (!editable) {
+            wx.showToast({ title: '只能改自己的称谓', icon: 'none' });
+            return;
+        }
+
+        wx.showModal({
+            title: `${name}是宝宝的`,
+            editable: true,
+            placeholderText: '如：妈妈、姥姥、干妈',
+            content: relation || '',
+            success: async (res) => {
+                if (!res.confirm) {
+                    return;
+                }
+                const value = (res.content || '').trim();
+                if (value.length > 10) {
+                    wx.showToast({ title: '称谓最多 10 个字', icon: 'none' });
+                    return;
+                }
+                try {
+                    const detail = await api.setChildRelation(
+                        this.data.familyId, this.data.childId, memberId, value || null);
+                    this.apply(detail);
+                } catch (err) {
+                    if (err.code === 3007) {
+                        wx.showModal({ title: '无法修改', content: err.message, showCancel: false });
+                    } else {
+                        wx.showToast({ title: err.message || '保存失败', icon: 'none' });
+                    }
+                }
+            },
+        });
     },
 });
