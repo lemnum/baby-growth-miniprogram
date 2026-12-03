@@ -53,6 +53,8 @@ Page({
         /** 服务端算好的权限 */
         canEdit: false,
         canDelete: false,
+        /** 只有"创建者 + 档案已绑定 + 家庭未冻结"时才为 true，由服务端算 */
+        canUnbind: false,
         canSetRelation: false,
         activeDiaryCount: 0,
         boundAccount: false,
@@ -114,6 +116,7 @@ Page({
             birthday: detail.birthday,
             canEdit: detail.canEdit,
             canDelete: detail.canDelete,
+            canUnbind: detail.canUnbind,
             canSetRelation: detail.canSetRelation,
             activeDiaryCount: detail.activeDiaryCount,
             boundAccount: detail.boundAccount,
@@ -241,6 +244,57 @@ Page({
                     } else {
                         wx.showToast({ title: err.message || '删除失败', icon: 'none' });
                     }
+                } finally {
+                    this.setData({ deleting: false });
+                }
+            },
+        });
+    },
+
+    /**
+     * 解绑小孩账号。
+     *
+     * 文案必须说清两件事：**对方会被请出家庭**（不是"只是断开关联"）、
+     * **他发过的日记还在**（人走了，内容不跟着消失——与移除成员同一口径）。
+     *
+     * 成功后拿返回的详情整页刷新：`boundAccount` 变 false 之后，这个入口自己就消失了。
+     */
+    onUnbind() {
+        const { familyId, childId, name, canUnbind, deleting } = this.data;
+        if (!canUnbind || deleting) {
+            return;
+        }
+        wx.showModal({
+            title: '解绑小孩账号？',
+            content: `解绑后，绑定「${name}」的那个账号会退出这个家庭，看不到家里的内容。`
+                + '他发过的记录会留在家庭里。想再绑回来，需要重新邀请。',
+            confirmText: '解绑',
+            confirmColor: '#e54d42',
+            success: async (res) => {
+                if (!res.confirm) {
+                    return;
+                }
+                this.setData({ deleting: true });
+                wx.showLoading({ title: '解绑中', mask: true });
+                try {
+                    const detail = await api.unbindChildAccount(familyId, childId);
+                    wx.hideLoading();
+                    this.apply(detail);
+                    wx.showToast({ title: '已解绑', icon: 'success' });
+                } catch (err) {
+                    wx.hideLoading();
+                    if (err.code === 5010 || err.code === 4005) {
+                        // 5010 = 已经被别人解绑过了（或本地数据旧）。当成"已经是想要的状态"，重拉
+                        wx.showToast({ title: '这个档案已经没有绑定账号了', icon: 'none' });
+                        this.load();
+                        return;
+                    }
+                    if (err.code === 3012) {
+                        wx.showToast({ title: '该家庭已申请删除，只能查看', icon: 'none' });
+                        this.load();
+                        return;
+                    }
+                    wx.showToast({ title: err.message || '解绑失败', icon: 'none' });
                 } finally {
                     this.setData({ deleting: false });
                 }

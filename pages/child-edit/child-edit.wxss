@@ -168,6 +168,41 @@
 
 /* ---------------------------------------------------------------- 危险区 */
 
+/* 账号绑定：一条白卡片，右侧一个文字按钮。解绑不是删除，视觉上不该和危险区一样重 */
+.bind-zone {
+    margin-top: 32rpx;
+    padding: 24rpx;
+    border-radius: 16rpx;
+    background: #ffffff;
+}
+
+.bind-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.bind-title {
+    font-size: 28rpx;
+    color: #333333;
+}
+
+.bind-action {
+    padding: 8rpx 24rpx;
+    border-radius: 999rpx;
+    background: #fff6f5;
+    font-size: 24rpx;
+    color: #e54d42;
+}
+
+.bind-hint {
+    display: block;
+    margin-top: 12rpx;
+    font-size: 22rpx;
+    line-height: 1.6;
+    color: #999999;
+}
+
 .danger-zone {
     margin-top: 64rpx;
 }

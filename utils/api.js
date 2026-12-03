@@ -115,6 +115,20 @@ function updateChild(familyId, childId, child) {
     });
 }
 
+/**
+ * 解绑小孩账号（仅创建者）→ 最新 ChildDetail。
+ *
+ * 做三件事：解除绑定、清掉"本人"关系、**把那个账号请出家庭**——所以文案要说清
+ * "对方将退出这个家庭"，别让用户以为只是"断开关联"。
+ * 档案没绑定时是 409/5010，不是失败提示级别的错，重拉一次即可。
+ */
+function unbindChildAccount(familyId, childId) {
+    return call({
+        url: `/families/${familyId}/children/${childId}/binding`,
+        method: 'DELETE',
+    });
+}
+
 /** 删除宝宝档案（仅创建者；名下有活跃日记会 403/3015） */
 function deleteChild(familyId, childId) {
     return call({ url: `/families/${familyId}/children/${childId}`, method: 'DELETE' });
@@ -542,6 +556,7 @@ module.exports = {
     childDetail,
     updateChild,
     deleteChild,
+    unbindChildAccount,
     setChildRelation,
     timeline,
     postDiary,

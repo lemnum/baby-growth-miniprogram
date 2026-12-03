@@ -78,6 +78,15 @@
                     </view>
                 </view>
 
+                <!-- ------------------------------------------------- 账号绑定 -->
+                <view wx:if="{{canUnbind}}" class="bind-zone">
+                    <view class="bind-row">
+                        <text class="bind-title">已绑定小孩账号</text>
+                        <text class="bind-action" bindtap="onUnbind">解绑</text>
+                    </view>
+                    <text class="bind-hint">解绑后对方会退出这个家庭，想再绑回来需要重新邀请</text>
+                </view>
+
                 <!-- ------------------------------------------------- 危险区 -->
                 <view wx:if="{{canDelete}}" class="danger-zone">
                     <view
