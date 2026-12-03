@@ -11,11 +11,58 @@
     </view>
 
     <block wx:else>
-        <!-- 家庭信息 -->
-        <view class="hero">
-            <text class="hero-name">{{familyName}}</text>
-            <text class="hero-status {{status !== 'active' ? 'hero-status-frozen' : ''}}">{{status === 'active' ? '正常使用中' : '已申请删除'}}</text>
+        <!-- 家庭信息：封面 + 名称。点「编辑」进表单，保存是一次整包 PUT -->
+        <view class="hero {{coverUrl ? 'hero-cover' : ''}}">
+            <image wx:if="{{coverUrl}}" class="hero-bg" src="{{coverUrl}}" mode="aspectFill" />
+            <view class="hero-body">
+                <text class="hero-name">{{familyName}}</text>
+                <text class="hero-status {{status !== 'active' ? 'hero-status-frozen' : ''}}">{{status === 'active' ? '正常使用中' : '已申请删除'}}</text>
+            </view>
         </view>
+
+        <block wx:if="{{editing && canEditProfile}}">
+            <view class="card">
+                <text class="field-label">家庭名称</text>
+                <input
+                    class="field-input"
+                    value="{{nameInput}}"
+                    maxlength="20"
+                    placeholder="给这个家起个名字"
+                    bindinput="onNameInput"
+                />
+
+                <text class="field-label">封面（从相册里选）</text>
+                <view class="cover-row">
+                    <image wx:if="{{pickedCoverUrl}}" class="cover-preview" src="{{pickedCoverUrl}}" mode="aspectFill" />
+                    <view wx:else class="cover-preview cover-empty">未设置</view>
+                    <view class="cover-actions">
+                        <view class="mini-button" bindtap="onPickCover">{{coverPicking ? '收起相册' : '从相册选'}}</view>
+                        <view wx:if="{{pickedCoverId}}" class="mini-button mini-button-plain" bindtap="onClearCover">清除封面</view>
+                    </view>
+                </view>
+
+                <!-- 相册网格：只列最近 30 张，封面几乎一定从最近的合照里挑 -->
+                <block wx:if="{{coverPicking}}">
+                    <view wx:if="{{coverCandidates.length === 0}}" class="cover-hint">相册里还没有照片，发一条带图的日记就能选了</view>
+                    <view wx:else class="cover-grid">
+                        <view
+                            wx:for="{{coverCandidates}}"
+                            wx:key="fileId"
+                            class="cover-cell {{item.fileId === pickedCoverId ? 'cover-cell-active' : ''}}"
+                            data-file-id="{{item.fileId}}"
+                            bindtap="onChooseCover"
+                        >
+                            <image class="cover-cell-img" src="{{item.src}}" mode="aspectFill" lazy-load />
+                        </view>
+                    </view>
+                </block>
+            </view>
+
+            <view class="save-button {{saving ? 'save-button-disabled' : ''}}" bindtap="onSaveProfile">
+                {{saving ? '保存中…' : '保存'}}
+            </view>
+            <view class="cancel-button" bindtap="onCancelEdit">取消</view>
+        </block>
 
         <!-- 冷静期：横幅 + 倒计时 + 撤销/确认。这三块只在 frozen 出现 -->
         <block wx:if="{{status === 'frozen'}}">
@@ -37,8 +84,16 @@
             </block>
         </block>
 
-        <block wx:else>
+        <block wx:elif="{{!editing || !canEditProfile}}">
             <block wx:if="{{isOwner}}">
+                <view class="card" bindtap="onStartEdit">
+                    <view class="card-line">
+                        <text class="card-title">家庭名称与封面</text>
+                        <text class="card-arrow">›</text>
+                    </view>
+                    <text class="card-hint">改个名字，或从相册里挑一张当这个家的门面</text>
+                </view>
+
                 <view class="card" bindtap="onTransfer">
                     <view class="card-line">
                         <text class="card-title">转让创建者</text>
@@ -66,7 +121,7 @@
             </block>
 
             <view wx:else class="tip-box">
-                <text class="tip-text">只有家庭创建者可以转让或删除家庭。想退出这个家庭，去「成员」页点退出。</text>
+                <text class="tip-text">只有家庭创建者可以改名、换封面、转让或删除家庭。想退出这个家庭，去「成员」页点退出。</text>
             </view>
         </block>
     </block>

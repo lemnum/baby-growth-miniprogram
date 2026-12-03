@@ -52,6 +52,33 @@ function createFamily(name) {
     return call({ url: '/families', method: 'POST', data: { name } });
 }
 
+/**
+ * 单个家庭的资料 → `{ familyId, name, coverFileId, coverUrl, status, canEdit }`
+ *
+ * `coverFileId` 与 `coverUrl` 一起给：前者用来在"从相册选封面"里高亮当前那张，
+ * 后者用来渲染。只给 URL 的话，前端得从路径反解 id——那是把存储路径当协议用。
+ *
+ * `coverUrl` 可能是 `null`（封面图所在日记被删进回收站、又被清理了），
+ * 这时画默认底图即可，不要当成加载失败。
+ */
+function familyProfile(familyId) {
+    return call({ url: `/families/${familyId}` });
+}
+
+/**
+ * 改家庭名与封面（仅创建者）→ 最新资料。
+ *
+ * **整包替换**：`coverFileId` 不传 = 清除封面。只想改名时也必须把当前封面 id 带上，
+ * 否则会把封面清掉——这是 PUT 语义，不是"只改传了的字段"。
+ */
+function updateFamily(familyId, { name, coverFileId }) {
+    return call({
+        url: `/families/${familyId}`,
+        method: 'PUT',
+        data: { name, coverFileId: coverFileId == null ? null : coverFileId },
+    });
+}
+
 /** 加宝宝 → { childId } */
 function addChild(familyId, child) {
     return call({
@@ -498,6 +525,8 @@ module.exports = {
     mediaUrl,
     myFamilies,
     createFamily,
+    familyProfile,
+    updateFamily,
     addChild,
     childDetail,
     updateChild,

@@ -54,6 +54,57 @@
     padding: 24rpx 24rpx 0;
 }
 
+/*
+  设了封面：这一条变成一块 160rpx 高的图，文字压在上面。
+  深色渐变只为保证浅色照片上也能读清——不做的话，雪地/白墙背景上的白字等于消失。
+*/
+.family-bar-cover {
+    position: relative;
+    height: 200rpx;
+    margin: 16rpx 24rpx 0;
+    padding: 0;
+    border-radius: 20rpx;
+    overflow: hidden;
+}
+
+.family-bar-bg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.family-bar-cover::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.05) 30%, rgba(0, 0, 0, 0.5) 100%);
+}
+
+.family-bar-inner {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    position: relative;
+    z-index: 1;
+    padding: 0 24rpx;
+}
+
+.family-bar-cover .family-name {
+    color: #ffffff;
+}
+
+.family-bar-cover .family-people,
+.family-bar-cover .family-album,
+.family-bar-cover .family-bin,
+.family-bar-cover .family-switch {
+    color: rgba(255, 255, 255, 0.9);
+}
+
 .family-name {
     flex: 1;
     overflow: hidden;

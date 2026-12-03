@@ -13,6 +13,8 @@ Page({
         families: [],
         currentFamilyId: null,
         currentFamilyName: '',
+        /** 封面绝对地址（没有就是空串，模板据此决定要不要铺图） */
+        currentFamilyCover: '',
         /** owner|parent|kid：只有创建者能撤销删除/转让，横幅上的「去处理」据此渲染 */
         currentRole: '',
         writable: true,
@@ -96,6 +98,7 @@ Page({
                     families: data.families,
                     currentFamilyId: family.familyId,
                     currentFamilyName: family.name,
+                    currentFamilyCover: family.coverUrl ? api.mediaUrl(family.coverUrl) : '',
                     currentRole: family.role,
                     writable: family.writable,
                     babies: [],
@@ -123,6 +126,7 @@ Page({
                 families: data.families,
                 currentFamilyId: family.familyId,
                 currentFamilyName: family.name,
+                currentFamilyCover: family.coverUrl ? api.mediaUrl(family.coverUrl) : '',
                 currentRole: family.role,
                 writable: family.writable,
                 babies,
@@ -275,6 +279,7 @@ Page({
                 this.setData({
                     currentFamilyId: picked.familyId,
                     currentFamilyName: picked.name,
+                    currentFamilyCover: picked.coverUrl ? api.mediaUrl(picked.coverUrl) : '',
                     currentRole: picked.role,
                     writable: picked.writable,
                     babies,

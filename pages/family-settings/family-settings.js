@@ -12,6 +12,10 @@
  *   4. 转让只能给 `parent`。不得给 `kid`（403/3011）——小孩账号绑的是宝宝档案，
  *      把"谁能删家庭"交给一个几岁的账号不是权限设计，是事故。
  *   5. 冷静期内这两件事都做不了（3012）：想转让/改设置，先撤销删除。
+ *   6. 改名与换封面是**一个表单、一次 PUT**（整包语义）。只传 name 会把封面清掉，
+ *      所以保存时 `coverFileId` 一定要带上——包括"想清空封面"时传 null 的情况。
+ *      封面只能从**相册里已有的照片**里选：不做专用上传，那会多一条链路，
+ *      还要处理换封面时旧文件的回收，而相册本来就是用户最想拿来当门面的地方。
  */
 const api = require('../../utils/api');
 
@@ -38,6 +42,23 @@ Page({
 
         /** 可转让的候选（parent 的 active 成员，不含自己） */
         candidates: [],
+
+        // ---------------------------------------------------------- 家庭资料（名/封面）
+        /** 封面绝对地址，空串表示没设或图已失效（画默认底图） */
+        coverUrl: '',
+        coverFileId: null,
+        /** 服务端算好的"我能不能改"：创建者 且 家庭未冻结 */
+        canEditProfile: false,
+        /** 编辑态：名字输入 + 封面选择在同一个表单里，保存是一次整包 PUT */
+        editing: false,
+        nameInput: '',
+        coverPicking: false,
+        /** 从相册里选：[{ fileId, src }]，最多一屏 */
+        coverCandidates: [],
+        /** 编辑态里当前选中的封面（本地预览，未保存） */
+        pickedCoverId: null,
+        pickedCoverUrl: '',
+        saving: false,
     },
 
     working: false,
@@ -79,11 +100,12 @@ Page({
         }
 
         try {
-            // 两个请求各有各的用处，缺一个都渲染不出完整页面：
-            // deletion 给状态与倒计时，members 给"能转给谁"
-            const [deletion, members] = await Promise.all([
+            // 三个请求各有各的用处，缺一个都渲染不出完整页面：
+            // deletion 给状态与倒计时，members 给"能转给谁"，profile 给名字与封面
+            const [deletion, members, profile] = await Promise.all([
                 api.familyDeletionState(familyId),
                 api.members(familyId),
+                api.familyProfile(familyId),
             ]);
 
             const list = members || [];
@@ -97,9 +119,10 @@ Page({
                     displayName: item.nickname || item.username || `成员${item.memberId}`,
                 }));
 
+            const name = deletion.name || profile.name || this.data.familyName;
             this.setData({
                 state: 'ready',
-                familyName: deletion.name || this.data.familyName,
+                familyName: name,
                 isOwner,
                 status: deletion.status,
                 remainingSeconds: deletion.remainingSeconds || 0,
@@ -108,10 +131,127 @@ Page({
                 emptyFamily: Boolean(deletion.emptyFamily),
                 countdownText: countdownText(deletion),
                 candidates,
+                coverUrl: profile.coverUrl ? api.mediaUrl(profile.coverUrl) : '',
+                coverFileId: profile.coverFileId == null ? null : profile.coverFileId,
+                canEditProfile: Boolean(profile.canEdit),
+                // 不在编辑态时才覆盖输入框：正在打字时被 onShow 重拉冲掉是最烦的一种
+                nameInput: this.data.editing ? this.data.nameInput : name,
             });
             this.syncCountdown();
         } catch (error) {
             this.setData({ state: 'error', errorText: readableError(error) });
+        }
+    },
+
+    // ---------------------------------------------------------------- 家庭资料
+
+    onStartEdit() {
+        if (!this.data.canEditProfile) {
+            return;
+        }
+        this.setData({
+            editing: true,
+            nameInput: this.data.familyName,
+            pickedCoverId: this.data.coverFileId,
+            pickedCoverUrl: this.data.coverUrl,
+            coverPicking: false,
+        });
+    },
+
+    onCancelEdit() {
+        this.setData({
+            editing: false,
+            coverPicking: false,
+            pickedCoverId: this.data.coverFileId,
+            pickedCoverUrl: this.data.coverUrl,
+        });
+    },
+
+    onNameInput(event) {
+        this.setData({ nameInput: event.detail.value });
+    },
+
+    /**
+     * 展开"从相册选封面"。
+     *
+     * 只列最近 30 张：封面是"这个家的门面"，用户几乎一定从最近的合照里挑。
+     * 一次拉全相册会让这个区块比整个页面还长，而它只是改名的附带功能。
+     */
+    async onPickCover() {
+        if (this.data.coverPicking) {
+            this.setData({ coverPicking: false });
+            return;
+        }
+        this.setData({ coverPicking: true, coverCandidates: [] });
+        try {
+            const page = await api.albumImages(this.data.familyId, { limit: 30 });
+            const images = (page && page.images) || [];
+            this.setData({
+                coverCandidates: images.map((item) => ({
+                    fileId: item.fileId,
+                    src: api.mediaUrl(item.url),
+                })),
+            });
+        } catch (error) {
+            this.setData({ coverPicking: false });
+            wx.showToast({ title: error.message || '相册加载失败', icon: 'none' });
+        }
+    },
+
+    onChooseCover(event) {
+        const fileId = Number(event.currentTarget.dataset.fileId);
+        const found = this.data.coverCandidates.find((item) => item.fileId === fileId);
+        if (!found) {
+            return;
+        }
+        this.setData({ pickedCoverId: found.fileId, pickedCoverUrl: found.src });
+    },
+
+    /** 清除封面：pickedCoverId=null 在 PUT 里就是"清空"，不需要单独的接口 */
+    onClearCover() {
+        this.setData({ pickedCoverId: null, pickedCoverUrl: '' });
+    },
+
+    async onSaveProfile() {
+        const { familyId, nameInput, pickedCoverId, saving } = this.data;
+        if (saving) {
+            return;
+        }
+        const name = (nameInput || '').trim();
+        if (!name) {
+            wx.showToast({ title: '请填写家庭名称', icon: 'none' });
+            return;
+        }
+        if (name.length > 20) {
+            wx.showToast({ title: '家庭名称最多 20 个字', icon: 'none' });
+            return;
+        }
+
+        this.setData({ saving: true });
+        wx.showLoading({ title: '保存中', mask: true });
+        try {
+            // 整包提交：只传 name 会把封面清掉，所以两个字段每次都带上
+            const profile = await api.updateFamily(familyId, { name, coverFileId: pickedCoverId });
+            wx.hideLoading();
+            this.setData({
+                editing: false,
+                coverPicking: false,
+                saving: false,
+                familyName: profile.name,
+                nameInput: profile.name,
+                coverUrl: profile.coverUrl ? api.mediaUrl(profile.coverUrl) : '',
+                coverFileId: profile.coverFileId == null ? null : profile.coverFileId,
+            });
+            wx.showToast({ title: '已保存', icon: 'success' });
+        } catch (error) {
+            wx.hideLoading();
+            this.setData({ saving: false });
+            wx.showToast({ title: readableError(error), icon: 'none' });
+            if (error && [3012, 5009, 4004].includes(error.code)) {
+                // 家庭状态变了（被申请删除/已删）：重拉一次，编辑区会自己收起来
+                this.setData({ editing: false });
+                await this.load();
+            }
         }
     },
 
@@ -403,6 +543,9 @@ function readableError(error) {
     }
     if (code === 3012) {
         return '该家庭已申请删除，请先撤销';
+    }
+    if (code === 1028) {
+        return '封面图片已失效，请重新选一张';
     }
     if (code === 3013) {
         return '冷静期还没结束';

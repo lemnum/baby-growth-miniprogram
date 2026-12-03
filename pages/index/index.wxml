@@ -27,14 +27,17 @@
     </view>
 
     <block wx:else>
-        <!-- 当前家庭：多于一个家庭时可切换 -->
-        <view class="family-bar">
-            <text class="family-name">{{currentFamilyName}}</text>
-            <view class="family-actions">
-                <text wx:if="{{families.length > 1}}" class="family-switch" bindtap="onSwitchFamily">切换 ▾</text>
-                <text class="family-people" bindtap="onOpenMembers">成员</text>
-                <text class="family-album" bindtap="onOpenAlbum">相册</text>
-                <text class="family-bin" bindtap="onOpenRecycle">最近删除</text>
+        <!-- 当前家庭：多于一个家庭时可切换。设了封面就把它铺在这条栏的底下 -->
+        <view class="family-bar {{currentFamilyCover ? 'family-bar-cover' : ''}}">
+            <image wx:if="{{currentFamilyCover}}" class="family-bar-bg" src="{{currentFamilyCover}}" mode="aspectFill" />
+            <view class="family-bar-inner">
+                <text class="family-name">{{currentFamilyName}}</text>
+                <view class="family-actions">
+                    <text wx:if="{{families.length > 1}}" class="family-switch" bindtap="onSwitchFamily">切换 ▾</text>
+                    <text class="family-people" bindtap="onOpenMembers">成员</text>
+                    <text class="family-album" bindtap="onOpenAlbum">相册</text>
+                    <text class="family-bin" bindtap="onOpenRecycle">最近删除</text>
+                </view>
             </view>
         </view>
 
