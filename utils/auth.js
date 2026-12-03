@@ -60,7 +60,16 @@ async function loginCode() {
 
 /**
  * 静默登录。
- * @returns {Promise<{needPhone:boolean, ticket:string|null, token:string|null, userId:number|null}>}
+ *
+ * 三种结果，靠"有没有 token"和两个标志位区分：
+ *   - 拿到 token：老用户，直接进
+ *   - `needInvite`：这个微信没账号，且注册没开放 → 登录页要输邀请码
+ *   - `needPhone`：待激活账号（管理员建的），要验手机号
+ *
+ * **不能写成 `if (!needPhone) saveSession(...)`**：needInvite 时 needPhone 也是 false，
+ * 那样会把 token 存成 null，等于把刚拿到的票据也一起丢了。
+ *
+ * @returns {Promise<{needPhone:boolean, needInvite:boolean, ticket:string|null, token:string|null, userId:number|null}>}
  */
 async function silentLogin() {
     const data = await request({
@@ -69,11 +78,13 @@ async function silentLogin() {
         data: { code: await loginCode() },
     });
 
-    if (!data.needPhone) {
+    if (data.token) {
         saveSession(data.token, data.userId);
+        getApp().globalData.needInvite = false;
     } else {
         // ticket 交给登录页；放 globalData 而不是 URL 参数，ticket 很长
-        getApp().globalData.loginTicket = data.ticket;
+        getApp().globalData.loginTicket = data.ticket || '';
+        getApp().globalData.needInvite = Boolean(data.needInvite);
     }
     return data;
 }
@@ -130,9 +141,44 @@ async function verifyLoginCode(phone, code, ticket) {
     return data;
 }
 
+/**
+ * 用户名 + 密码登录。
+ *
+ * 小程序里它是**备选**（正常路径是微信静默登录，点一下就进）。存在的理由是
+ * "换了手机 / 微信没绑上"时还能进得来；同一个接口 Web 端也在用。
+ *
+ * 失败一律 1034「用户名或密码不正确」，不区分用户名不存在与密码错——前端别按码分支给不同提示，
+ * 分支本身就是给爆破者的信息。429/6004 是限流，提示"稍后再试"即可。
+ */
+async function loginByPassword(username, password) {
+    const data = await request({
+        url: '/auth/login/password',
+        method: 'POST',
+        data: { username, password },
+    });
+    saveSession(data.token, data.userId);
+    return data;
+}
+
+/**
+ * 凭注册邀请码建号并登录。
+ *
+ * `ticket` 来自 `silentLogin` 返回的 `needInvite` 分支——它记着"这次是哪个微信"，
+ * 所以注册和绑定微信是同一件事，不用再让用户点一次授权。
+ */
+async function registerByInvite(code, ticket) {
+    const data = await request({
+        url: '/auth/register/invite',
+        method: 'POST',
+        data: { code, ticket },
+    });
+    saveSession(data.token, data.userId);
+    return data;
+}
+
 /** 当前用户（用于校验本地 token 是否还有效） */
 function me() {
-    return request({ url: '/auth/me' });
+    return request({ url: '/me' });
 }
 
 module.exports = {
@@ -141,6 +187,9 @@ module.exports = {
     relogin,
     sendLoginCode,
     verifyLoginCode,
+    loginByPassword,
+    registerByInvite,
+    loginCode,
     me,
     clearSession,
 };

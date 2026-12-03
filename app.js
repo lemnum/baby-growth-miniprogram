@@ -26,8 +26,16 @@ App({
         token: '',
         userId: null,
 
-        /** needPhone=true 时的登录票据，只在登录页用；10 分钟过期 */
+        /** 需要登录时的票据，只在登录页用；10 分钟过期 */
         loginTicket: '',
+
+        /**
+         * 这个微信没有账号、且注册没开放（后端 needInvite）。
+         *
+         * 和 loginTicket 分开存：登录页要靠它决定显示"邀请码"还是"手机号/密码"，
+         * 而票据本身在两种模式下都有值。
+         */
+        needInvite: false,
     },
 
     onLaunch() {

@@ -184,6 +184,26 @@
     color: #999999;
 }
 
+/* 账号入口。和家庭操作并排，但视觉上更弱：它是"我的"，不属于当前家庭 */
+.family-me {
+    margin-left: 12rpx;
+    padding: 4rpx 14rpx;
+    border-radius: 999rpx;
+    font-size: 22rpx;
+    color: #999999;
+}
+
+.family-bar-cover .family-me {
+    color: rgba(255, 255, 255, 0.9);
+}
+
+/* 空态里的次级入口：主按钮是"建家庭/加宝宝"，这个只是"先去填个用户名" */
+.state-link {
+    margin-top: 32rpx;
+    font-size: 26rpx;
+    color: #999999;
+}
+
 .readonly-tip {
     display: flex;
     align-items: center;

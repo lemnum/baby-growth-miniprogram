@@ -557,6 +557,44 @@ function confirmDeleteFamily(familyId) {
     return call({ url: `/families/${familyId}/delete-confirm`, method: 'POST' });
 }
 
+// ---------------------------------------------------------------------- 我的
+
+/**
+ * 当前账号资料 → `{ id, username, nickname, status, registerSource, registeredAt,
+ *                   usernameChangeCount, usernameChangeable, hasPassword, wechatBound }`
+ *
+ * `hasPassword` / `wechatBound` 是一对"逃生通道"：两个都为 false 意味着这个账号
+ * 只能靠当前设备的登录态进来，换设备就再也进不去——页面必须提示他去补一个。
+ */
+function me() {
+    return call({ url: '/me' });
+}
+
+/** 改资料。两个字段都可选：只传要改的那个（null 表示这次不动）。 */
+function updateMe({ username, nickname } = {}) {
+    return call({ url: '/me', method: 'PUT', data: { username, nickname } });
+}
+
+/**
+ * 设置或修改密码。
+ *
+ * 已经设过密码时必须带 `oldPassword`（否则 1035）——这是"拿到别人登录态就能改密"
+ * 的唯一防线。没设过（微信注册的账号）直接设。
+ */
+function setPassword({ oldPassword, newPassword }) {
+    return call({ url: '/me/password', method: 'PUT', data: { oldPassword, newPassword } });
+}
+
+/**
+ * 绑定微信 → 之后这个微信打开小程序直接进，不用再输密码。
+ *
+ * 已经绑在别的账号上会 409/5013（不静默覆盖：一台平板全家用时，覆盖会让上一个人
+ * 下次打开进了别人的账号）。
+ */
+function bindWechat(code) {
+    return call({ url: '/me/bind-wechat', method: 'POST', data: { code } });
+}
+
 module.exports = {
     mediaUrl,
     myFamilies,
@@ -602,4 +640,8 @@ module.exports = {
     familyDeletionState,
     cancelDeleteFamily,
     confirmDeleteFamily,
+    me,
+    updateMe,
+    setPassword,
+    bindWechat,
 };

@@ -11,7 +11,8 @@
     "pages/invite/invite",
     "pages/invites/invites",
     "pages/switches/switches",
-    "pages/family-settings/family-settings"
+    "pages/family-settings/family-settings",
+    "pages/me/me"
   ],
   "window": {
     "backgroundTextStyle": "light",

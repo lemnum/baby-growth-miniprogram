@@ -79,7 +79,9 @@ Page({
 
         try {
             const login = await auth.ensureLogin();
-            if (login.needPhone) {
+            // needInvite：这个微信没账号且注册没开放；needPhone：待激活账号要验手机号。
+            // 两者都得去登录页——但登录页看到的是两套不同的表单。
+            if (login.needPhone || login.needInvite) {
                 this.setData({ state: 'needLogin' });
                 wx.navigateTo({ url: '/pages/login/login' });
                 return;
@@ -359,8 +361,17 @@ Page({
         wx.navigateTo({ url: '/pages/invites/invites' });
     },
 
-    onOpenMembers() {
-        if (!this.data.currentFamilyId) {
+    /**
+     * 「我的」：用户名、昵称、密码、微信绑定。
+     *
+     * 不在家庭栏里也能进——没家庭的人更需要它（他得先看到自己的用户名，
+     * 家人才知道该邀请谁）。
+     */
+    onOpenMe() {
+        wx.navigateTo({ url: '/pages/me/me' });
+    },
+
+    onOpenMembers() {        if (!this.data.currentFamilyId) {
             return;
         }
         wx.navigateTo({

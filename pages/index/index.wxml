@@ -17,6 +17,7 @@
         <text class="state-title">还没有属于你们的家庭</text>
         <text class="state-hint">创建一个家庭，就可以开始记录宝宝成长了</text>
         <view class="state-button" bindtap="onCreateFamily">创建家庭</view>
+        <view class="state-link" bindtap="onOpenMe">我的账号</view>
     </view>
 
     <view wx:elif="{{state === 'noChild'}}" class="state-box">
@@ -24,6 +25,7 @@
         <text class="state-title">{{currentFamilyName}} 还没有宝宝档案</text>
         <text class="state-hint">添加宝宝后就能发布第一条日记</text>
         <view class="state-button" bindtap="onAddChild">添加宝宝</view>
+        <view class="state-link" bindtap="onOpenMe">我的账号</view>
     </view>
 
     <block wx:else>
@@ -37,6 +39,7 @@
                     <text class="family-people" bindtap="onOpenMembers">成员</text>
                     <text class="family-album" bindtap="onOpenAlbum">相册</text>
                     <text class="family-bin" bindtap="onOpenRecycle">最近删除</text>
+                    <text class="family-me" bindtap="onOpenMe">我的</text>
                 </view>
             </view>
         </view>
