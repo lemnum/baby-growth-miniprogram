@@ -1,13 +1,15 @@
 /**
  * 最近删除（回收站）。
  *
- * 页面只做三件事：列出来、能恢复的给恢复、恢复完把它从列表里摘掉。
- * 三条硬约束：
+ * 页面只做四件事：列出来、能恢复的给恢复、恢复完把它从列表里摘掉、创建者可以一键清空。
+ * 四条硬约束：
  *   1. 恢复按钮只画在 `canRestore=true` 的条目上——false 的点了必然 403，
  *      而 403 在小程序里的含义是"按钮本来就不该渲染"。
  *   2. 只能看**没到期**的（后端已经过滤），所以这里不需要自己判过期；
  *      但 1019 仍然要处理：列表可能是几分钟前拉的，刚好跨过到期时刻。
  *   3. `remainingDays` 只说"几天后删"，不说"永久"——删除还能救回来。
+ *   4. **「清空」只有创建者能点**（`role === 'owner'` 且家庭可写）。它一次永久删掉全家删过的东西，
+ *      包括别人删的——那不在「能删自己的日记」这个开关的授权范围里。按钮不渲染，而不是点了 403。
  */
 const api = require('../../utils/api');
 const { formatDay } = require('../../utils/format');
@@ -26,6 +28,10 @@ Page({
         loadingMore: false,
         hasMore: true,
         empty: false,
+
+        /** 我能不能清空：创建者 且 家庭未冻结。按钮按它渲染，不按"点了会不会 403" */
+        canEmpty: false,
+        emptying: false,
     },
 
     /** 游标只放实例上：setData 传输没有意义 */
@@ -40,10 +46,30 @@ Page({
             return;
         }
         this.setData({ familyId });
+        this.loadRole();
     },
 
     onShow() {
         this.load(true);
+    },
+
+    /**
+     * 取一次我在这个家庭的角色。
+     *
+     * 单独一个请求而不是塞进列表响应：回收站的列表接口是"记录列表"，往里加一个
+     * "看的人能不能清空"的字段，会让它背着鉴权语义（同 DiaryStore 的分工）。
+     * 失败就静默关掉入口——清空是锦上添花，不该因为它拖住整个页面。
+     */
+    async loadRole() {
+        try {
+            const data = await api.myFamilies();
+            const family = (data.families || []).find((item) => item.familyId === this.data.familyId);
+            this.setData({
+                canEmpty: Boolean(family && family.role === 'owner' && family.writable),
+            });
+        } catch (err) {
+            this.setData({ canEmpty: false });
+        }
     },
 
     onPullDownRefresh() {
@@ -209,6 +235,81 @@ Page({
     removeFromList(id) {
         const items = this.data.items.filter((item) => item.id !== id);
         this.setData({ items, empty: items.length === 0 });
+    },
+
+    // ---------------------------------------------------------------- 清空
+
+    /**
+     * 一键清空。
+     *
+     * 弹窗必须说清两件事：**几条记录**、**不能恢复**。前者让用户知道自己在删多少，
+     * 后者是这次操作与逐条删除唯一的不同——逐条还能反悔，这个不能。
+     */
+    onEmpty() {
+        const { items, emptying, canEmpty, hasMore } = this.data;
+        if (!canEmpty || emptying) {
+            return;
+        }
+        // 还有没加载出来的页时，说"全部"会让人以为只删了屏幕上这几条
+        const countText = hasMore ? '回收站里所有记录' : `这 ${items.length} 条记录`;
+        wx.showModal({
+            title: '清空回收站？',
+            content: `${countText}将被永久删除，图片也会一起清掉，不能恢复。`,
+            confirmText: '永久清空',
+            confirmColor: '#e05a5a',
+            success: async (res) => {
+                if (!res.confirm) {
+                    return;
+                }
+                await this.doEmpty();
+            },
+        });
+    },
+
+    async doEmpty() {
+        const { familyId } = this.data;
+        this.setData({ emptying: true });
+        wx.showLoading({ title: '清空中', mask: true });
+        try {
+            const result = await api.emptyRecycleBin(familyId);
+            wx.hideLoading();
+            const count = (result && result.diaries) || 0;
+            // 立即把列表清空，不重拉：接口返回的就是权威数字，多一次往返只为了拿一个空数组
+            this.setData({ items: [], empty: true, hasMore: false, emptying: false });
+            wx.showToast({
+                title: count > 0 ? `已永久删除 ${count} 条` : '回收站已经是空的',
+                icon: 'none',
+            });
+        } catch (err) {
+            wx.hideLoading();
+            this.setData({ emptying: false });
+            this.onEmptyFailed(err);
+        }
+    },
+
+    /**
+     * 清空失败的三条分支：
+     *   3007 / 3012 → 入口本来就不该亮着（角色或家庭状态刚变），关掉它并刷新
+     *   4004        → 已经不在这个家庭里了，页面没有意义
+     *   其它        → 只提示，列表保持原样（可能换个时间就成功了）
+     */
+    onEmptyFailed(err) {
+        const code = err.code;
+        if (code === 3012) {
+            this.setData({ canEmpty: false });
+            wx.showToast({ title: '该家庭已申请删除，只能查看', icon: 'none' });
+            return;
+        }
+        if (code === 3007) {
+            this.setData({ canEmpty: false });
+            wx.showToast({ title: '只有创建者可以清空回收站', icon: 'none' });
+            return;
+        }
+        if (code === 4004) {
+            this.setData({ state: 'error', errorText: '你已不在这个家庭里' });
+            return;
+        }
+        wx.showToast({ title: err.message || '清空失败', icon: 'none' });
     },
 
     onRetry() {

@@ -13,6 +13,12 @@
     <block wx:else>
         <view class="tip">
             <text class="tip-text">删除的记录会在这里保留一段时间，到期后自动清除</text>
+            <!-- 只有创建者看得到：它一次永久删掉全家删过的东西，不在「能删自己的日记」的授权范围里 -->
+            <text
+                wx:if="{{canEmpty && items.length > 0}}"
+                class="tip-empty {{emptying ? 'tip-empty-busy' : ''}}"
+                bindtap="onEmpty"
+            >{{emptying ? '清空中…' : '清空'}}</text>
         </view>
 
         <view wx:if="{{empty}}" class="state-box">

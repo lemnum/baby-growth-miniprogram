@@ -49,13 +49,32 @@
 
 /* ---------------------------------------------------------------- 顶部说明 */
 .tip {
+    display: flex;
+    align-items: center;
     padding: 20rpx 32rpx;
 }
 
 .tip-text {
+    flex: 1;
     font-size: 24rpx;
     line-height: 1.6;
     color: #999999;
+}
+
+/* 「清空」用文字按钮而不是实心红块：它在提示行里，实心块会把"到期自动清除"那句话挤没 */
+.tip-empty {
+    flex: none;
+    margin-left: 16rpx;
+    padding: 8rpx 24rpx;
+    border-radius: 999rpx;
+    font-size: 24rpx;
+    color: #e05a5a;
+    background: #fdeeee;
+}
+
+.tip-empty-busy {
+    color: #bbbbbb;
+    background: #f4f4f4;
 }
 
 /* ---------------------------------------------------------------- 列表 */

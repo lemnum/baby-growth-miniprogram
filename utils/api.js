@@ -373,6 +373,17 @@ function deletedDiaries(familyId, { limit = 10, cursorDeletedAt, cursorId } = {}
 }
 
 /**
+ * 清空回收站（仅创建者）→ `{ diaries, files }`
+ *
+ * **不可逆**：记录立刻从列表消失、也恢复不了（到期时刻被拉到此刻），图片由后台任务删盘。
+ * 只有创建者能做——这个动作会永久删掉全家删过的东西，包括别人删的。
+ * 回收站本来就是空的时候返回 0/0，不是错。
+ */
+function emptyRecycleBin(familyId) {
+    return call({ url: `/families/${familyId}/diaries/deleted`, method: 'DELETE' });
+}
+
+/**
  * 从回收站恢复 → `{ diaryId, missingImages:[sort_no...], imageCount }`
  *
  * `missingImages` 是**已过期被清掉的图片序号**，前端按位置留灰格，**不要重排**剩下的图。
@@ -541,6 +552,7 @@ module.exports = {
     updateDiary,
     deleteDiary,
     deletedDiaries,
+    emptyRecycleBin,
     restoreDiary,
     likeDiary,
     unlikeDiary,
