@@ -1,14 +1,17 @@
 /**
  * 邀请家人。
  *
- * 一个页面两件事：发新邀请、看已发出的（可撤销）。
+ * 一个页面三件事：发新邀请、看还在等的（可撤销）、看最近的回执。
  *
- * 三条要知道的：
+ * 四条要知道的：
  *   1. **没有推送**。发出去只代表"生成了一条 pending"，对方不登录就永远不知道。
  *      所以成功文案必须说清"对方登录后会看到"，否则会被当成"发了但没到"报 bug。
- *   2. **三种标识的可用性不同**：手机号允许预邀请（对方没注册也能发）；
+ *   2. **回执要单独拉一次**：默认口径只返回待处理的，对方一接受/拒绝，那条就从列表里
+ *      凭空消失——邀请方分不清"她还没看到"、"她拒绝了"和"过期了"。所以这里用
+ *      `scope=all` 拉近 30 天全状态，再按 `outcome` 分两组渲染。
+ *   3. **三种标识的可用性不同**：手机号允许预邀请（对方没注册也能发）；
  *      用户名与邮箱必须已有账号，否则 400/1020。前端要提前提示，别让人白填一次。
- *   3. **小孩邀请必须选宝宝**，且那个宝宝不能已经绑过账号（后端 409/5008）。
+ *   4. **小孩邀请必须选宝宝**，且那个宝宝不能已经绑过账号（后端 409/5008）。
  *      这里只列"看起来可用"的宝宝，真正的判定仍在服务端。
  */
 const api = require('../../utils/api');
@@ -18,6 +21,15 @@ const TYPES = [
     { value: 'username', label: '用户名', hint: '必须是已注册的账号' },
     { value: 'email', label: '邮箱', hint: '必须是已绑定邮箱的账号' },
 ];
+
+/** outcome → 徽标文案。五态与后端一一对应，不做二次推导。 */
+const OUTCOME_TEXT = {
+    pending: '等待处理',
+    accepted: '已接受',
+    rejected: '已拒绝',
+    revoked: '已撤销',
+    expired: '已过期',
+};
 
 Page({
     data: {
@@ -35,7 +47,8 @@ Page({
         childIndex: 0,
 
         submitting: false,
-        sent: [],
+        waiting: [],
+        receipts: [],
     },
 
     onLoad(query) {
@@ -49,7 +62,7 @@ Page({
     },
 
     onShow() {
-        // 从别处返回时把已发出的列表刷新一遍：对方可能刚好在这期间处理了
+        // 从别处返回时把列表刷新一遍：对方可能刚好在这期间处理了
         if (this.data.state === 'ready') {
             this.loadSent();
         }
@@ -72,20 +85,28 @@ Page({
 
     async loadSent() {
         try {
-            const list = await api.sentInvites(this.data.familyId);
+            const list = await api.sentInvites(this.data.familyId, { scope: 'all' });
+            const rows = (list || []).map((item) => ({
+                id: item.id,
+                value: item.inviteeValue,
+                typeLabel: typeLabel(item.inviteeType),
+                roleText: item.presetRole === 'kid' ? '小孩' : '家长',
+                childName: item.childName || '',
+                outcome: item.outcome,
+                outcomeText: OUTCOME_TEXT[item.outcome] || item.outcome,
+                // 等着的看"还剩几天"，已回执的看"什么时候"——两种时间口径不能混用
+                timeText: item.outcome === 'pending'
+                    ? remainText(item.expireAt)
+                    : outcomeTimeText(item),
+            }));
             this.setData({
-                sent: (list || []).map((item) => ({
-                    id: item.id,
-                    value: item.inviteeValue,
-                    typeLabel: typeLabel(item.inviteeType),
-                    roleText: item.presetRole === 'kid' ? '小孩' : '家长',
-                    childName: item.childName || '',
-                    expireText: remainText(item.expireAt),
-                })),
+                // 顺序由服务端定（待处理在前），这里只按 outcome 分两组，不再排序
+                waiting: rows.filter((row) => row.outcome === 'pending'),
+                receipts: rows.filter((row) => row.outcome !== 'pending'),
             });
         } catch (error) {
-            // 已发出的列表拉不到不影响发邀请，静默即可——不要用一条 toast 打断主流程
-            this.setData({ sent: [] });
+            // 列表拉不到不影响发邀请，静默即可——不要用一条 toast 打断主流程
+            this.setData({ waiting: [], receipts: [] });
         }
     },
 
@@ -194,6 +215,38 @@ function remainText(expireAt) {
         return '已过期';
     }
     return `${Math.ceil(remain / 86400000)} 天内有效`;
+}
+
+/**
+ * 已回执那一行的第二个时间口径。
+ *
+ * 只有 accepted 有准确时刻（`acceptedAt`）。过期用 `expireAt`——它就是过期那一刻，
+ * 不是"现在"。拒绝与撤销没有落库时刻（表里只有 `accepted_at`），所以这两行只显示结果，
+ * 不编一个"刚刚"出来。
+ */
+function outcomeTimeText(item) {
+    if (item.outcome === 'accepted' && item.acceptedAt) {
+        return `${agoText(item.acceptedAt)}加入`;
+    }
+    if (item.outcome === 'expired') {
+        return `${agoText(item.expireAt)}过期`;
+    }
+    return item.outcome === 'rejected' ? '对方拒绝了这次邀请' : '你撤销了这次邀请';
+}
+
+/** 粗粒度相对时间：只到"天"就够，精确到分钟只会让列表更难读。 */
+function agoText(timestamp) {
+    const diff = Date.now() - timestamp;
+    if (diff < 60000) {
+        return '刚刚';
+    }
+    if (diff < 3600000) {
+        return `${Math.floor(diff / 60000)} 分钟前`;
+    }
+    if (diff < 86400000) {
+        return `${Math.floor(diff / 3600000)} 小时前`;
+    }
+    return `${Math.floor(diff / 86400000)} 天前`;
 }
 
 function readableError(error) {

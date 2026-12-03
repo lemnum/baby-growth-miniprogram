@@ -152,6 +152,43 @@
     text-overflow: ellipsis;
 }
 
+/* 回执行：标识与状态徽标同一行，徽标不被长号码挤掉 */
+.row-head {
+    display: flex;
+    align-items: center;
+}
+
+.row-head .row-value {
+    flex: 1;
+    min-width: 0;
+}
+
+.badge {
+    flex: none;
+    margin-left: 12rpx;
+    padding: 4rpx 14rpx;
+    border-radius: 999rpx;
+    font-size: 20rpx;
+    line-height: 1.6;
+}
+
+/* 颜色只表达"要不要管它"：接受是结果好的，过期与拒绝是没成，撤销是自己撤回的 */
+.badge-accepted {
+    background: #eaf7ef;
+    color: #3f9e6a;
+}
+
+.badge-rejected,
+.badge-expired {
+    background: #f5f5f5;
+    color: #999999;
+}
+
+.badge-revoked {
+    background: #fdf3e8;
+    color: #c98b4b;
+}
+
 .row-meta {
     margin-top: 8rpx;
     font-size: 22rpx;

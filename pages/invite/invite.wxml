@@ -60,15 +60,31 @@
             <view class="submit" bindtap="onSubmit">发出邀请</view>
         </view>
 
-        <view class="section-title">已发出（7 天内有效）</view>
-        <view wx:if="{{sent.length === 0}}" class="empty-hint">还没有待处理的邀请</view>
+        <view class="section-title">等待对方处理（7 天内有效）</view>
+        <view wx:if="{{waiting.length === 0}}" class="empty-hint">没有等待处理的邀请</view>
         <view wx:else class="list">
-            <view wx:for="{{sent}}" wx:key="id" class="row">
+            <view wx:for="{{waiting}}" wx:key="id" class="row">
                 <view class="row-body">
                     <text class="row-value">{{item.value}}</text>
-                    <text class="row-meta">{{item.typeLabel}} · {{item.roleText}}{{item.childName ? ' · ' + item.childName : ''}} · {{item.expireText}}</text>
+                    <text class="row-meta">{{item.typeLabel}} · {{item.roleText}}{{item.childName ? ' · ' + item.childName : ''}} · {{item.timeText}}</text>
                 </view>
                 <view class="row-action" data-id="{{item.id}}" bindtap="onRevoke">撤销</view>
+            </view>
+        </view>
+
+        <!-- 回执：对方处理过（或过期）的那几条。没有这一段时，邀请一被处理就从列表里消失，
+             邀请方分不清"她还没看到"、"她拒绝了"和"过期了" -->
+        <view class="section-title">最近回执（30 天内）</view>
+        <view wx:if="{{receipts.length === 0}}" class="empty-hint">还没有对方处理过的邀请</view>
+        <view wx:else class="list">
+            <view wx:for="{{receipts}}" wx:key="id" class="row">
+                <view class="row-body">
+                    <view class="row-head">
+                        <text class="row-value">{{item.value}}</text>
+                        <text class="badge badge-{{item.outcome}}">{{item.outcomeText}}</text>
+                    </view>
+                    <text class="row-meta">{{item.typeLabel}} · {{item.roleText}}{{item.childName ? ' · ' + item.childName : ''}} · {{item.timeText}}</text>
+                </view>
             </view>
         </view>
 

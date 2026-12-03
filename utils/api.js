@@ -462,9 +462,20 @@ function invite(familyId, { inviteeType, inviteeValue, presetRole, childId }) {
     return call({ url: `/families/${familyId}/invites`, method: 'POST', data });
 }
 
-/** 该家庭发出、仍待处理的邀请（仅创建者）。过期的不会返回。 */
-function sentInvites(familyId) {
-    return call({ url: `/families/${familyId}/invites` });
+/**
+ * 该家庭发出的邀请（仅创建者）。
+ *
+ * 两种口径：
+ *   - `scope: 'pending'`（默认）只给仍待处理且未过期的——就是"能撤销"的那几条
+ *   - `scope: 'all'` 给近 30 天全部状态，即**回执**：对方接受了、拒绝了、还是过期了
+ *
+ * 回执项的 `outcome` 是服务端算好的五态（pending/accepted/rejected/revoked/expired），
+ * 前端别拿 `expireAt` 跟本地时钟比——手机时间不准会把一条过期邀请显示成"等待中"，
+ * 而那正是"点了报 4007 的死按钮"。
+ */
+function sentInvites(familyId, options) {
+    const scope = (options && options.scope) || 'pending';
+    return call({ url: `/families/${familyId}/invites?scope=${scope}` });
 }
 
 /** 撤销邀请（仅创建者）。对方已处理 → 409/5006。 */
