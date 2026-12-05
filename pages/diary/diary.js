@@ -1,10 +1,13 @@
 const api = require('../../utils/api');
 const emoji = require('../../utils/emoji');
+const image = require('../../utils/image');
 const { formatDay, formatClock } = require('../../utils/format');
 
 const TITLE_MAX = 60;
 const CONTENT_MAX = 2000;
 const COMMENT_MAX = 200;
+/** 与后端 MAX_IMAGES 对齐。多选的图会被服务端 1011 拒掉，这里是提前拦一层 */
+const MAX_IMAGES = 9;
 
 Page({
     data: {
@@ -23,16 +26,27 @@ Page({
         /** '' | '审核中' | '未通过' */
         auditBadge: '',
         auditReason: '',
+        /** 具体哪几段没过：{ key, label, reason }[]，编辑时直奔那一处 */
+        auditIssues: [],
 
         draftTitle: '',
         draftContent: '',
         titleMax: TITLE_MAX,
         contentMax: CONTENT_MAX,
         submitting: false,
-        /** 编辑页只允许改文字，图片不可变（后端也只接受标题与正文两个字段） */
         imageCount: 0,
-        /** [{ fileId, src, width, height }]，src 已拼成绝对地址，直接放进 <image> */
+        /** [{ key, src, width, height }]，src 已拼成绝对地址，直接放进 <image> */
         images: [],
+
+        // ---------------------------------------------------------- 编辑态图片
+        /**
+         * 编辑态的图片格子：{ key, fileId, preview, uploading, failed, errorText, auditStatus }
+         *
+         * `fileId` 为 null 表示"刚选还没传完"。保存时按数组顺序提交，
+         * 所以这个数组**就是**换图后的展示顺序——不要在这里排序。
+         */
+        editImages: [],
+        maxImages: MAX_IMAGES,
 
         // ---------------------------------------------------------- 点赞
         /**
@@ -57,6 +71,11 @@ Page({
         /** 引用态：{ id, name, text } 或 null。显示在输入框上方，可取消 */
         quote: null,
     },
+
+    /** 正在抽上传队列（不进 data：它只用于拦重复进入循环，不影响渲染） */
+    uploadingEdit: false,
+    /** 进编辑态那一刻的图片 id 数组，用来判断"用户到底有没有换图" */
+    originFileIds: [],
 
     onLoad(query) {
         this.setData({
@@ -102,6 +121,7 @@ Page({
     },
 
     apply(diary) {
+        const images = this.buildImageCells(diary);
         this.setData({
             diary,
             dayText: formatDay(diary.postTime),
@@ -111,13 +131,44 @@ Page({
             auditBadge: diary.auditStatus === 'auditing' ? '审核中'
                 : (diary.auditStatus === 'reject' ? '未通过' : ''),
             auditReason: diary.auditRejectReason || '',
+            auditIssues: this.buildAuditIssues(diary, images),
             imageCount: diary.imageCount,
-            images: this.buildImageCells(diary),
+            images,
             liked: Boolean(diary.likedByMe),
             likeCount: diary.likeCount || 0,
             // 只有详情加载成功、且没有正在编辑时才切 ready：编辑中被一次下拉刷新打断会很糟
             state: this.data.state === 'editing' ? 'editing' : 'ready',
         });
+    },
+
+    /**
+     * 把"哪一段没过"翻成人话。
+     *
+     * 后端的审核结论是按段落的（标题 / 正文 / 每张图），但用户看到的是一个"未通过"角标——
+     * 只说未通过，他得自己逐字逐图去找，而这个产品里图片往往有九张。
+     * 这里列出具体位置，编辑时就能直奔那一处。
+     */
+    buildAuditIssues(diary, images) {
+        if (diary.auditStatus !== 'reject') {
+            return [];
+        }
+        const issues = [];
+        if (diary.titleAuditStatus === 'reject') {
+            issues.push({ key: 'title', label: '标题', reason: diary.titleAuditReason || '' });
+        }
+        if (diary.textAuditStatus === 'reject') {
+            issues.push({ key: 'text', label: '正文', reason: diary.textAuditReason || '' });
+        }
+        images.forEach((image, index) => {
+            if (!image.missing && image.auditStatus === 'reject') {
+                issues.push({
+                    key: `image-${image.fileId}`,
+                    label: `第 ${index + 1} 张图`,
+                    reason: image.auditReason || '',
+                });
+            }
+        });
+        return issues;
     },
 
     /**
@@ -153,6 +204,9 @@ Page({
                 src: api.mediaUrl(image.url),
                 width: image.width || 0,
                 height: image.height || 0,
+                // 单张图自己也有审核结论：整条被驳回时，靠它标出"是这一张"
+                auditStatus: image.auditStatus || 'pass',
+                auditReason: image.auditReason || '',
             });
         }
         return cells;
@@ -167,6 +221,20 @@ Page({
             return;
         }
         wx.previewImage({ current: src, urls });
+    },
+
+    /**
+     * 保存图片到相册（单图按钮 / 任意图片长按）。
+     *
+     * <p>灰格没有 src，直接忽略——它本来就只是一块"这里原本有张图"的占位。
+     * 授权、下载、失败提示都在 utils/image.js 里，这里不重复判。
+     */
+    async onSaveImage(e) {
+        const src = e.currentTarget.dataset.src;
+        if (!src) {
+            return;
+        }
+        await image.saveToAlbum(src);
     },
 
     onRetry() {
@@ -189,15 +257,39 @@ Page({
         if (!diary || !diary.canEdit) {
             return;
         }
+        const editImages = this.buildEditImages(diary);
+        this.originFileIds = editImages.map((item) => item.fileId);
         this.setData({
             state: 'editing',
             draftTitle: diary.title || '',
             draftContent: diary.textContent || '',
+            editImages,
         });
     },
 
+    /**
+     * 编辑态图片格子：只放**真图**，不放灰格。
+     *
+     * 灰格是"文件已过期被清理"的占位，它没有 fileId，提交不上去；
+     * 而编辑保存是整组替换，正好顺手把这类行清掉（保存后张数就是真实张数）。
+     */
+    buildEditImages(diary) {
+        return (diary.images || []).map((image) => ({
+            key: `file-${image.fileId}`,
+            fileId: image.fileId,
+            preview: api.mediaUrl(image.url),
+            uploading: false,
+            failed: false,
+            errorText: '',
+            // 整条被驳回时靠它标出"是这一张"——换图正是为了换掉它
+            auditStatus: image.auditStatus || 'pass',
+        }));
+    },
+
     onCancelEdit() {
-        this.setData({ state: 'ready', draftTitle: '', draftContent: '' });
+        // 已经上传成功但没保存的图会变成孤儿文件，由后端清理任务按保留期收走，这里不用管
+        this.originFileIds = [];
+        this.setData({ state: 'ready', draftTitle: '', draftContent: '', editImages: [] });
     },
 
     onTitleInput(e) {
@@ -208,25 +300,171 @@ Page({
         this.setData({ draftContent: e.detail.value });
     },
 
+    // ------------------------------------------------------- 编辑态：换图
+
+    /**
+     * 选图 → 逐张上传。
+     *
+     * <p>和发布页同一套取舍（立刻传、失败只影响那一张、串行不并发），
+     * 但这里更简单：上传期间「＋」是禁用的，所以不会出现"两批同时进队列"，
+     * 一个循环抽到没有待传项就结束。
+     */
+    onEditChooseImage() {
+        const { editImages, maxImages } = this.data;
+        if (this.uploadingEdit) {
+            wx.showToast({ title: '图片还在上传，稍等一下', icon: 'none' });
+            return;
+        }
+        const left = maxImages - editImages.length;
+        if (left <= 0) {
+            wx.showToast({ title: `最多 ${maxImages} 张`, icon: 'none' });
+            return;
+        }
+        wx.chooseMedia({
+            count: left,
+            mediaType: ['image'],
+            // 只用压缩图：原图动辄 5–10MB，弱网传一张要半分钟，还容易顶到 10MB 上限
+            sizeType: ['compressed'],
+            sourceType: ['album', 'camera'],
+            success: (res) => {
+                const picked = (res.tempFiles || []).map((file, i) => ({
+                    key: `new-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
+                    fileId: null,
+                    preview: file.tempFilePath,
+                    uploading: true,
+                    failed: false,
+                    errorText: '',
+                    auditStatus: 'auditing',
+                }));
+                if (picked.length === 0) {
+                    return;
+                }
+                this.setData({ editImages: this.data.editImages.concat(picked) });
+                this.uploadEditImages();
+            },
+        });
+    },
+
+    async uploadEditImages() {
+        if (this.uploadingEdit) {
+            return;
+        }
+        this.uploadingEdit = true;
+        try {
+            for (;;) {
+                // 每轮重新读队列而不是快照：中途删掉的格子不该再传
+                const target = this.data.editImages.find((item) => item.uploading && !item.failed);
+                if (!target) {
+                    break;
+                }
+                await this.uploadEditImage(target.key);
+            }
+        } finally {
+            this.uploadingEdit = false;
+        }
+    },
+
+    async uploadEditImage(key) {
+        const target = this.data.editImages.find((item) => item.key === key);
+        if (!target) {
+            // 排队期间被用户删掉了
+            return;
+        }
+        this.patchEditImage(key, { uploading: true, failed: false, errorText: '' });
+        try {
+            const result = await api.uploadImage(this.data.familyId, target.preview);
+            this.patchEditImage(key, { uploading: false, failed: false, fileId: result.fileId });
+        } catch (err) {
+            this.patchEditImage(key, {
+                uploading: false,
+                failed: true,
+                fileId: null,
+                errorText: image.uploadErrorText(err),
+            });
+        }
+    },
+
+    /** 就地改一项，不整包重设：9 张图每传完一张都重设整个数组会明显掉帧 */
+    patchEditImage(key, patch) {
+        this.setData({
+            editImages: this.data.editImages.map(
+                (item) => (item.key === key ? Object.assign({}, item, patch) : item)
+            ),
+        });
+    },
+
+    onRemoveEditImage(e) {
+        const key = e.currentTarget.dataset.key;
+        this.setData({ editImages: this.data.editImages.filter((item) => item.key !== key) });
+    },
+
+    onRetryEditUpload(e) {
+        const key = e.currentTarget.dataset.key;
+        // 重新标回"待传"，队列才会再次捡起它
+        this.patchEditImage(key, { uploading: true, failed: false, errorText: '' });
+        this.uploadEditImages();
+    },
+
+    /** 预览：新图看本地临时文件，老图看服务端地址，都在同一个数组里 */
+    onPreviewEditImage(e) {
+        const key = e.currentTarget.dataset.key;
+        const urls = this.data.editImages.map((item) => item.preview);
+        const current = this.data.editImages.find((item) => item.key === key);
+        if (urls.length === 0) {
+            return;
+        }
+        wx.previewImage({ current: current ? current.preview : urls[0], urls });
+    },
+
+    /** 这次编辑到底有没有换图：没换就**不传 fileIds**，后端据此保持图片不动 */
+    editImagesChanged() {
+        const now = this.data.editImages.map((item) => item.fileId);
+        const before = this.originFileIds;
+        if (now.length !== before.length) {
+            return true;
+        }
+        return now.some((fileId, index) => fileId !== before[index]);
+    },
+
     async onSave() {
-        const { familyId, diaryId, draftTitle, draftContent, submitting, imageCount } = this.data;
+        const { familyId, diaryId, draftTitle, draftContent, submitting, editImages } = this.data;
         if (submitting) {
             return;
         }
         const title = draftTitle.trim();
         const content = draftContent.trim();
-        if (!title && !content && imageCount === 0) {
+        if (!title && !content && editImages.length === 0) {
             wx.showToast({ title: '标题和正文至少填一项', icon: 'none' });
             return;
         }
+        if (editImages.some((item) => item.uploading)) {
+            wx.showToast({ title: '图片还在上传，稍等一下', icon: 'none' });
+            return;
+        }
+        if (editImages.some((item) => item.failed || !item.fileId)) {
+            wx.showToast({ title: '有图片没传成功，请重试或移除', icon: 'none' });
+            return;
+        }
+
+        // 只有真的动过图才提交 fileIds：整组替换会重审新图，没换图时白跑一趟
+        const imagesChanged = this.editImagesChanged();
 
         this.setData({ submitting: true });
         wx.showLoading({ title: '保存中', mask: true });
         try {
-            const diary = await api.updateDiary(familyId, diaryId, { title, content });
+            const diary = await api.updateDiary(familyId, diaryId, {
+                title,
+                content,
+                // 顺序即展示顺序：服务端按数组下标写 sort_no，这里不要重排
+                fileIds: imagesChanged ? editImages.map((item) => item.fileId) : undefined,
+            });
             wx.hideLoading();
             this.apply(diary);
-            // 改完要重新审核：通过→别人也能看到；审核中/未通过→只有自己看得到
+            // 保存成功要退出编辑态。apply 本身故意不打断编辑（防止后台刷新把正在写的内容抹掉），
+            // 所以这里得手动收尾——否则用户以为还没保存，再点一次就撞 5003
+            this.originFileIds = [];
+            this.setData({ state: 'ready', draftTitle: '', draftContent: '', editImages: [] });
+            // 改完（含换图）要重新审核：通过→别人也能看到；审核中/未通过→只有自己看得到
             if (diary.auditStatus === 'auditing') {
                 wx.showToast({ title: '已保存，正在审核', icon: 'none' });
             } else {
@@ -242,6 +480,15 @@ Page({
                 // 审核中不许改：刷新一次让页面显示最新状态，别让用户反复点
                 wx.showToast({ title: err.message, icon: 'none' });
                 await this.load();
+                return;
+            }
+            if (err.code === 1017) {
+                // 换了别人传的图 / 图已被别的日记占用：重试同一个 fileId 永远不会成功，只能重选
+                wx.showModal({
+                    title: '图片已失效',
+                    content: '请移除这张图，重新选一张再保存',
+                    showCancel: false,
+                });
                 return;
             }
             if (err.code === 1014) {
@@ -390,6 +637,10 @@ Page({
             mine: Boolean(row.mine),
             canDelete: Boolean(row.canDelete),
             timeText: formatClock(row.createdAt),
+            // 审核是异步的：只有自己能看见自己那条待审评论，必须标出来，
+            // 否则用户以为已经发布成功、家人却看不到
+            auditStatus: row.auditStatus || 'normal',
+            auditReason: row.auditReason || '',
         };
     },
 

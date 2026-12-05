@@ -56,6 +56,6 @@
             </view>
         </view>
 
-        <view class="tip">图片逐张上传，全部传完才能发表。已发的日记不支持换图。</view>
+        <view class="tip">图片逐张上传，全部传完才能发表。发出去之后想换图，打开那条记录点「编辑」。</view>
     </scroll-view>
 </view>

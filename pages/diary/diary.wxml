@@ -25,7 +25,17 @@
 
         <!-- 审核状态：只有作者自己看得到这些角标（家人根本看不到这条） -->
         <view wx:if="{{auditBadge}}" class="badge badge-{{diary.auditStatus}}">{{auditBadge}}</view>
-        <view wx:if="{{auditReason}}" class="badge-reason">{{auditReason}}</view>
+        <!--
+          驳回要指到具体哪一段。只说"未通过"，用户得在九张图和两千字里自己找，
+          找到也未必改得对——这是分段审核唯一存在的理由
+        -->
+        <view wx:if="{{auditIssues.length}}" class="badge-issues">
+            <view wx:for="{{auditIssues}}" wx:key="key" class="badge-issue">
+                <text class="badge-issue-label">{{item.label}}</text>
+                <text class="badge-issue-reason">{{item.reason}}</text>
+            </view>
+        </view>
+        <view wx:elif="{{auditReason}}" class="badge-reason">{{auditReason}}</view>
 
         <!-- 编辑态 -->
         <block wx:if="{{state === 'editing'}}">
@@ -44,7 +54,48 @@
                 auto-height
                 bindinput="onContentInput"
             />
-            <view class="edit-hint">保存后会重新审核，审核期间家人看不到</view>
+
+            <!--
+              换图：整组替换，数组顺序就是保存后的展示顺序。
+              被驳回的图角标还在，用户能一眼看出该换哪一张。
+            -->
+            <view class="edit-photo-head">
+                <text class="edit-photo-label">图片</text>
+                <text class="edit-photo-count">{{editImages.length}}/{{maxImages}}</text>
+            </view>
+            <view class="edit-grid">
+                <view wx:for="{{editImages}}" wx:key="key" class="edit-cell">
+                    <image
+                        class="edit-cell-img"
+                        src="{{item.preview}}"
+                        mode="aspectFill"
+                        data-key="{{item.key}}"
+                        bindtap="onPreviewEditImage"
+                    />
+                    <view wx:if="{{item.uploading}}" class="edit-cell-mask">上传中</view>
+                    <view
+                        wx:elif="{{item.failed}}"
+                        class="edit-cell-mask edit-cell-mask-failed"
+                        data-key="{{item.key}}"
+                        bindtap="onRetryEditUpload"
+                    >
+                        <text>{{item.errorText}}</text>
+                        <text class="edit-cell-retry">点此重试</text>
+                    </view>
+                    <view wx:if="{{item.auditStatus === 'reject'}}" class="photo-flag">未通过</view>
+                    <view class="edit-cell-remove" data-key="{{item.key}}" catchtap="onRemoveEditImage">×</view>
+                </view>
+
+                <view
+                    wx:if="{{editImages.length < maxImages}}"
+                    class="edit-cell edit-cell-add"
+                    bindtap="onEditChooseImage"
+                >
+                    <text class="edit-cell-plus">＋</text>
+                </view>
+            </view>
+
+            <view class="edit-hint">保存后会重新审核，审核期间家人看不到。换下的图会一并清理。</view>
             <view class="actions">
                 <view class="btn btn-ghost" bindtap="onCancelEdit">取消</view>
                 <view class="btn btn-primary {{submitting ? 'disabled' : ''}}" bindtap="onSave">保存</view>
@@ -59,29 +110,39 @@
             <text wx:if="{{!diary.title && !diary.textContent && !images.length}}" class="content content-empty">（这条记录没有内容）</text>
 
             <!-- 图片：单图展示、多图九宫格。点击看大图（预览地址与列表同源） -->
-            <view wx:if="{{images.length === 1 && !images[0].missing}}" class="photo-single">
-                <image
-                    class="photo-single-img"
-                    src="{{images[0].src}}"
-                    mode="widthFix"
-                    data-src="{{images[0].src}}"
-                    bindtap="onPreviewImage"
-                />
-            </view>
+            <block wx:if="{{images.length === 1 && !images[0].missing}}">
+                <view class="photo-single">
+                    <image
+                        class="photo-single-img"
+                        src="{{images[0].src}}"
+                        mode="widthFix"
+                        data-src="{{images[0].src}}"
+                        bindtap="onPreviewImage"
+                        bindlongpress="onSaveImage"
+                    />
+                    <!-- 图被驳回时标在图上：整条"未通过"的提示在上面，但用户需要知道是哪一张 -->
+                    <view wx:if="{{images[0].auditStatus === 'reject'}}" class="photo-flag">未通过</view>
+                </view>
+                <!-- 单图给一个显式入口：长按保存是个"没人教就不会用"的手势 -->
+                <view class="photo-save" data-src="{{images[0].src}}" bindtap="onSaveImage">保存图片</view>
+            </block>
             <view wx:elif="{{images.length > 0}}" class="photo-grid">
                 <block wx:for="{{images}}" wx:key="key">
                     <!-- 灰格：这张图已过期被清理，但位置要留着（重排会让用户以为图被换了） -->
-                    <view wx:if="{{item.missing}}" class="photo-grid-img photo-grid-missing">
+                    <view wx:if="{{item.missing}}" class="photo-grid-cell photo-grid-missing">
                         <text class="photo-missing-text">已过期</text>
                     </view>
-                    <image
-                        wx:else
-                        class="photo-grid-img"
-                        src="{{item.src}}"
-                        mode="aspectFill"
-                        data-src="{{item.src}}"
-                        bindtap="onPreviewImage"
-                    />
+                    <view wx:else class="photo-grid-cell">
+                        <image
+                            class="photo-grid-img"
+                            src="{{item.src}}"
+                            mode="aspectFill"
+                            data-src="{{item.src}}"
+                            bindtap="onPreviewImage"
+                            bindlongpress="onSaveImage"
+                        />
+                        <view wx:if="{{item.auditStatus === 'reject'}}" class="photo-flag">未通过</view>
+                    </view>
                 </block>
             </view>
 
@@ -135,6 +196,9 @@
                             </view>
                             <view class="comment-meta">
                                 <text class="comment-time">{{item.timeText}}</text>
+                                <!-- 待审/驳回只有作者自己看得到这条，标出来免得以为已经发出去了 -->
+                                <text wx:if="{{item.auditStatus === 'auditing'}}" class="comment-audit">审核中</text>
+                                <text wx:elif="{{item.auditStatus === 'reject'}}" class="comment-audit reject">未通过</text>
                                 <text wx:if="{{item.canDelete}}" class="comment-hint">长按删除</text>
                             </view>
                         </view>

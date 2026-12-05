@@ -343,15 +343,24 @@ function deleteComment(familyId, diaryId, commentId) {
 }
 
 /**
- * 编辑：**整包替换**标题与正文（PUT 语义），不传等于清空。
+ * 编辑：标题与正文是**整包替换**（PUT 语义），不传等于清空。
  * 成功后返回最新详情（`auditStatus` 会是 auditing 或 pass）。
  * 审核中不许改，会得到 409/5003；驳回的可以改（`1014` 说明改完又被驳回了）。
+ *
+ * `fileIds` 与文字不一样：**不传 = 图片不动**，传数组 = 整组替换（顺序即展示顺序），
+ * 传空数组 = 把图全删掉。所以这里不能用 `|| []` 兜底——那会把"不改图"变成"删光图"。
+ *
+ * @param {{title?:string, content?:string, fileIds?:number[]}} diary
  */
-function updateDiary(familyId, diaryId, { title, content }) {
+function updateDiary(familyId, diaryId, { title, content, fileIds }) {
     return call({
         url: `/families/${familyId}/diaries/${diaryId}`,
         method: 'PUT',
-        data: { title: title || '', content: content || '' },
+        data: {
+            title: title || '',
+            content: content || '',
+            ...(fileIds ? { fileIds } : {}),
+        },
     });
 }
 

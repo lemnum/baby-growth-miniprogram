@@ -150,6 +150,109 @@
     color: #999;
 }
 
+/* ---------------------------------------------------------------- 编辑：换图 */
+
+.edit-photo-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-top: 32rpx;
+}
+
+.edit-photo-label {
+    font-size: 28rpx;
+    color: #666;
+}
+
+.edit-photo-count {
+    font-size: 24rpx;
+    color: #bbb;
+}
+
+/* 三列方格：尺寸与阅读态的九宫格一致，编辑前后看起来是同一组图 */
+.edit-grid {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 16rpx;
+}
+
+.edit-cell {
+    position: relative;
+    width: 31.5%;
+    height: 200rpx;
+    margin-right: 2.75%;
+    margin-bottom: 12rpx;
+    border-radius: 12rpx;
+    overflow: hidden;
+    background: #f5f5f5;
+}
+
+.edit-cell:nth-child(3n) {
+    margin-right: 0;
+}
+
+.edit-cell-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.edit-cell-mask {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.42);
+    font-size: 22rpx;
+    line-height: 1.6;
+    color: #ffffff;
+    text-align: center;
+}
+
+.edit-cell-mask-failed {
+    background: rgba(224, 90, 90, 0.86);
+}
+
+.edit-cell-retry {
+    margin-top: 4rpx;
+    font-size: 20rpx;
+    text-decoration: underline;
+}
+
+/* 删除按钮：右上角压一个圆形，盖在角标之上（角标在左上，两者不打架） */
+.edit-cell-remove {
+    position: absolute;
+    top: 8rpx;
+    left: 8rpx;
+    width: 40rpx;
+    height: 40rpx;
+    line-height: 36rpx;
+    text-align: center;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.55);
+    font-size: 28rpx;
+    color: #ffffff;
+}
+
+.edit-cell-add {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1rpx dashed #dcdcdc;
+    background: #ffffff;
+    box-sizing: border-box;
+}
+
+.edit-cell-plus {
+    font-size: 48rpx;
+    color: #ccc;
+}
+
 /* ---------------------------------------------------------------- 操作 */
 
 .actions {
@@ -190,6 +293,7 @@
 /* 单图保留原比例（widthFix），多图统一裁成方格：详情页只有一个图，比例错不乱；
    九张图各用各的比例会把页面撑得高低不齐，反而更难扫读 */
 .photo-single {
+    position: relative;
     margin-top: 24rpx;
     border-radius: 16rpx;
     overflow: hidden;
@@ -200,23 +304,55 @@
     display: block;
 }
 
+/* 图片被驳回的角标：盖在右上角。压在图上而不是写在图下——九宫格里没有"图下"的空间 */
+.photo-flag {
+    position: absolute;
+    top: 12rpx;
+    right: 12rpx;
+    padding: 4rpx 12rpx;
+    border-radius: 8rpx;
+    background: rgba(224, 90, 90, 0.92);
+    font-size: 20rpx;
+    line-height: 1.5;
+    color: #ffffff;
+}
+
+/* 保存图片：右对齐的文字按钮。图本身点了是预览，这里只做"存下来"一件事，
+   不抢主视觉；颜色用微信蓝，和正文的黑色拉开"这是可点的" */
+.photo-save {
+    margin-top: 12rpx;
+    text-align: right;
+    font-size: 26rpx;
+    color: #576b95;
+}
+
 .photo-grid {
     display: flex;
     flex-wrap: wrap;
     margin-top: 24rpx;
 }
 
-.photo-grid-img {
+/* 尺寸放在格子容器上，图片填满：image 是替换元素，挂不了绝对定位的子节点，
+   角标必须有这层 wrapper */
+.photo-grid-cell {
+    position: relative;
     width: 31.5%;
     height: 200rpx;
     margin-right: 2.75%;
     margin-bottom: 12rpx;
     border-radius: 12rpx;
+    overflow: hidden;
     background: #f5f5f5;
 }
 
-.photo-grid-img:nth-child(3n) {
+.photo-grid-cell:nth-child(3n) {
     margin-right: 0;
+}
+
+.photo-grid-img {
+    display: block;
+    width: 100%;
+    height: 100%;
 }
 
 /* 已过期被清掉的图：留格不留给破图标，写清楚"这里原本有张图" */
@@ -440,4 +576,47 @@
     line-height: 80rpx;
     text-align: center;
     font-size: 44rpx;
+}
+
+/* ---------------------------------------------------------------- 分段审核 */
+
+/* 驳回时列出"哪几段没过"。只说"未通过"等于把排查工作丢回给用户 */
+.badge-issues {
+    margin-bottom: 20rpx;
+    padding: 16rpx 20rpx;
+    border-radius: 12rpx;
+    background: #fdecea;
+}
+
+.badge-issue {
+    display: flex;
+    align-items: baseline;
+}
+
+.badge-issue + .badge-issue {
+    margin-top: 8rpx;
+}
+
+.badge-issue-label {
+    flex-shrink: 0;
+    margin-right: 12rpx;
+    font-size: 24rpx;
+    font-weight: 600;
+    color: #c0392b;
+}
+
+.badge-issue-reason {
+    font-size: 24rpx;
+    line-height: 1.6;
+    color: #a04a3e;
+}
+
+.comment-audit {
+    margin-left: 16rpx;
+    font-size: 22rpx;
+    color: #d68b00;
+}
+
+.comment-audit.reject {
+    color: #c0392b;
 }

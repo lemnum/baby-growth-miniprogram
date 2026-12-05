@@ -1,4 +1,5 @@
 const api = require('../../utils/api');
+const image = require('../../utils/image');
 const { makeRequestId } = require('../../utils/format');
 
 const TITLE_MAX = 60;
@@ -162,22 +163,9 @@ Page({
         }
     },
 
-    /** 上传失败的文案按码分：1015/1016 换一张就行，3007/3012 换图也没用，得说清原因。 */
+    /** 上传失败的文案按码分，实现放在 utils/image.js——编辑页用的是同一套映射。 */
     uploadErrorText(err) {
-        switch (err.code) {
-            case 1015:
-                return '格式不支持';
-            case 1016:
-                return '超过 10MB';
-            case 1014:
-                return '未通过审核';
-            case 3007:
-                return '没有发日记权限';
-            case 3012:
-                return '家庭已申请删除';
-            default:
-                return '上传失败';
-        }
+        return image.uploadErrorText(err);
     },
 
     /** 就地改一项，不整包重设：9 张图每传完一张都重设整个数组会明显掉帧 */
@@ -261,8 +249,9 @@ Page({
             });
             wx.hideLoading();
             if (result.auditStatus === 'auditing') {
-                // 审核超时不等于失败：内容已经存下了，别让用户重发一条
-                wx.showToast({ title: '已提交，审核中', icon: 'none' });
+                // 审核在后台跑，接口不等结论：内容已经存下了，别让用户以为失败又发一条。
+                // 这是常态，不是"超时"——所以文案别说"审核超时"
+                wx.showToast({ title: '已发布，审核中', icon: 'none' });
             } else {
                 wx.showToast({ title: '已发布', icon: 'success' });
             }
