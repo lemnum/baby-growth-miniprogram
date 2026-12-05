@@ -620,3 +620,85 @@
 .comment-audit.reject {
     color: #c0392b;
 }
+
+/* ---------------------------------------------------------------- 全屏查看遮罩 */
+
+/*
+ * fixed 铺满而不是新开页面：新页面会把页面栈 +1，退出后编辑态、滚动位置全丢。
+ * 背景用纯黑：看图时周围任何颜色都会影响对照片的判断。
+ */
+.viewer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    background: #000;
+}
+
+.viewer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 96rpx;
+    padding: 0 32rpx;
+    color: #fff;
+    font-size: 26rpx;
+}
+
+.viewer-origin {
+    padding: 8rpx 26rpx;
+    border: 1rpx solid rgba(255, 255, 255, 0.45);
+    border-radius: 999rpx;
+}
+
+/* 已经切到原图：反色，让"当前看的是哪一档"一眼可见 */
+.viewer-origin-on {
+    background: rgba(255, 255, 255, 0.92);
+    border-color: transparent;
+    color: #111;
+}
+
+.viewer-close {
+    opacity: 0.85;
+}
+
+/* flex:1 必须配 height:0：swiper 里放 movable-area 时，不给确定高度会撑成 0 或溢出 */
+.viewer-body {
+    flex: 1;
+    height: 0;
+}
+
+.viewer-area {
+    width: 100%;
+    height: 100%;
+}
+
+.viewer-move {
+    width: 100%;
+    height: 100%;
+}
+
+.viewer-img {
+    width: 100%;
+    height: 100%;
+}
+
+.viewer-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 140rpx;
+    gap: 48rpx;
+}
+
+.viewer-btn {
+    padding: 18rpx 56rpx;
+    border: 1rpx solid rgba(255, 255, 255, 0.4);
+    border-radius: 999rpx;
+    color: #fff;
+    font-size: 28rpx;
+}

@@ -201,7 +201,10 @@ Page({
                 key: `file-${image.fileId}`,
                 fileId: image.fileId,
                 missing: false,
-                src: api.mediaUrl(image.url),
+                // 详情页用预览档：原图 1–2MB，进来就拉一次，弱网下是一段空白
+                src: api.mediaUrl(image.previewUrl || image.url),
+                // 原图地址留着：查看原图、保存到相册都要它
+                origin: api.mediaUrl(image.url),
                 width: image.width || 0,
                 height: image.height || 0,
                 // 单张图自己也有审核结论：整条被驳回时，靠它标出"是这一张"
@@ -212,25 +215,107 @@ Page({
         return cells;
     },
 
-    /** 点图看大图：current 用 src 而不是下标，wx.previewImage 按值匹配 */
+    /** 点图进全屏遮罩。用 fileId 定位而不是 src：同一张图可能在列表里出现两次（灰格不算） */
     onPreviewImage(e) {
-        const src = e.currentTarget.dataset.src;
-        // 灰格没有地址，别把它放进预览列表（否则大图里会多出一个空白页）
-        const urls = this.data.images.filter((image) => !image.missing).map((image) => image.src);
-        if (!src || urls.length === 0) {
+        const fileId = e.currentTarget.dataset.fileId;
+        // 灰格没有地址，别把它放进遮罩（否则会多出一页空白）
+        const items = this.data.images
+            .filter((image) => !image.missing)
+            .map((image) => ({
+                key: `file-${image.fileId}`,
+                src: image.src,
+                preview: image.src,
+                origin: image.origin,
+                // 当前显示的是预览档还是原图。切到原图后不再切回，避免反复下载
+                hiRes: false,
+            }));
+        if (!fileId || items.length === 0) {
             return;
         }
-        wx.previewImage({ current: src, urls });
+        const index = items.findIndex((item) => item.key === `file-${fileId}`);
+        this.setData({
+            viewer: { open: true, index: Math.max(0, index), items, scale: 1 },
+        });
+    },
+
+    onCloseViewer() {
+        // 只改 open，保留 items：下次打开同一张图时不用重新拼
+        this.setData({ 'viewer.open': false, 'viewer.scale': 1 });
+    },
+
+    onViewerChange(e) {
+        this.setData({ 'viewer.index': e.detail.current, 'viewer.scale': 1 });
+    },
+
+    /**
+     * 「原图 / 预览」切换。
+     *
+     * 预览档 1280 长边，放大看细节会糊；原图 1–2MB，不该一进来就下载。
+     * 所以是用户点一下才换，而不是默认加载原图。
+     */
+    onToggleOrigin() {
+        const { viewer } = this.data;
+        const item = viewer.items[viewer.index];
+        if (!item) {
+            return;
+        }
+        if (item.hiRes) {
+            // 已经看过原图：切回预览档。不保留 hiRes，下次进来还是先看预览（省流量）
+            this.setData({
+                [`viewer.items[${viewer.index}].src`]: item.preview,
+                [`viewer.items[${viewer.index}].hiRes`]: false,
+                'viewer.scale': 1,
+            });
+            return;
+        }
+        // 先下载再换 src：直接换会让 image 自己转圈，用户不知道是在下原图还是卡住了
+        wx.showLoading({ title: '加载原图', mask: true });
+        wx.getImageInfo({
+            src: item.origin,
+            complete: () => {
+                wx.hideLoading();
+                this.setData({
+                    [`viewer.items[${viewer.index}].src`]: item.origin,
+                    [`viewer.items[${viewer.index}].hiRes`]: true,
+                    'viewer.scale': 1,
+                });
+            },
+        });
+    },
+
+    /** 点图切换放大/还原：放大时才让 movable-view 接管手势，否则左右翻页会被它吃掉 */
+    onViewerTap() {
+        const next = this.data.viewer.scale > 1 ? 1 : 2;
+        this.setData({ 'viewer.scale': next });
+    },
+
+    onViewerScale(e) {
+        this.setData({ 'viewer.scale': e.detail.scale });
+    },
+
+    onSaveViewer() {
+        const item = this.data.viewer.items[this.data.viewer.index];
+        if (item) {
+            image.saveToAlbum(item.src);
+        }
+    },
+
+    /** 遮罩上的空手势：用来吃掉冒泡，防止滑动穿透到背后的页面 */
+    noop() {
     },
 
     /**
      * 保存图片到相册（单图按钮 / 任意图片长按）。
      *
-     * <p>灰格没有 src，直接忽略——它本来就只是一块"这里原本有张图"的占位。
+     * <p>灰格没有地址，直接忽略——它本来就只是一块"这里原本有张图"的占位。
      * 授权、下载、失败提示都在 utils/image.js 里，这里不重复判。
+     *
+     * <p>优先存原图（{@code data-origin}）：存一张 1280 的预览档进相册，
+     * 用户一放大就糊，等于白存一次。
      */
     async onSaveImage(e) {
-        const src = e.currentTarget.dataset.src;
+        const { dataset } = e.currentTarget;
+        const src = dataset.origin || dataset.src;
         if (!src) {
             return;
         }
@@ -277,7 +362,8 @@ Page({
         return (diary.images || []).map((image) => ({
             key: `file-${image.fileId}`,
             fileId: image.fileId,
-            preview: api.mediaUrl(image.url),
+            // 编辑宫格很小，用缩略图就够：九张原图铺一屏是十几 MB
+            preview: api.mediaUrl(image.thumbUrl || image.url),
             uploading: false,
             failed: false,
             errorText: '',

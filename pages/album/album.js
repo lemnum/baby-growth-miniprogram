@@ -253,7 +253,11 @@ Page({
         images.forEach((image) => {
             const item = {
                 fileId: image.fileId,
-                src: api.mediaUrl(image.url),
+                // 宫格用缩略图（400px）：一屏十几个格子，拿原图等于十几 MB
+                src: api.mediaUrl(image.thumbUrl || image.url),
+                // 点开大图用预览档，保存到相册才用原图
+                preview: api.mediaUrl(image.previewUrl || image.url),
+                origin: api.mediaUrl(image.url),
                 diaryId: image.diaryId,
                 day: this.dayOf(image.postTime),
             };
@@ -313,11 +317,12 @@ Page({
             return;
         }
         const group = this.data.groups.find((item) => item.month === target.month);
-        const urls = group.items.map((item) => item.src).filter(Boolean);
-        if (urls.indexOf(target.photo.src) < 0) {
+        // 全屏看预览档而不是宫格里的缩略图：400px 拉满一屏全是马赛克
+        const urls = group.items.map((item) => item.preview).filter(Boolean);
+        if (urls.indexOf(target.photo.preview) < 0) {
             return;
         }
-        wx.previewImage({ urls, current: target.photo.src });
+        wx.previewImage({ urls, current: target.photo.preview });
     },
 
     /**
@@ -336,7 +341,8 @@ Page({
             itemList: ['保存到相册', '查看当天记录'],
             success: (res) => {
                 if (res.tapIndex === 0) {
-                    image.saveToAlbum(target.photo.src);
+                    // 存原图：相册里的是要留着的，不该是 400px 的缩略图
+                    image.saveToAlbum(target.photo.origin);
                 } else if (res.tapIndex === 1) {
                     this.onOpenDiary(event);
                 }

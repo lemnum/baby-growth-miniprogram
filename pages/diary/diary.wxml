@@ -116,7 +116,8 @@
                         class="photo-single-img"
                         src="{{images[0].src}}"
                         mode="widthFix"
-                        data-src="{{images[0].src}}"
+                        data-file-id="{{images[0].fileId}}"
+                        data-origin="{{images[0].origin}}"
                         bindtap="onPreviewImage"
                         bindlongpress="onSaveImage"
                     />
@@ -124,7 +125,8 @@
                     <view wx:if="{{images[0].auditStatus === 'reject'}}" class="photo-flag">未通过</view>
                 </view>
                 <!-- 单图给一个显式入口：长按保存是个"没人教就不会用"的手势 -->
-                <view class="photo-save" data-src="{{images[0].src}}" bindtap="onSaveImage">保存图片</view>
+                <!-- 保存走原图：存一张 1280 的预览档进相册，用户放大就糊，等于白存 -->
+                <view class="photo-save" data-origin="{{images[0].origin}}" bindtap="onSaveImage">保存图片</view>
             </block>
             <view wx:elif="{{images.length > 0}}" class="photo-grid">
                 <block wx:for="{{images}}" wx:key="key">
@@ -137,7 +139,8 @@
                             class="photo-grid-img"
                             src="{{item.src}}"
                             mode="aspectFill"
-                            data-src="{{item.src}}"
+                            data-file-id="{{item.fileId}}"
+                            data-origin="{{item.origin}}"
                             bindtap="onPreviewImage"
                             bindlongpress="onSaveImage"
                         />
@@ -239,5 +242,50 @@
             <view class="composer-emoji" bindtap="onToggleEmoji">☺</view>
             <view class="composer-send {{sendingComment ? 'composer-send-disabled' : ''}}" bindtap="onSendComment">发送</view>
         </view>
+    </view>
+</view>
+
+<!--
+  全屏查看遮罩。
+  不用 wx.previewImage：它没有"查看原图"的入口，而详情页显示的是 1280 预览档。
+  放大时才让 movable-view 接管手势（scale > 1），否则双指一碰就再也没法左右翻页。
+-->
+<view wx:if="{{viewer.open}}" class="viewer" catchtouchmove="noop">
+    <view class="viewer-bar" catchtap="noop">
+        <text class="viewer-index">{{viewer.index + 1}} / {{viewer.items.length}}</text>
+        <view
+            class="viewer-origin {{viewer.items[viewer.index].hiRes ? 'viewer-origin-on' : ''}}"
+            catchtap="onToggleOrigin"
+        >原图</view>
+        <view class="viewer-close" catchtap="onCloseViewer">关闭</view>
+    </view>
+
+    <swiper
+        class="viewer-body"
+        current="{{viewer.index}}"
+        bindchange="onViewerChange"
+        skip-hidden-item-layout
+    >
+        <swiper-item wx:for="{{viewer.items}}" wx:key="key">
+            <movable-area class="viewer-area">
+                <movable-view
+                    class="viewer-move"
+                    direction="all"
+                    scale
+                    scale-min="1"
+                    scale-max="4"
+                    scale-value="{{viewer.scale}}"
+                    disabled="{{viewer.scale <= 1}}"
+                    bindscale="onViewerScale"
+                >
+                    <image class="viewer-img" src="{{item.src}}" mode="aspectFit" bindtap="onViewerTap" />
+                </movable-view>
+            </movable-area>
+        </swiper-item>
+    </swiper>
+
+    <view class="viewer-actions" catchtap="noop">
+        <view class="viewer-btn" catchtap="onSaveViewer">保存</view>
+        <view class="viewer-btn" catchtap="onCloseViewer">关闭</view>
     </view>
 </view>
