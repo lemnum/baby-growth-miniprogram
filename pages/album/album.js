@@ -1,4 +1,5 @@
 const api = require('../../utils/api');
+const image = require('../../utils/image');
 
 /** 一页 60 张：够两屏滚动，又不是一次拉太多把首屏拖慢 */
 const PAGE_SIZE = 60;
@@ -317,6 +318,30 @@ Page({
             return;
         }
         wx.previewImage({ urls, current: target.photo.src });
+    },
+
+    /**
+     * 长按照片：保存 / 回到当天。
+     *
+     * 原来长按直接跳日记。加了保存之后，一个手势有了两个都合理的意图——
+     * 用 ActionSheet 让用户选，比"长按保存、双击回日记"这种需要教学的手势好，
+     * 也不会把原来的入口藏起来。
+     */
+    onLongPressPhoto(event) {
+        const target = this.findPhoto(event);
+        if (!target) {
+            return;
+        }
+        wx.showActionSheet({
+            itemList: ['保存到相册', '查看当天记录'],
+            success: (res) => {
+                if (res.tapIndex === 0) {
+                    image.saveToAlbum(target.photo.src);
+                } else if (res.tapIndex === 1) {
+                    this.onOpenDiary(event);
+                }
+            },
+        });
     },
 
     /** 点图回到那条日记：相册里看到一张图，下一步多半是"这条讲了什么" */

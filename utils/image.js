@@ -1,0 +1,169 @@
+/**
+ * 图片相关的杂活：保存到相册、上传失败文案。
+ *
+ * 三个坑，踩过一次就会记住：
+ *   1. `scope.writePhotosAlbum` 只弹一次。用户点过「拒绝」之后不会再弹，`wx.authorize`
+ *      会直接 fail，唯一出路是引导去 `wx.openSetting` 手动打开——所以这里必须区分
+ *      "没问过" 和 "问过但拒绝了"。
+ *   2. 下载走的是**另一个**白名单：`downloadFile 合法域名`。只在小程序后台配了
+ *      request 域名的话，开发者工具里（勾了"不校验域名"）一切正常，真机保存必然失败。
+ *   3. 这两个接口失败时给的是 `errMsg` 字符串（`auth deny` / `cancel`），没有 errCode，
+ *      拿 code 判断永远是 undefined。
+ */
+
+/** 统一取错误文案：wx 接口给 errMsg，业务错误给 message */
+function messageOf(err) {
+    if (!err) {
+        return '';
+    }
+    return err.errMsg || err.message || '';
+}
+
+function isCancel(err) {
+    return messageOf(err).toLowerCase().indexOf('cancel') >= 0;
+}
+
+function isAuthDenied(err) {
+    const msg = messageOf(err).toLowerCase();
+    return msg.indexOf('auth deny') >= 0
+        || msg.indexOf('auth denied') >= 0
+        || msg.indexOf('authorize:fail') >= 0;
+}
+
+/**
+ * 确认相册写入权限。
+ *
+ * 三态：true = 已授权；undefined = 还没问过，可以弹；false = 问过被拒，
+ * 再调 authorize 不会弹窗，只能去设置页。
+ */
+function ensureAlbumAuth() {
+    return new Promise((resolve, reject) => {
+        wx.getSetting({
+            success(res) {
+                const granted = (res.authSetting || {})['scope.writePhotosAlbum'];
+                if (granted === true) {
+                    resolve();
+                    return;
+                }
+                if (granted === false) {
+                    reject({ authDenied: true, errMsg: 'auth deny' });
+                    return;
+                }
+                wx.authorize({
+                    scope: 'scope.writePhotosAlbum',
+                    success: () => resolve(),
+                    fail: (err) => reject(err),
+                });
+            },
+            fail: (err) => reject(err),
+        });
+    });
+}
+
+function download(url) {
+    return new Promise((resolve, reject) => {
+        wx.downloadFile({
+            url,
+            // 弱网下默认 60s 太久，用户以为卡死；20s 足够一张几 MB 的图
+            timeout: 20000,
+            success(res) {
+                if (res.statusCode === 200 && res.tempFilePath) {
+                    resolve(res.tempFilePath);
+                    return;
+                }
+                reject({ message: `下载失败（${res.statusCode}）` });
+            },
+            fail: (err) => reject(err),
+        });
+    });
+}
+
+function writeToAlbum(filePath) {
+    return new Promise((resolve, reject) => {
+        wx.saveImageToPhotosAlbum({
+            filePath,
+            success: () => resolve(),
+            fail: (err) => reject(err),
+        });
+    });
+}
+
+/** 被拒过之后只能去设置页，弹一个说明比直接 openSetting 好——否则用户不知道为什么要跳走 */
+function promptOpenSetting() {
+    wx.showModal({
+        title: '需要相册权限',
+        content: '保存图片需要允许「保存到相册」，去设置里打开就能用了',
+        confirmText: '去设置',
+        success(res) {
+            if (res.confirm) {
+                wx.openSetting({});
+            }
+        },
+    });
+}
+
+/**
+ * 保存一张图到相册。
+ *
+ * @param {string} url 站内绝对地址（`api.mediaUrl()` 拼好的）或本地临时路径
+ * @param {{successText?:string}} [options]
+ * @returns {Promise<boolean>} 是否保存成功。用户主动取消也算 false，但不提示错误。
+ */
+async function saveToAlbum(url, options) {
+    if (!url) {
+        wx.showToast({ title: '图片地址无效', icon: 'none' });
+        return false;
+    }
+    const opts = options || {};
+    wx.showLoading({ title: '保存中', mask: true });
+    try {
+        await ensureAlbumAuth();
+        // 已经是本地文件（wxfile:// 或临时路径）就直接写，省一次下载
+        const filePath = /^https?:\/\//.test(url) ? await download(url) : url;
+        await writeToAlbum(filePath);
+        wx.hideLoading();
+        wx.showToast({ title: opts.successText || '已保存到相册', icon: 'success' });
+        return true;
+    } catch (err) {
+        wx.hideLoading();
+        // 用户在系统弹窗或相册写入确认里点了取消：不是错误，安静返回
+        if (isCancel(err)) {
+            return false;
+        }
+        if ((err && err.authDenied) || isAuthDenied(err)) {
+            promptOpenSetting();
+            return false;
+        }
+        // 真机最常见的是"下载失败"——十有八九是 downloadFile 域名没配
+        wx.showToast({ title: messageOf(err) || '保存失败，请重试', icon: 'none' });
+        return false;
+    }
+}
+
+/**
+ * 上传失败的文案：按业务码分，不是把所有失败都说成"上传失败"。
+ *
+ * 1015/1016 换一张就能过；3007/3012 换图也没用（权限/家庭状态的问题），
+ * 混在一起说会让用户反复选图，而问题根本不在图上。
+ *
+ * 放在这里而不是各页面各写一份：发布页和编辑页用的是同一个上传接口，
+ * 两份映射一旦漂移，同一个错误在两个页面会显示成两句话。
+ */
+function uploadErrorText(err) {
+    switch (err && err.code) {
+        case 1015:
+            return '格式不支持';
+        case 1016:
+            return '超过 10MB';
+        case 1014:
+            return '未通过审核';
+        case 3007:
+            return '没有发日记权限';
+        case 3012:
+            return '家庭已申请删除';
+        default:
+            return '上传失败';
+    }
+}
+
+module.exports = { saveToAlbum, uploadErrorText };

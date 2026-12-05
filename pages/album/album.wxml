@@ -21,7 +21,7 @@
             <text class="album-count">{{totalCount}} 张照片</text>
             <text class="album-months">共 {{monthCount}} 个月</text>
         </view>
-        <view class="album-tip">点开看大图，长按回到当天那条记录</view>
+        <view class="album-tip">点开看大图，长按可保存或查看当天记录</view>
 
         <!-- 年份导航：只切换下面那一排月份，不触发请求 -->
         <scroll-view class="year-bar" scroll-x enable-flex>
@@ -79,7 +79,7 @@
                     data-month="{{item.month}}"
                     data-file-id="{{photo.fileId}}"
                     bindtap="onPreview"
-                    bindlongpress="onOpenDiary"
+                    bindlongpress="onLongPressPhoto"
                 >
                     <image class="cell-img" src="{{photo.src}}" mode="aspectFill" lazy-load />
                     <!-- 每天只在第一张标一次日期；满屏都是"11月1日"等于没标 -->
