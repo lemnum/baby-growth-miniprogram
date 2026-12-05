@@ -2,6 +2,12 @@ const api = require('../../utils/api');
 const auth = require('../../utils/auth');
 
 /**
+ * 注销冷静期（秒）。60 秒不是仪式感：注销是这一页唯一不可撤销的操作，
+ * 值得让人停一下、看清"数据 15 个工作日后清除"这句话。
+ */
+const COOLDOWN_SECONDS = 60;
+
+/**
  * 「我的」：账号资料 + 两条逃生通道（密码、微信）。
  *
  * 这一页存在的核心理由不是"看看我是谁"，而是：
@@ -18,16 +24,44 @@ Page({
         errorText: '',
         me: null,
 
-        /** '' | username | nickname | password */
+        /** '' | username | nickname | password | deactivate */
         dialog: '',
         draft: '',
         oldPassword: '',
         newPassword: '',
         submitting: false,
+
+        /** 注销冷静期剩余秒数。0 = 可以确认 */
+        countdown: 0,
     },
+
+    /**
+     * 冷静期截止时间戳（毫秒）。放实例上而不是 data：
+     * 它是"什么时候能点"，不是"要渲染什么"；真正的倒计时数字才进 data。
+     * 存时间戳而不是递减计数，切后台再回来才不会停在半路。
+     */
+    confirmAt: 0,
+    tickTimer: null,
+    leaveTimer: null,
 
     onShow() {
         this.load();
+        // 弹层开着的时候切后台再回来：timer 被系统停了，按时间戳重新起
+        if (this.data.dialog === 'deactivate') {
+            this.startCountdown();
+        }
+    },
+
+    onHide() {
+        this.stopCountdown();
+    },
+
+    onUnload() {
+        this.stopCountdown();
+        if (this.leaveTimer) {
+            clearTimeout(this.leaveTimer);
+            this.leaveTimer = null;
+        }
     },
 
     async load() {
@@ -66,7 +100,8 @@ Page({
         if (this.data.submitting) {
             return;
         }
-        this.setData({ dialog: '' });
+        this.stopCountdown();
+        this.setData({ dialog: '', countdown: 0 });
     },
 
     /** 弹层背景点击关闭，但别让面板上的点击冒泡上来 */
@@ -161,6 +196,79 @@ Page({
         } finally {
             this.setData({ submitting: false });
         }
+    },
+
+    // ------------------------------------------------------------------ 注销
+
+    onOpenDeactivate() {
+        this.confirmAt = Date.now() + COOLDOWN_SECONDS * 1000;
+        this.setData({
+            dialog: 'deactivate',
+            submitting: false,
+            countdown: COOLDOWN_SECONDS,
+        });
+        this.startCountdown();
+    },
+
+    startCountdown() {
+        this.stopCountdown();
+        this.tickTimer = setInterval(() => {
+            const left = Math.max(0, Math.ceil((this.confirmAt - Date.now()) / 1000));
+            if (left !== this.data.countdown) {
+                this.setData({ countdown: left });
+            }
+            if (left === 0) {
+                this.stopCountdown();
+            }
+        }, 1000);
+    },
+
+    stopCountdown() {
+        if (this.tickTimer) {
+            clearInterval(this.tickTimer);
+            this.tickTimer = null;
+        }
+    },
+
+    onCancelDeactivate() {
+        if (this.data.submitting) {
+            return;
+        }
+        this.onCloseDialog();
+    },
+
+    /**
+     * 确认注销。
+     *
+     * 服务端只做软停用，返回 200 后 token 立刻作废（拦截器每个请求都查 status），
+     * 所以这里必须"先清本地会话，再离开页面"，不能留任何还会发请求的东西在这页上。
+     */
+    async onConfirmDeactivate() {
+        if (this.data.countdown > 0 || this.data.submitting) {
+            return;
+        }
+        this.setData({ submitting: true });
+        try {
+            await api.deactivate();
+        } catch (err) {
+            // 401 / 3001 / 3005 = 账号其实已经是停用状态（重复提交、或别的设备先注销了）。
+            // 目的已经达成，按成功走，别把一个已经办成的事报成失败。
+            if (!err.isAuth && !auth.isAccountDead(err)) {
+                this.setData({ submitting: false });
+                wx.showToast({ title: err.message || '提交失败，请稍后再试', icon: 'none' });
+                return;
+            }
+        }
+
+        this.stopCountdown();
+        auth.clearSession();
+        this.setData({ dialog: '', submitting: false, state: 'deactivated', countdown: 0 });
+
+        // 让成功文案停留 3 秒再走：太快闪回首页，用户会以为没成功
+        this.leaveTimer = setTimeout(() => {
+            this.leaveTimer = null;
+            auth.backToHome();
+        }, 3000);
     },
 
     // ------------------------------------------------------------------ 绑定微信

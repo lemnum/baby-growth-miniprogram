@@ -595,6 +595,19 @@ function bindWechat(code) {
     return call({ url: '/me/bind-wechat', method: 'POST', data: { code } });
 }
 
+/**
+ * 申请注销账号（软停用）。
+ *
+ * 服务端只把 `status` 改成 disabled，**不删数据**：日记和评论属于家庭，
+ * 注销的人走了，家人那边的东西还得在。真正的数据清理由定时任务在 15 个工作日内做。
+ *
+ * 返回 200 之后这个 token 就作废了（拦截器会拦住后续每个请求），
+ * 调用方必须紧接着清本地会话并离开，别再用它拉任何东西。
+ */
+function deactivate() {
+    return call({ url: '/me/deactivate', method: 'POST' });
+}
+
 module.exports = {
     mediaUrl,
     myFamilies,
@@ -644,4 +657,5 @@ module.exports = {
     updateMe,
     setPassword,
     bindWechat,
+    deactivate,
 };

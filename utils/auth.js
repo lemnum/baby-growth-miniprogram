@@ -59,6 +59,45 @@ async function loginCode() {
 }
 
 /**
+ * 账号已经不存在 / 被注销。
+ *
+ * 3001 = 微信这个身份对应的账号没了；3005 = 账号被停用（自助注销与后台封禁是同一个状态）。
+ * 这两个码和"token 过期"性质完全不同：过期能靠重新登录自愈，这个不能。
+ */
+const ACCOUNT_DEAD_CODES = [3001, 3005];
+
+function isAccountDead(err) {
+    return Boolean(err) && ACCOUNT_DEAD_CODES.indexOf(err.code) >= 0;
+}
+
+/** 防止并发请求同时触发多次 reLaunch（首页一次会发好几个请求） */
+let redirectingHome = false;
+
+/**
+ * 回首页。账号不可用时统一走这里，而不是每个页面各写一遍跳转。
+ *
+ * 已经在首页就不再 reLaunch：首页自己会展示失败原因（"账号不存在或已注销"），
+ * 再 reLaunch 一次等于把它的报错流程又跑一遍，用户会看到屏幕闪。
+ */
+function backToHome() {
+    const pages = getCurrentPages();
+    const current = pages.length ? pages[pages.length - 1].route : '';
+    if (current === 'pages/index/index' || redirectingHome) {
+        return;
+    }
+    redirectingHome = true;
+    wx.reLaunch({
+        url: '/pages/index/index',
+        complete() {
+            // 留一点余量再放开，避免这一轮里排队的请求又把首页 reLaunch 掉
+            setTimeout(() => {
+                redirectingHome = false;
+            }, 800);
+        },
+    });
+}
+
+/**
  * 静默登录。
  *
  * 三种结果，靠"有没有 token"和两个标志位区分：
@@ -72,11 +111,22 @@ async function loginCode() {
  * @returns {Promise<{needPhone:boolean, needInvite:boolean, ticket:string|null, token:string|null, userId:number|null}>}
  */
 async function silentLogin() {
-    const data = await request({
-        url: '/auth/login/silent',
-        method: 'POST',
-        data: { code: await loginCode() },
-    });
+    let data;
+    try {
+        data = await request({
+            url: '/auth/login/silent',
+            method: 'POST',
+            data: { code: await loginCode() },
+        });
+    } catch (err) {
+        if (isAccountDead(err)) {
+            // 账号没了：清掉本地会话，把人送回首页。再登录一万次也是这个结果，
+            // 停在原地只会让每个页面各自弹一遍"登录失败"。
+            clearSession();
+            backToHome();
+        }
+        throw err;
+    }
 
     if (data.token) {
         saveSession(data.token, data.userId);
@@ -192,4 +242,6 @@ module.exports = {
     loginCode,
     me,
     clearSession,
+    isAccountDead,
+    backToHome,
 };
