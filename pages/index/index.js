@@ -210,6 +210,10 @@ Page({
                     day: formatDay(item.postTime),
                     cover,
                     imageCount: item.imageCount || 0,
+                    // 审核是异步的：作者能在时间轴里看到自己那条待审记录，
+                    // 不标出来他会以为家人都看见了
+                    auditing: item.auditStatus === 'auditing',
+                    rejected: item.auditStatus === 'reject',
                     height: estimateHeight(item.title || '', item.textContent || '', Boolean(cover)),
                 };
             });

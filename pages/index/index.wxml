@@ -103,7 +103,12 @@
                     <image wx:if="{{item.cover}}" class="card-cover" src="{{item.cover}}" mode="aspectFill" />
                     <text wx:if="{{item.title}}" class="card-title">{{item.title}}</text>
                     <text wx:if="{{item.text}}" class="card-text">{{item.text}}</text>
-                    <text class="card-date">{{item.day}}</text>
+                    <view class="card-foot">
+                        <text class="card-date">{{item.day}}</text>
+                        <!-- 异步审核：作者自己能在时间轴看到待审记录，要标出来 -->
+                        <text wx:if="{{item.auditing}}" class="card-audit">审核中</text>
+                        <text wx:elif="{{item.rejected}}" class="card-audit reject">未通过</text>
+                    </view>
                 </view>
             </view>
             <view class="column">
@@ -118,7 +123,12 @@
                     <image wx:if="{{item.cover}}" class="card-cover" src="{{item.cover}}" mode="aspectFill" />
                     <text wx:if="{{item.title}}" class="card-title">{{item.title}}</text>
                     <text wx:if="{{item.text}}" class="card-text">{{item.text}}</text>
-                    <text class="card-date">{{item.day}}</text>
+                    <view class="card-foot">
+                        <text class="card-date">{{item.day}}</text>
+                        <!-- 异步审核：作者自己能在时间轴看到待审记录，要标出来 -->
+                        <text wx:if="{{item.auditing}}" class="card-audit">审核中</text>
+                        <text wx:elif="{{item.rejected}}" class="card-audit reject">未通过</text>
+                    </view>
                 </view>
             </view>
         </view>

@@ -361,10 +361,26 @@
     -webkit-box-orient: vertical;
 }
 
-.card-date {
+.card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     margin-top: 16rpx;
+}
+
+.card-date {
     font-size: 22rpx;
     color: #bbbbbb;
+}
+
+/* 待审/驳回只有作者自己看得到这张卡，标出来免得以为家人都看见了 */
+.card-audit {
+    font-size: 20rpx;
+    color: #d68b00;
+}
+
+.card-audit.reject {
+    color: #c0392b;
 }
 
 .empty-box {
