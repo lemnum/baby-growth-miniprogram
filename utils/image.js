@@ -11,6 +11,8 @@
  *      拿 code 判断永远是 undefined。
  */
 
+const privacy = require('./privacy');
+
 /** 统一取错误文案：wx 接口给 errMsg，业务错误给 message */
 function messageOf(err) {
     if (!err) {
@@ -117,6 +119,8 @@ async function saveToAlbum(url, options) {
     const opts = options || {};
     wx.showLoading({ title: '保存中', mask: true });
     try {
+        // 先同步隐私协议，再申请相册权限：两个都是"用户拒绝就只能去设置"的硬门槛
+        await privacy.ensure();
         await ensureAlbumAuth();
         // 已经是本地文件（wxfile:// 或临时路径）就直接写，省一次下载
         const filePath = /^https?:\/\//.test(url) ? await download(url) : url;
@@ -128,6 +132,11 @@ async function saveToAlbum(url, options) {
         wx.hideLoading();
         // 用户在系统弹窗或相册写入确认里点了取消：不是错误，安静返回
         if (isCancel(err)) {
+            return false;
+        }
+        // 隐私协议被拒（103/104）或后台没声明（112）：给"查看协议"的出口
+        if (privacy.isPrivacyError(err)) {
+            privacy.explain(err);
             return false;
         }
         if ((err && err.authDenied) || isAuthDenied(err)) {

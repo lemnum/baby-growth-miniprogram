@@ -1,5 +1,6 @@
 const api = require('../../utils/api');
 const image = require('../../utils/image');
+const privacy = require('../../utils/privacy');
 const { makeRequestId } = require('../../utils/format');
 
 const TITLE_MAX = 60;
@@ -71,10 +72,17 @@ Page({
      * 选完立刻传，而不是等"发表"时再传：9 张图串行传完可能要十几秒，
      * 让用户盯着一个没有进度的转圈是必然的差评点。失败也只影响那一张。
      */
-    onChooseImage() {
+    async onChooseImage() {
         const left = MAX_IMAGES - this.data.images.length;
         if (left <= 0) {
             wx.showToast({ title: `最多 ${MAX_IMAGES} 张`, icon: 'none' });
+            return;
+        }
+        try {
+            // 先过隐私协议，再开相册：避免用户选完图才被官方弹窗打断
+            await privacy.ensure();
+        } catch (err) {
+            privacy.explain(err);
             return;
         }
         wx.chooseMedia({
@@ -98,6 +106,12 @@ Page({
                 }
                 this.setData({ images: this.data.images.concat(picked) }, this.refreshCanSubmit);
                 this.uploadAll();
+            },
+            fail: (err) => {
+                // 用户取消不提示；隐私被拒才给出口
+                if (!privacy.isCancel(err)) {
+                    privacy.explain(err);
+                }
             },
         });
     },

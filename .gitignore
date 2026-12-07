@@ -3,6 +3,9 @@ project.private.config.json
 .idea/
 .vscode/
 
+# 本机开发配置（含 devOpenid / 本地后端地址），不进仓库
+config/local.js
+
 # 依赖
 node_modules/
 miniprogram_npm/

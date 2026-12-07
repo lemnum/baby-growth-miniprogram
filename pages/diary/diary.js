@@ -1,6 +1,7 @@
 const api = require('../../utils/api');
 const emoji = require('../../utils/emoji');
 const image = require('../../utils/image');
+const privacy = require('../../utils/privacy');
 const { formatDay, formatClock } = require('../../utils/format');
 
 const TITLE_MAX = 60;
@@ -395,7 +396,7 @@ Page({
      * 但这里更简单：上传期间「＋」是禁用的，所以不会出现"两批同时进队列"，
      * 一个循环抽到没有待传项就结束。
      */
-    onEditChooseImage() {
+    async onEditChooseImage() {
         const { editImages, maxImages } = this.data;
         if (this.uploadingEdit) {
             wx.showToast({ title: '图片还在上传，稍等一下', icon: 'none' });
@@ -404,6 +405,12 @@ Page({
         const left = maxImages - editImages.length;
         if (left <= 0) {
             wx.showToast({ title: `最多 ${maxImages} 张`, icon: 'none' });
+            return;
+        }
+        try {
+            await privacy.ensure();
+        } catch (err) {
+            privacy.explain(err);
             return;
         }
         wx.chooseMedia({
@@ -427,6 +434,11 @@ Page({
                 }
                 this.setData({ editImages: this.data.editImages.concat(picked) });
                 this.uploadEditImages();
+            },
+            fail: (err) => {
+                if (!privacy.isCancel(err)) {
+                    privacy.explain(err);
+                }
             },
         });
     },
