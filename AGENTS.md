@@ -10,7 +10,10 @@
 
 ```
 miniprogram/
-├── app.js              全局逻辑（apiBaseUrl / devOpenid / token）
+├── app.js              全局逻辑（token / 会话）
+├── config/
+│   ├── index.js        运行时配置：线上地址 + 按 envVersion 决定是否允许本机覆盖
+│   └── local.js        本机覆盖（gitignore，不入库）；模板见 local.example.js
 ├── app.json            页面注册、窗口样式
 ├── app.wxss            全局样式
 ├── pages/
@@ -40,7 +43,8 @@ miniprogram/
 
 - 页面数据一律通过 `setData` 更新，禁止直接改 `this.data` 后不刷新。
 - 所有网络请求走 `utils/request.js`，**业务接口一律经 `utils/api.js`**，禁止在页面里裸写 `wx.request`。
-- 后端地址只存在 `app.js` 的 `globalData.apiBaseUrl`，页面里禁止硬编码域名。
+- 后端地址只存在 `config/index.js`，页面里禁止硬编码域名；本机覆盖写 `config/local.js`（已 gitignore）。
+  体验版/正式版强制用线上地址，且 `devOpenid` 恒为空，不依赖上传前的“记得改回来”。
 - token 存 `wx.getStorageSync('token')`，请求头由 `request.js` 统一注入；页面不拼 `Authorization`。
 - `request.js` 已经解壳，`await` 拿到的是 `data` 本体；业务失败会 reject 一个
   `{code, httpStatus, message}` 对象，页面按 `err.code` 分支，不要去读 `err.data.code`。
@@ -80,6 +84,9 @@ miniprogram/
 - 接受邀请成功后**必须重拉 `GET /api/families`**（这里是 `reLaunch` 回首页 + 带 `familyId`），
   不要只往本地列表塞一条：`role`/`memberCount`/`children` 都要以服务端为准。
 - 开关保存**只提交改过的项**（接口是"整包语义但只改传了的"）。整包回传会覆盖并发修改。
+- **分享只做好友卡片**：页面注册 `onShareAppMessage`，入口必须是 `<button open-type="share">`
+  （`bindtap` 不能主动发起转发）。不做 `onShareTimeline`、不做公开链接——日记仅家庭内可见（F1）。
+  分享进入未登录要先登录再回原页；非家庭成员统一走详情页的 `private` 状态，不要显示 403 错误态。
 
 ## 4. 仓库边界
 
@@ -87,7 +94,7 @@ miniprogram/
 
 - 不要在本仓库里放 Kuikly 或后端代码；它们在相邻仓库 `../baby-growth`。
 - 不要引用 `../baby-growth` 下的任何文件路径，跨仓库只通过 HTTP API 交互。
-- 后端接口基地址只改 `app.js` 的 `globalData.apiBaseUrl`。
+- 后端接口基地址只改 `config/index.js`；本机地址写在 `config/local.js`（不入库）。
 
 ## 5. 非项目文件
 

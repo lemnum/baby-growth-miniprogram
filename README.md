@@ -24,8 +24,8 @@ docs/dev-qa.md                  联调步骤与走查清单（含每条链路的
 ## 运行
 
 1. 用微信开发者工具导入本目录
-2. AppID 当前是测试号 `touristappid`；正式开发请在 `project.config.json` 替换
-3. 本地调后端时，把 `app.js` 中 `apiBaseUrl` 改成 `http://localhost:8080/api`，并在开发者工具勾选「不校验合法域名」
+2. AppID 填在 `project.private.config.json`（已 gitignore，不入库）；公开的 `project.config.json` 保持 `touristappid`
+3. 本地调后端时，把 `config/local.example.js` 复制为 `config/local.js`，改其中的 `apiBaseUrl` 为 `http://localhost:8080/api`，并在开发者工具勾选「不校验合法域名」
 
 ## 现状
 
