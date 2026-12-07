@@ -1,0 +1,100 @@
+<view class="page">
+    <view wx:if="{{state === 'loading'}}" class="state-box">
+        <text class="state-title">正在加载</text>
+    </view>
+
+    <view wx:elif="{{state === 'forbidden'}}" class="state-box">
+        <text class="state-title">没有管理员权限</text>
+        <view class="state-button" bindtap="onBack">返回</view>
+    </view>
+
+    <view wx:elif="{{state === 'error'}}" class="state-box">
+        <text class="state-title">{{errorText}}</text>
+        <view class="state-button" bindtap="onRetry">重试</view>
+    </view>
+
+    <block wx:else>
+        <!-- 基本信息 -->
+        <view class="card">
+            <view class="card-head">
+                <text class="card-title">{{user.nickname || user.username}}</text>
+                <text class="status {{user.status}}">{{user.statusText}}</text>
+            </view>
+            <text class="card-meta">{{user.username}} · {{user.sourceText}}</text>
+
+            <view class="kv-list">
+                <view class="kv">
+                    <text class="kv-key">手机号</text>
+                    <text class="kv-value">{{user.phoneText}}</text>
+                </view>
+                <view class="kv">
+                    <text class="kv-key">密码</text>
+                    <text class="kv-value">{{user.passwordText}}</text>
+                </view>
+                <view class="kv">
+                    <text class="kv-key">微信</text>
+                    <text class="kv-value">{{user.wechatText}}</text>
+                </view>
+                <view class="kv">
+                    <text class="kv-key">注册于</text>
+                    <text class="kv-value">{{user.registeredText}}</text>
+                </view>
+                <view class="kv">
+                    <text class="kv-key">最后登录</text>
+                    <text class="kv-value">{{user.loginText}}</text>
+                </view>
+            </view>
+        </view>
+
+        <!-- 账号状态 -->
+        <view class="card">
+            <text class="card-title">账号状态</text>
+            <text class="card-note">{{user.status === 'disabled' ? '现在被停用：任何请求都会被拒。' : '现在正常：可以静默登录，也可以收短信。'}}</text>
+            <view
+                class="action {{user.statusAction.danger ? 'danger' : ''}} {{user.statusAction.blocked || togglingStatus ? 'disabled' : ''}}"
+                bindtap="onToggleStatus"
+            >{{togglingStatus ? '处理中…' : user.statusAction.label}}</view>
+            <text wx:if="{{user.statusAction.blocked}}" class="blocked">{{user.statusAction.blockedReason}}</text>
+            <text wx:else class="hint">停用会立刻作废他的登录态；恢复后他也需要重新登录，旧登录态不会复活。</text>
+        </view>
+
+        <!-- 角色 -->
+        <view class="card">
+            <text class="card-title">角色</text>
+            <text class="card-note">勾选后一次提交整个集合。角色是权限的唯一来源，不按用户名或手机号猜。</text>
+
+            <view
+                wx:for="{{roles}}"
+                wx:key="code"
+                class="role {{item.checked ? 'checked' : ''}}"
+                data-index="{{index}}"
+                bindtap="onToggleRole"
+            >
+                <view class="role-main">
+                    <text class="role-name">{{item.label}}</text>
+                    <text class="role-hint">{{item.hint}}</text>
+                </view>
+                <view class="checkbox {{item.checked ? 'on' : ''}}">{{item.checked ? '✓' : ''}}</view>
+            </view>
+
+            <view class="action {{savingRoles ? 'disabled' : ''}}" bindtap="onSaveRoles">
+                {{savingRoles ? '保存中…' : '保存角色'}}
+            </view>
+        </view>
+
+        <!-- 所属家庭 -->
+        <view class="card">
+            <view class="card-head">
+                <text class="card-title">所属家庭</text>
+                <text class="card-count">{{families.length}} 个</text>
+            </view>
+            <view wx:if="{{families.length === 0}}" class="card-note">还没有加入任何家庭。</view>
+            <view wx:for="{{families}}" wx:key="familyId" class="kv">
+                <text class="kv-key">{{item.name}}</text>
+                <text class="kv-value">{{item.roleText}}</text>
+            </view>
+        </view>
+
+        <view class="footer-note">这个账号的所有变更都会记进「操作记录」。</view>
+    </block>
+</view>

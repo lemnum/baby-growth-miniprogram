@@ -15,89 +15,66 @@
     </view>
 
     <block wx:else>
-        <!-- 两步说明：这一段比按钮重要。邀请只管"能进门"，不管"进哪个家" -->
-        <view class="notice">
-            <text class="notice-title">邀请只管「能不能用」</text>
-            <text class="notice-line">1. 邀请码或手机号，任一种都能让对方注册、进入小程序</text>
-            <text class="notice-line">2. 进哪个家庭还要家人再邀请一次（家庭成员 → 邀请）</text>
-            <text class="notice-line">只有两步都做完，对方才能看到家庭日记。</text>
-        </view>
-
-        <!-- 刚生成的那条：独立放大，方便直接念、复制或核对号码 -->
-        <view wx:if="{{latest}}" class="latest">
-            <text class="latest-label">{{latest.isPhone ? '已邀请这个手机号' : '新邀请码'}}</text>
-            <text class="latest-code {{latest.isPhone ? 'phone' : ''}}">{{latest.isPhone ? latest.targetValue : latest.code}}</text>
-            <text class="latest-meta">{{latest.isPhone ? '让对方用自己的号在登录页收短信进入' : latest.expireText + ' 前有效 · 可用 ' + latest.usageText + ' 次'}}</text>
-            <view wx:if="{{!latest.isPhone}}" class="latest-copy" bindtap="onCopy">复制</view>
-        </view>
-
-        <view class="cta {{creating ? 'disabled' : ''}}" bindtap="onOpenSheet">
-            {{creating ? '生成中…' : '发邀请'}}
-        </view>
-
-        <view class="list-head">
-            <text class="list-title">最近发出</text>
-            <text class="list-count">{{list.length}} 条</text>
-        </view>
-
-        <view wx:if="{{list.length === 0}}" class="empty">
-            <text class="empty-text">还没有发过邀请</text>
-        </view>
-
-        <view wx:for="{{list}}" wx:key="id" class="item">
-            <view class="item-main">
-                <text class="item-code {{item.usable ? '' : 'muted'}}">{{item.display}}</text>
-                <text class="item-meta">{{item.channelText}} · {{item.statusText}} · 已用 {{item.usageText}} · {{item.expireText}} 到期</text>
+        <!-- 概览：四个数字。用户数给的是 active，副标题才是总数——
+             运营关心的是"有多少人在用"，不是"库里有多少行" -->
+        <view class="overview">
+            <view class="metric">
+                <text class="metric-value">{{overview.activeUserCount}}</text>
+                <text class="metric-label">活跃用户</text>
+                <text class="metric-sub">共 {{overview.userCount}} 个账号</text>
             </view>
-            <view
-                wx:if="{{item.usable}}"
-                class="item-revoke {{revokingId === item.id ? 'disabled' : ''}}"
-                data-id="{{item.id}}"
-                data-display="{{item.display}}"
-                bindtap="onRevoke"
-            >撤销</view>
+            <view class="metric">
+                <text class="metric-value">{{overview.familyCount}}</text>
+                <text class="metric-label">家庭</text>
+                <text class="metric-sub">{{overview.childCount}} 个宝宝</text>
+            </view>
+            <view class="metric">
+                <text class="metric-value">{{overview.todaySmsCount}}</text>
+                <text class="metric-label">今日短信</text>
+                <text class="metric-sub">发送成功</text>
+            </view>
+            <view class="metric">
+                <text class="metric-value">{{overview.usableInviteCount}}</text>
+                <text class="metric-label">可用邀请</text>
+                <text class="metric-sub">未过期未用完</text>
+            </view>
         </view>
 
-        <view class="footer-note">邀请是一次性的：一个码（或一个号码）只能进一个人。念不清的字母（0 O 1 I L）服务端已经排掉了。</view>
+        <view class="dayline">
+            <text class="dayline-item">今日新增 {{overview.todayNewUsers}}</text>
+            <text class="dayline-dot">·</text>
+            <text class="dayline-item">停用 {{overview.disabledUserCount}}</text>
+        </view>
+
+        <view class="group">
+            <view class="row" bindtap="onOpenUsers">
+                <text class="row-label">用户管理</text>
+                <text class="row-value">{{overview.userCount}} 人</text>
+                <text class="chev">›</text>
+            </view>
+            <view class="divider" />
+            <view class="row" bindtap="onOpenConfig">
+                <text class="row-label">系统配置</text>
+                <text class="row-value">配额 · 保留天数 · 频控</text>
+                <text class="chev">›</text>
+            </view>
+            <view class="divider" />
+            <view class="row" bindtap="onOpenInvites">
+                <text class="row-label">注册邀请</text>
+                <text class="row-value">邀请码 · 手机号</text>
+                <text class="chev">›</text>
+            </view>
+            <view class="divider" />
+            <view class="row" bindtap="onOpenAudits">
+                <text class="row-label">操作记录</text>
+                <text class="row-value">谁改了什么</text>
+                <text class="chev">›</text>
+            </view>
+        </view>
+
+        <view class="footer-note">
+            管理端的每一次启停、改角色、改配置都会留下操作记录。<br/>
+            邀请只管「能不能成为用户」，进哪个家庭还要家人再邀请一次。
+        </view>
     </block>
-
-    <!-- 生成选项 -->
-    <view wx:if="{{sheetOpen}}" class="mask" bindtap="onCloseSheet">
-        <view class="sheet" catchtap="">
-            <text class="sheet-title">发一条邀请</text>
-
-            <view class="channel-tabs">
-                <view class="channel-tab {{channel === 'code' ? 'active' : ''}}" data-channel="code" bindtap="onSelectChannel">邀请码</view>
-                <view class="channel-tab {{channel === 'phone' ? 'active' : ''}}" data-channel="phone" bindtap="onSelectChannel">手机号</view>
-            </view>
-            <text class="channel-hint">{{channel === 'phone' ? '填对方号码，他用这个号收短信就能进来' : '生成 8 位码，念给对方或截图发过去'}}</text>
-
-            <input
-                wx:if="{{channel === 'phone'}}"
-                class="phone-input"
-                type="number"
-                maxlength="11"
-                placeholder="对方的 11 位手机号"
-                placeholder-class="placeholder"
-                value="{{targetPhone}}"
-                bindinput="onPhoneInput"
-            />
-
-            <text class="preset-title">有效期</text>
-            <view class="preset" data-index="0" bindtap="onCreate">
-                <text class="preset-label">24 小时 · 1 次</text>
-                <text class="preset-desc">最常用：给一个人发</text>
-            </view>
-            <!-- 5 次这一档只对邀请码有意义：一个手机号只能建一个账号，多次名额永远用不完 -->
-            <view wx:if="{{channel === 'code'}}" class="preset" data-index="1" bindtap="onCreate">
-                <text class="preset-label">24 小时 · 5 次</text>
-                <text class="preset-desc">给一家人发，一天内用完</text>
-            </view>
-            <view class="preset" data-index="2" bindtap="onCreate">
-                <text class="preset-label">3 天 · 1 次</text>
-                <text class="preset-desc">对方不方便马上注册时</text>
-            </view>
-            <view class="sheet-cancel" bindtap="onCloseSheet">取消</view>
-        </view>
-    </view>
 </view>

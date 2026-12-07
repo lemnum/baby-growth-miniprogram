@@ -1,0 +1,214 @@
+.page {
+    min-height: 100vh;
+    padding: 24rpx 24rpx 64rpx;
+    background: #f7f7f7;
+    box-sizing: border-box;
+}
+
+.state-box {
+    padding: 200rpx 48rpx;
+    text-align: center;
+}
+
+.state-title {
+    display: block;
+    font-size: 28rpx;
+    color: #999999;
+}
+
+.state-button {
+    display: inline-block;
+    margin-top: 32rpx;
+    padding: 0 48rpx;
+    height: 76rpx;
+    border-radius: 38rpx;
+    background: #ff8a4c;
+    color: #ffffff;
+    font-size: 28rpx;
+    line-height: 76rpx;
+}
+
+/* ------------------------------------------------------------------ 卡片 */
+
+.card {
+    margin-bottom: 24rpx;
+    padding: 32rpx 28rpx;
+    border-radius: 24rpx;
+    background: #ffffff;
+}
+
+.card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.card-title {
+    font-size: 30rpx;
+    font-weight: 600;
+    color: #333333;
+}
+
+.card-count {
+    font-size: 24rpx;
+    color: #999999;
+}
+
+.card-meta {
+    display: block;
+    margin-top: 8rpx;
+    font-size: 24rpx;
+    color: #999999;
+}
+
+/* 说明文字：既解释"这会带来什么后果"，也解释规则为什么是这样 */
+.card-note {
+    display: block;
+    margin-top: 12rpx;
+    font-size: 23rpx;
+    line-height: 1.6;
+    color: #999999;
+}
+
+.status {
+    padding: 0 14rpx;
+    height: 36rpx;
+    border-radius: 18rpx;
+    font-size: 21rpx;
+    line-height: 36rpx;
+}
+
+.status.active {
+    background: #eefaf1;
+    color: #3f9d5c;
+}
+
+.status.disabled {
+    background: #fdeeee;
+    color: #d16a6a;
+}
+
+.status.pending {
+    background: #f4f4f4;
+    color: #999999;
+}
+
+/* ------------------------------------------------------------------ 键值 */
+
+.kv-list {
+    margin-top: 20rpx;
+}
+
+.kv {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14rpx 0;
+}
+
+.kv-key {
+    font-size: 25rpx;
+    color: #888888;
+}
+
+.kv-value {
+    font-size: 25rpx;
+    color: #444444;
+}
+
+/* ------------------------------------------------------------------ 操作 */
+
+.action {
+    margin-top: 24rpx;
+    height: 84rpx;
+    border-radius: 42rpx;
+    background: #ff8a4c;
+    color: #ffffff;
+    font-size: 28rpx;
+    line-height: 84rpx;
+    text-align: center;
+}
+
+.action.danger {
+    background: #fdeeee;
+    color: #d16a6a;
+}
+
+.action.disabled {
+    opacity: 0.45;
+}
+
+.blocked {
+    display: block;
+    margin-top: 14rpx;
+    font-size: 22rpx;
+    line-height: 1.6;
+    color: #d16a6a;
+}
+
+.hint {
+    display: block;
+    margin-top: 14rpx;
+    font-size: 22rpx;
+    line-height: 1.6;
+    color: #aaaaaa;
+}
+
+/* ------------------------------------------------------------------ 角色 */
+
+.role {
+    display: flex;
+    align-items: center;
+    margin-top: 20rpx;
+    padding: 22rpx 20rpx;
+    border: 1rpx solid #eeeeee;
+    border-radius: 18rpx;
+}
+
+.role.checked {
+    border-color: #ffcfae;
+    background: #fff9f4;
+}
+
+.role-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.role-name {
+    display: block;
+    font-size: 27rpx;
+    color: #333333;
+}
+
+.role-hint {
+    display: block;
+    margin-top: 6rpx;
+    font-size: 22rpx;
+    line-height: 1.5;
+    color: #aaaaaa;
+}
+
+.checkbox {
+    width: 40rpx;
+    height: 40rpx;
+    border: 2rpx solid #dcdcdc;
+    border-radius: 20rpx;
+    color: #ffffff;
+    font-size: 24rpx;
+    line-height: 40rpx;
+    text-align: center;
+}
+
+.checkbox.on {
+    border-color: #ff8a4c;
+    background: #ff8a4c;
+}
+
+.footer-note {
+    display: block;
+    margin-top: 16rpx;
+    font-size: 22rpx;
+    color: #b0b0b0;
+    text-align: center;
+}

@@ -5,6 +5,8 @@
     box-sizing: border-box;
 }
 
+/* ------------------------------------------------------------------ 状态 */
+
 .state-box {
     padding: 200rpx 48rpx;
     text-align: center;
@@ -20,7 +22,6 @@
     display: block;
     margin-top: 16rpx;
     font-size: 24rpx;
-    line-height: 1.6;
     color: #bbbbbb;
 }
 
@@ -36,297 +37,105 @@
     line-height: 76rpx;
 }
 
-/* ------------------------------------------------------------------ 说明 */
+/* ------------------------------------------------------------------ 概览 */
 
-.notice {
-    padding: 28rpx;
-    border-radius: 24rpx;
-    background: #fff6e8;
-}
-
-.notice-title {
-    display: block;
-    margin-bottom: 12rpx;
-    font-size: 27rpx;
-    font-weight: 600;
-    color: #c47a20;
-}
-
-.notice-line {
-    display: block;
-    font-size: 24rpx;
-    line-height: 1.7;
-    color: #c47a20;
-}
-
-/* ------------------------------------------------------------------ 新码 */
-
-.latest {
-    margin-top: 24rpx;
-    padding: 36rpx 28rpx;
-    border-radius: 24rpx;
-    background: #ffffff;
-    text-align: center;
-}
-
-.latest-label {
-    display: block;
-    font-size: 24rpx;
-    color: #999999;
-}
-
-.latest-code {
-    display: block;
-    margin-top: 12rpx;
-    font-size: 56rpx;
-    font-weight: 600;
-    letter-spacing: 8rpx;
-    color: #333333;
-}
-
-/* 手机号 11 位，用码的字号和字距会溢出：号码本来就该连着念，不需要分隔感 */
-.latest-code.phone {
-    font-size: 44rpx;
-    letter-spacing: 2rpx;
-}
-
-.latest-meta {
-    display: block;
-    margin-top: 12rpx;
-    font-size: 23rpx;
-    color: #999999;
-}
-
-.latest-copy {
-    display: inline-block;
-    margin-top: 24rpx;
-    padding: 0 44rpx;
-    height: 72rpx;
-    border-radius: 36rpx;
-    background: #fff1e6;
-    color: #ff8a4c;
-    font-size: 27rpx;
-    line-height: 72rpx;
-}
-
-/* ------------------------------------------------------------------ 操作 */
-
-.cta {
-    margin-top: 24rpx;
-    height: 96rpx;
-    border-radius: 48rpx;
-    background: #ff8a4c;
-    color: #ffffff;
-    font-size: 32rpx;
-    line-height: 96rpx;
-    text-align: center;
-    box-shadow: 0 8rpx 24rpx rgba(255, 138, 76, 0.3);
-}
-
-.cta.disabled {
-    background: #f0c3a8;
-    box-shadow: none;
-}
-
-.list-head {
+/* 两列网格：四个数字刚好两行。排成一行会让 52rpx 的数字挤在一起，
+   而"概览"这一屏的全部价值就是能一眼读出来 */
+.overview {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin: 40rpx 8rpx 16rpx;
-}
-
-.list-title {
-    font-size: 27rpx;
-    font-weight: 600;
-    color: #666666;
-}
-
-.list-count {
-    font-size: 23rpx;
-    color: #bbbbbb;
-}
-
-.empty {
-    padding: 60rpx 0;
+    flex-wrap: wrap;
+    margin-bottom: 8rpx;
+    padding: 28rpx 12rpx;
     border-radius: 24rpx;
     background: #ffffff;
-    text-align: center;
 }
 
-.empty-text {
-    font-size: 25rpx;
-    color: #bbbbbb;
-}
-
-/* ------------------------------------------------------------------ 列表项 */
-
-.item {
-    display: flex;
-    align-items: center;
-    margin-bottom: 16rpx;
-    padding: 24rpx 28rpx;
-    border-radius: 20rpx;
-    background: #ffffff;
-}
-
-.item-main {
-    flex: 1;
-    overflow: hidden;
-}
-
-.item-code {
-    display: block;
-    font-size: 32rpx;
-    font-weight: 600;
-    letter-spacing: 4rpx;
-    color: #333333;
-}
-
-/* 失效的码弱化但不隐藏：管理端要能看见"发过什么" */
-.item-code.muted {
-    color: #bbbbbb;
-}
-
-.item-meta {
-    display: block;
-    margin-top: 8rpx;
-    font-size: 23rpx;
-    color: #999999;
-}
-
-.item-revoke {
-    margin-left: 20rpx;
-    padding: 10rpx 24rpx;
-    border-radius: 24rpx;
-    background: #fff1e6;
-    font-size: 24rpx;
-    color: #ff8a4c;
-}
-
-.item-revoke.disabled {
-    background: #f2f2f2;
-    color: #bbbbbb;
-}
-
-.footer-note {
-    margin-top: 40rpx;
-    font-size: 22rpx;
-    line-height: 1.6;
-    color: #bbbbbb;
-    text-align: center;
-}
-
-/* ------------------------------------------------------------------ 弹层 */
-
-.mask {
-    position: fixed;
-    left: 0;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.4);
-    display: flex;
-    align-items: flex-end;
-    z-index: 100;
-}
-
-.sheet {
-    width: 100%;
-    padding: 40rpx 40rpx 56rpx;
-    border-radius: 32rpx 32rpx 0 0;
-    background: #ffffff;
+.metric {
+    width: 50%;
+    padding: 14rpx 20rpx;
     box-sizing: border-box;
 }
 
-.sheet-title {
+.metric-value {
     display: block;
+    font-size: 52rpx;
+    font-weight: 600;
+    line-height: 1.1;
+    color: #333333;
+}
+
+.metric-label {
+    display: block;
+    margin-top: 8rpx;
+    font-size: 26rpx;
+    color: #666666;
+}
+
+/* 副标题是"这个数字的口径"：活跃用户旁边的"共 N 个账号"决定了它该怎么被读 */
+.metric-sub {
+    display: block;
+    margin-top: 4rpx;
+    font-size: 22rpx;
+    color: #aaaaaa;
+}
+
+.dayline {
+    margin: 0 12rpx 24rpx;
+}
+
+.dayline-item {
+    font-size: 23rpx;
+    color: #999999;
+}
+
+.dayline-dot {
+    margin: 0 10rpx;
+    color: #cccccc;
+}
+
+/* ------------------------------------------------------------------ 入口 */
+
+.group {
     margin-bottom: 24rpx;
-    font-size: 32rpx;
-    font-weight: 600;
-    color: #333333;
-}
-
-/* ---------------------------------------------------------------- 载体切换 */
-
-.channel-tabs {
-    display: flex;
-    padding: 6rpx;
-    border-radius: 16rpx;
-    background: #f2f2f2;
-}
-
-.channel-tab {
-    flex: 1;
-    height: 72rpx;
-    border-radius: 12rpx;
-    font-size: 28rpx;
-    line-height: 72rpx;
-    text-align: center;
-    color: #666666;
-}
-
-.channel-tab.active {
+    padding: 0 28rpx;
+    border-radius: 24rpx;
     background: #ffffff;
-    font-weight: 600;
-    color: #ff8a4c;
 }
 
-.channel-hint {
-    display: block;
-    margin-top: 16rpx;
-    font-size: 23rpx;
-    line-height: 1.6;
+.row {
+    display: flex;
+    align-items: center;
+    height: 100rpx;
+}
+
+.row-label {
+    flex: 1;
+    font-size: 29rpx;
+    color: #333333;
+}
+
+.row-value {
+    margin-right: 8rpx;
+    font-size: 24rpx;
     color: #999999;
 }
 
-.phone-input {
-    margin-top: 20rpx;
-    padding: 0 24rpx;
-    height: 88rpx;
-    border-radius: 16rpx;
-    background: #f7f7f7;
+.chev {
     font-size: 30rpx;
-    color: #333333;
+    color: #cccccc;
 }
 
-.placeholder {
-    color: #bbbbbb;
-}
-
-.preset-title {
-    display: block;
-    margin: 28rpx 0 16rpx;
-    font-size: 25rpx;
-    color: #999999;
-}
-
-.preset {
-    margin-bottom: 16rpx;
-    padding: 24rpx;
-    border-radius: 16rpx;
-    background: #f7f7f7;
-}
-
-.preset-label {
-    display: block;
-    font-size: 29rpx;
-    color: #333333;
-}
-
-.preset-desc {
-    display: block;
-    margin-top: 6rpx;
-    font-size: 23rpx;
-    color: #999999;
-}
-
-.sheet-cancel {
-    margin-top: 16rpx;
-    height: 88rpx;
-    border-radius: 44rpx;
+.divider {
+    height: 1rpx;
     background: #f2f2f2;
-    color: #666666;
-    font-size: 29rpx;
-    line-height: 88rpx;
+}
+
+.footer-note {
+    display: block;
+    margin-top: 16rpx;
+    padding: 0 12rpx;
+    font-size: 22rpx;
+    line-height: 1.7;
+    color: #b0b0b0;
     text-align: center;
 }

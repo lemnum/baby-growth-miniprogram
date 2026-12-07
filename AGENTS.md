@@ -30,7 +30,12 @@ miniprogram/
 │   ├── invites/        待处理邀请：接受/拒绝（「我的」页红点的数据源）
 │   ├── switches/       家庭开关：5 项 × 家长/小孩
 │   ├── family-settings/ 家庭设置（仅创建者）
-│   ├── admin/          管理员专区：注册邀请（发邀请码 / 按手机号邀请 / 列表 / 撤销）
+│   ├── admin/          管理员专区首页：概览 4 个数字 + 四个入口（不承载具体功能）
+│   ├── admin-users/    管理·用户列表：搜索（回车才查）+ 状态筛选 + 触底分页
+│   ├── admin-user/     管理·用户详情：启停账号、角色三选全量提交、所属家庭
+│   ├── admin-config/   管理·系统配置：13 项白名单，按 bool / list / int 三种弹层编辑
+│   ├── admin-invites/  管理·注册邀请：发邀请码 / 按手机号邀请 / 列表 / 撤销
+│   ├── admin-audit/    管理·操作记录：谁对谁改了什么（前后值），按页读
 │   └── child-edit/     宝宝档案：加 / 改 / 删（无家庭时先建家庭）
 ├── utils/
 │   ├── request.js      唯一网络出口：解壳 {code,message,data}、抛业务错误、401 清 token
@@ -64,6 +69,16 @@ miniprogram/
   页面不要各记一套。"去记录"这类跨 tab 动作靠 `context.setIntent()` + 首页 onShow 消费。
 - **管理员入口只认 `GET /api/me` 的 `isAdmin`**：不要拿 `username === 'admin'` 猜，
   也不要在前端查角色表——角色是服务端的契约，前端只决定"画不画这个入口"。
+- **管理端是"首页 + 四个二级页"，功能不堆在首页**：`admin` 只放概览与入口，
+  具体操作在 `admin-users` / `admin-config` / `admin-invites` / `admin-audit`。
+  用户在 `admin` 页只该看数，不该在这里改任何东西。
+- **角色是"全量提交"不是"勾一个改一个"**：`admin-user` 页把三个角色一次性 `PUT` 上去。
+  别做成开关式增量——中间态就是越权窗口。取消自己或降级最后一个管理员时服务端回 `3017` / `3018`，
+  **这是设计内的提示，不是 bug**：按 `err.message` toast，然后重拉详情（角色可能已经被别人改过）。
+- **管理端列表的搜索框回车才发请求**（`bindconfirm`），不做输入即查：小程序的
+  每次按键都发一次请求，同 IP 频控会先被打满。
+- **系统配置按 `valueType` 分三种编辑态**（`bool` / `list` / `int`），不要用一个通用输入框全接：
+  `bool` 要"开/关"，`list` 要能多选（`code` / `phone` / `email`），`int` 才有上下限提示。
 - **两套邀请不要混**：注册邀请（`/admin/registration-invites`，管理员发，管"能不能成为用户"）
   与家庭邀请（`/families/{id}/invites`，创建者发，管"能不能进这个家庭"）。
   前者有两种载体：`channel=code`（不绑对象，输 8 位码）与 `channel=phone`（绑一个手机号，

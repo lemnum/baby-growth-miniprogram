@@ -1,0 +1,215 @@
+.page {
+    min-height: 100vh;
+    padding: 24rpx 24rpx 64rpx;
+    background: #f7f7f7;
+    box-sizing: border-box;
+}
+
+.state-box {
+    padding: 200rpx 48rpx;
+    text-align: center;
+}
+
+.state-title {
+    display: block;
+    font-size: 28rpx;
+    color: #999999;
+}
+
+.state-button {
+    display: inline-block;
+    margin-top: 32rpx;
+    padding: 0 48rpx;
+    height: 76rpx;
+    border-radius: 38rpx;
+    background: #ff8a4c;
+    color: #ffffff;
+    font-size: 28rpx;
+    line-height: 76rpx;
+}
+
+/* ------------------------------------------------------------------ 搜索 */
+
+.search {
+    display: flex;
+    align-items: center;
+    padding: 0 24rpx;
+    height: 80rpx;
+    border-radius: 40rpx;
+    background: #ffffff;
+}
+
+.search-input {
+    flex: 1;
+    font-size: 27rpx;
+    color: #333333;
+}
+
+.search-placeholder {
+    color: #bbbbbb;
+}
+
+.search-clear {
+    margin-left: 16rpx;
+    font-size: 24rpx;
+    color: #ff8a4c;
+}
+
+/* ------------------------------------------------------------------ 筛选 */
+
+.tabs {
+    display: flex;
+    margin: 20rpx 0 8rpx;
+}
+
+.tab {
+    margin-right: 12rpx;
+    padding: 0 28rpx;
+    height: 56rpx;
+    border-radius: 28rpx;
+    background: #efefef;
+    font-size: 24rpx;
+    line-height: 56rpx;
+    color: #777777;
+}
+
+.tab.active {
+    background: #fff1e6;
+    color: #ff8a4c;
+}
+
+/* ------------------------------------------------------------------ 列表 */
+
+.list-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 20rpx 12rpx 12rpx;
+}
+
+.list-title {
+    font-size: 24rpx;
+    color: #888888;
+}
+
+.list-hint {
+    font-size: 22rpx;
+    color: #bbbbbb;
+}
+
+.group {
+    border-radius: 24rpx;
+    background: #ffffff;
+    overflow: hidden;
+}
+
+.user-row {
+    display: flex;
+    align-items: center;
+    padding: 24rpx 28rpx;
+}
+
+.avatar {
+    width: 72rpx;
+    height: 72rpx;
+    border-radius: 36rpx;
+    background: #fff1e6;
+    color: #ff8a4c;
+    font-size: 30rpx;
+    line-height: 72rpx;
+    text-align: center;
+}
+
+.user-main {
+    flex: 1;
+    margin-left: 20rpx;
+    min-width: 0;
+}
+
+.user-line {
+    display: flex;
+    align-items: center;
+}
+
+.user-name {
+    max-width: 320rpx;
+    overflow: hidden;
+    font-size: 28rpx;
+    color: #333333;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.self-tag {
+    margin-left: 10rpx;
+    padding: 0 10rpx;
+    height: 32rpx;
+    border-radius: 16rpx;
+    background: #eef4ff;
+    color: #4a7ed1;
+    font-size: 20rpx;
+    line-height: 32rpx;
+}
+
+.status {
+    margin-left: 12rpx;
+    padding: 0 12rpx;
+    height: 32rpx;
+    border-radius: 16rpx;
+    font-size: 20rpx;
+    line-height: 32rpx;
+}
+
+.status.active {
+    background: #eefaf1;
+    color: #3f9d5c;
+}
+
+.status.disabled {
+    background: #fdeeee;
+    color: #d16a6a;
+}
+
+.status.pending {
+    background: #f4f4f4;
+    color: #999999;
+}
+
+.user-meta {
+    display: block;
+    margin-top: 6rpx;
+    overflow: hidden;
+    font-size: 23rpx;
+    color: #aaaaaa;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.chev {
+    margin-left: 12rpx;
+    font-size: 30rpx;
+    color: #cccccc;
+}
+
+.divider {
+    height: 1rpx;
+    margin-left: 120rpx;
+    background: #f2f2f2;
+}
+
+.empty {
+    padding: 120rpx 0;
+    text-align: center;
+}
+
+.empty-text {
+    font-size: 26rpx;
+    color: #aaaaaa;
+}
+
+.more {
+    padding: 28rpx 0;
+    text-align: center;
+    font-size: 23rpx;
+    color: #b0b0b0;
+}

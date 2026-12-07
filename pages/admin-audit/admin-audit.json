@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "操作记录",
+  "navigationBarBackgroundColor": "#f7f7f7",
+  "backgroundColor": "#f7f7f7",
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark"
+}

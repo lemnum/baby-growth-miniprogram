@@ -681,6 +681,79 @@ function revokeRegistrationInvite(inviteId) {
     return call({ url: `/admin/registration-invites/${inviteId}`, method: 'DELETE' });
 }
 
+// ---------------------------------------------------------------- 管理端
+
+/**
+ * 概览数字 → `{userCount, activeUserCount, disabledUserCount, todayNewUsers,
+ *                familyCount, childCount, todaySmsCount, usableInviteCount}`
+ *
+ * `activeUserCount / userCount` 的差额就是"注册了但没进来"的人。只给总数，
+ * 运营看不出是"没人用"还是"人进不来"。
+ */
+function adminOverview() {
+    return call({ url: '/admin/overview' });
+}
+
+/**
+ * 用户列表 → `{total, page, pageSize, items:[{id,...,isAdmin,lastAdmin,self}]}`
+ *
+ * `lastAdmin` / `self` 是**服务端算好的**：前者表示"停用他就没人能管了"，
+ * 后者表示"这是你自己"。前端据此把按钮画灰，但服务端仍会再拦一次——
+ * 这两个值随时可能因为别人同时操作而过期。
+ *
+ * @param {{keyword?:string, status?:string, page?:number, pageSize?:number}} options
+ */
+function adminUsers(options) {
+    const { keyword, status, page = 1, pageSize = 20 } = options || {};
+    const query = [`page=${page}`, `pageSize=${pageSize}`];
+    if (keyword) {
+        query.push(`keyword=${encodeURIComponent(keyword)}`);
+    }
+    if (status) {
+        query.push(`status=${status}`);
+    }
+    return call({ url: `/admin/users?${query.join('&')}` });
+}
+
+/** 用户详情：在上面那些字段的基础上多 `roleCodes` 与 `families`。 */
+function adminUser(id) {
+    return call({ url: `/admin/users/${id}` });
+}
+
+/**
+ * 启停账号。禁用会**当场**把该账号的会话作废，且解禁后旧 token 也不复活——
+ * 这是"账号被盗"场景下唯一可接受的语义，所以解禁后对方必须重新登录。
+ */
+function setAdminUserStatus(id, status) {
+    return call({ url: `/admin/users/${id}/status`, method: 'PATCH', data: { status } });
+}
+
+/**
+ * 全量替换角色。
+ *
+ * **不是增删单个角色**：增量会让"这个账号到底有哪些角色"出现中间态，而角色直接决定权限，
+ * 中间态就是越权窗口。所以每次提交的都是完整集合。
+ */
+function setAdminUserRoles(id, roleCodes) {
+    return call({ url: `/admin/users/${id}/roles`, method: 'PUT', data: { roleCodes } });
+}
+
+/** 白名单内的系统配置 → `[{key, value, valueType, label, hint, updatedBy, updatedAt}]`。 */
+function adminConfig() {
+    return call({ url: '/admin/config' });
+}
+
+/** 改一项配置。白名单外的键与越界值都会拿到 400/1039。 */
+function writeAdminConfig(key, value) {
+    return call({ url: '/admin/config', method: 'PUT', data: { key, value } });
+}
+
+/** 操作记录 → `{total, page, pageSize, items:[{id, operatorName, action, beforeJson, afterJson, createdAt}]}`。 */
+function adminAuditLogs(options) {
+    const { page = 1, pageSize = 20 } = options || {};
+    return call({ url: `/admin/audit-logs?page=${page}&pageSize=${pageSize}` });
+}
+
 module.exports = {
     mediaUrl,
     myFamilies,
@@ -735,4 +808,12 @@ module.exports = {
     registrationInvites,
     createRegistrationInvite,
     revokeRegistrationInvite,
+    adminOverview,
+    adminUsers,
+    adminUser,
+    setAdminUserStatus,
+    setAdminUserRoles,
+    adminConfig,
+    writeAdminConfig,
+    adminAuditLogs,
 };

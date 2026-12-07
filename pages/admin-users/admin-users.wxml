@@ -1,0 +1,71 @@
+<view class="page">
+    <view wx:if="{{state === 'loading'}}" class="state-box">
+        <text class="state-title">正在加载</text>
+    </view>
+
+    <view wx:elif="{{state === 'forbidden'}}" class="state-box">
+        <text class="state-title">没有管理员权限</text>
+        <view class="state-button" bindtap="onBack">返回</view>
+    </view>
+
+    <view wx:elif="{{state === 'error'}}" class="state-box">
+        <text class="state-title">{{errorText}}</text>
+        <view class="state-button" bindtap="onRetry">重试</view>
+    </view>
+
+    <block wx:else>
+        <!-- 搜索框：只在点键盘的"搜索"时请求，边打边查会让结果乱闪 -->
+        <view class="search">
+            <input
+                class="search-input"
+                confirm-type="search"
+                placeholder="用户名、昵称或手机号"
+                placeholder-class="search-placeholder"
+                value="{{keyword}}"
+                bindinput="onKeywordInput"
+                bindconfirm="onSearch"
+            />
+            <text wx:if="{{keyword}}" class="search-clear" bindtap="onClearKeyword">清除</text>
+        </view>
+
+        <view class="tabs">
+            <view
+                wx:for="{{tabs}}"
+                wx:key="value"
+                class="tab {{status === item.value ? 'active' : ''}}"
+                data-status="{{item.value}}"
+                bindtap="onSelectStatus"
+            >{{item.label}}</view>
+        </view>
+
+        <view class="list-head">
+            <text class="list-title">共 {{total}} 人</text>
+            <text class="list-hint">点一行看详情</text>
+        </view>
+
+        <view wx:if="{{items.length === 0}}" class="empty">
+            <text class="empty-text">没有符合条件的账号</text>
+        </view>
+
+        <view class="group">
+            <block wx:for="{{items}}" wx:key="id">
+                <view wx:if="{{index > 0}}" class="divider" />
+                <view class="user-row" data-id="{{item.id}}" bindtap="onOpenUser">
+                    <view class="avatar">{{item.initial}}</view>
+                    <view class="user-main">
+                        <view class="user-line">
+                            <text class="user-name">{{item.nickname || item.username}}</text>
+                            <text wx:if="{{item.self}}" class="self-tag">你</text>
+                            <text class="status {{item.statusClass}}">{{item.statusText}}</text>
+                        </view>
+                        <text class="user-meta">{{item.username}}{{item.tags ? ' · ' + item.tags : ''}}</text>
+                    </view>
+                    <text class="chev">›</text>
+                </view>
+            </block>
+        </view>
+
+        <view wx:if="{{loadingMore}}" class="more">加载中…</view>
+        <view wx:elif="{{!hasMore && items.length > 0}}" class="more">没有更多了</view>
+    </block>
+</view>

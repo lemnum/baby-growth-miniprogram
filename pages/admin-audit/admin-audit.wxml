@@ -1,0 +1,43 @@
+<view class="page">
+    <view wx:if="{{state === 'loading'}}" class="state-box">
+        <text class="state-title">正在加载</text>
+    </view>
+
+    <view wx:elif="{{state === 'forbidden'}}" class="state-box">
+        <text class="state-title">没有管理员权限</text>
+        <view class="state-button" bindtap="onBack">返回</view>
+    </view>
+
+    <view wx:elif="{{state === 'error'}}" class="state-box">
+        <text class="state-title">{{errorText}}</text>
+        <view class="state-button" bindtap="onRetry">重试</view>
+    </view>
+
+    <block wx:else>
+        <view class="list-head">
+            <text class="list-title">共 {{total}} 条</text>
+            <text class="list-hint">最近的在前</text>
+        </view>
+
+        <view wx:if="{{items.length === 0}}" class="empty">
+            <text class="empty-text">还没有任何管理操作</text>
+        </view>
+
+        <view class="group">
+            <block wx:for="{{items}}" wx:key="id">
+                <view wx:if="{{index > 0}}" class="divider" />
+                <view class="log">
+                    <view class="log-head">
+                        <text class="log-action">{{item.actionText}}</text>
+                        <text class="log-time">{{item.timeText}}</text>
+                    </view>
+                    <text class="log-change">{{item.changeText}}</text>
+                    <text class="log-meta">{{item.operatorText}} · {{item.targetText}}{{item.targetId ? ' #' + item.targetId : ''}}</text>
+                </view>
+            </block>
+        </view>
+
+        <view wx:if="{{loadingMore}}" class="more">加载中…</view>
+        <view wx:elif="{{!hasMore && items.length > 0}}" class="more">没有更多了</view>
+    </block>
+</view>

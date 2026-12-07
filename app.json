@@ -14,7 +14,12 @@
     "pages/invites/invites",
     "pages/switches/switches",
     "pages/family-settings/family-settings",
-    "pages/admin/admin"
+    "pages/admin/admin",
+    "pages/admin-users/admin-users",
+    "pages/admin-user/admin-user",
+    "pages/admin-config/admin-config",
+    "pages/admin-invites/admin-invites",
+    "pages/admin-audit/admin-audit"
   ],
   "window": {
     "backgroundTextStyle": "light",

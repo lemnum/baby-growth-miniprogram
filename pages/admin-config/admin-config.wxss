@@ -1,0 +1,225 @@
+.page {
+    min-height: 100vh;
+    padding: 24rpx 24rpx 64rpx;
+    background: #f7f7f7;
+    box-sizing: border-box;
+}
+
+.state-box {
+    padding: 200rpx 48rpx;
+    text-align: center;
+}
+
+.state-title {
+    display: block;
+    font-size: 28rpx;
+    color: #999999;
+}
+
+.state-button {
+    display: inline-block;
+    margin-top: 32rpx;
+    padding: 0 48rpx;
+    height: 76rpx;
+    border-radius: 38rpx;
+    background: #ff8a4c;
+    color: #ffffff;
+    font-size: 28rpx;
+    line-height: 76rpx;
+}
+
+/* ------------------------------------------------------------------ 说明 */
+
+.notice {
+    margin-bottom: 24rpx;
+    padding: 24rpx 28rpx;
+    border-radius: 20rpx;
+    background: #fff8f3;
+}
+
+.notice-title {
+    display: block;
+    font-size: 26rpx;
+    color: #d4763c;
+}
+
+.notice-line {
+    display: block;
+    margin-top: 8rpx;
+    font-size: 23rpx;
+    line-height: 1.6;
+    color: #b98357;
+}
+
+/* ------------------------------------------------------------------ 列表 */
+
+.group {
+    border-radius: 24rpx;
+    background: #ffffff;
+    overflow: hidden;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    padding: 24rpx 28rpx;
+}
+
+.row-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.row-label {
+    display: block;
+    font-size: 28rpx;
+    color: #333333;
+}
+
+.row-hint {
+    display: block;
+    margin-top: 6rpx;
+    font-size: 22rpx;
+    line-height: 1.5;
+    color: #aaaaaa;
+}
+
+/* key 与更新时间只用来说明"改的是哪一行"，不需要抢眼 */
+.row-meta {
+    display: block;
+    margin-top: 6rpx;
+    font-size: 20rpx;
+    color: #cccccc;
+}
+
+.row-value {
+    margin-left: 16rpx;
+    max-width: 240rpx;
+    overflow: hidden;
+    font-size: 26rpx;
+    color: #ff8a4c;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.chev {
+    margin-left: 10rpx;
+    font-size: 30rpx;
+    color: #cccccc;
+}
+
+.divider {
+    height: 1rpx;
+    margin-left: 28rpx;
+    background: #f2f2f2;
+}
+
+.footer-note {
+    display: block;
+    margin-top: 20rpx;
+    padding: 0 12rpx;
+    font-size: 22rpx;
+    line-height: 1.7;
+    color: #b0b0b0;
+    text-align: center;
+}
+
+/* ------------------------------------------------------------------ 弹层 */
+
+.mask {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 10;
+    display: flex;
+    align-items: flex-end;
+    background: rgba(0, 0, 0, 0.4);
+}
+
+.sheet {
+    width: 100%;
+    padding: 32rpx 28rpx 48rpx;
+    border-radius: 28rpx 28rpx 0 0;
+    background: #ffffff;
+    box-sizing: border-box;
+}
+
+.sheet-title {
+    display: block;
+    font-size: 32rpx;
+    font-weight: 600;
+    color: #333333;
+}
+
+.sheet-hint {
+    display: block;
+    margin-top: 8rpx;
+    font-size: 23rpx;
+    line-height: 1.6;
+    color: #999999;
+}
+
+.opt {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 20rpx;
+    padding: 26rpx 24rpx;
+    border: 1rpx solid #eeeeee;
+    border-radius: 18rpx;
+}
+
+.opt.on {
+    border-color: #ffcfae;
+    background: #fff9f4;
+}
+
+.opt-label {
+    font-size: 28rpx;
+    color: #333333;
+}
+
+.opt-desc {
+    font-size: 23rpx;
+    color: #aaaaaa;
+}
+
+.sheet-input {
+    margin-top: 24rpx;
+    padding: 0 24rpx;
+    height: 92rpx;
+    border: 1rpx solid #eeeeee;
+    border-radius: 18rpx;
+    font-size: 30rpx;
+    color: #333333;
+}
+
+.sheet-placeholder {
+    color: #cccccc;
+}
+
+.sheet-save {
+    margin-top: 32rpx;
+    height: 88rpx;
+    border-radius: 44rpx;
+    background: #ff8a4c;
+    color: #ffffff;
+    font-size: 29rpx;
+    line-height: 88rpx;
+    text-align: center;
+}
+
+.sheet-save.disabled {
+    opacity: 0.5;
+}
+
+.sheet-cancel {
+    margin-top: 16rpx;
+    height: 80rpx;
+    font-size: 27rpx;
+    line-height: 80rpx;
+    color: #999999;
+    text-align: center;
+}
