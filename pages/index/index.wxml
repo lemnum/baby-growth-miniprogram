@@ -8,7 +8,7 @@
     <view wx:elif="{{state === 'error'}}" class="state-box">
         <view class="state-icon">!</view>
         <text class="state-title">{{errorText}}</text>
-        <text class="state-hint">检查后端是否已启动，以及 app.js 里的 apiBaseUrl 是否指向电脑的局域网 IP</text>
+        <text class="state-hint">网络或服务暂时不可用，稍后再试；反复失败请联系家人</text>
         <view class="state-button" bindtap="onRetry">重试</view>
     </view>
 
