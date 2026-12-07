@@ -134,25 +134,12 @@ Page({
     // ------------------------------------------------------------------ 家庭
 
     /**
-     * 首页那个"切换家庭 ▾"用选择器：手机上它是一行，放不下列表。
-     * 「我的」这里是完整列表（超过一个家庭才画），点哪行切哪行。
+     * 「我的」里点家庭列表的某一行。
+     *
+     * 首页那个"切换家庭 ▾"还是 actionSheet（它只有一行地方，放不下列表）；
+     * 这里是完整列表，超过一个家庭才画。
+     * 点当前那一行不做任何事——重设上下文会把用户刚在首页选的宝宝冲掉。
      */
-    onSwitchFamily() {
-        const { families, current } = this.data;
-        if (families.length < 2) {
-            return;
-        }
-        wx.showActionSheet({
-            itemList: families.map((item) => (current && item.familyId === current.familyId
-                ? `${item.name}（当前）`
-                : item.name)),
-            success: (res) => {
-                this.applyFamily(families[res.tapIndex]);
-            },
-        });
-    },
-
-    /** 「我的」里点家庭列表的某一行。点当前那一行不做任何事（别白白重设上下文）。 */
     onSwitchToFamily(e) {
         const index = Number(e.currentTarget.dataset.index);
         const picked = this.data.families[index];
