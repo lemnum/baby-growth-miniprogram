@@ -654,18 +654,22 @@ function registrationInvites() {
 }
 
 /**
- * 生成一条注册邀请码。
- * `channel` 默认 `code`（不绑对象，谁拿到谁用）；`phone`/`email` 由配置决定是否开放，
- * 关掉时返回 400/1030，不是"接口不存在"。
- * @param {{channel?:string, ttlHours?:number, maxUses?:number}} options
+ * 生成一条注册邀请。
+ *
+ * `channel=code`：不绑对象，谁拿到谁用；登录页输 8 位码。
+ * `channel=phone`：绑定一个手机号，对方用这个号收短信进来——号码本身就是邀请的凭据，
+ * 不需要再输码。它不是"允许手机号自助注册"的开关：没被邀请的号发码即 403/3003。
+ * `email` 通道没接，配置里不开；关掉的载体返回 400/1030，不是"接口不存在"。
+ * @param {{channel?:string, targetValue?:string, ttlHours?:number, maxUses?:number}} options
  */
 function createRegistrationInvite(options) {
-    const { channel = 'code', ttlHours, maxUses } = options || {};
+    const { channel = 'code', targetValue, ttlHours, maxUses } = options || {};
     return call({
         url: '/admin/registration-invites',
         method: 'POST',
         data: {
             channel,
+            ...(targetValue ? { targetValue } : {}),
             ...(ttlHours != null ? { ttlHours } : {}),
             ...(maxUses != null ? { maxUses } : {}),
         },

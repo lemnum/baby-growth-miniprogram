@@ -17,16 +17,25 @@
 curl http://127.0.0.1:8080/api/health/db     # {"database":"UP"}
 ```
 
-### 1.1 打开自助注册（必做一次）
+### 1.1 给开发手机号发一条邀请（必做一次）
 
-`registration_open` 的种子值是 `false`（生产语义）。不改的话，新手机号在
-「发验证码」这一步会稳定拿到 `403 / 3003 账号未开通`，看起来像前端传错了参数。
+准入只由邀请控制：邀请码和「被邀请的手机号」是同一件事的两种钥匙。新手机号没有邀请时，
+在「发验证码」这一步会稳定拿到 `403 / 3003 这个手机号还没有被邀请`，看起来像前端传错了参数。
 
 ```bash
-python server/scripts/dev-enable-registration.py --db ./server/bootstrap/data/baby-growth.db
+# 按手机号邀请：之后用这个号在登录页收短信就能进
+python server/scripts/dev-grant-invite.py --phone 13900001234 \
+    --db ./server/bootstrap/data/baby-growth.db
+
+# 或者生成一个邀请码，在「输入邀请码」那一屏用
+python server/scripts/dev-grant-invite.py --code --db ./server/bootstrap/data/baby-growth.db
 ```
 
-配置每次请求现读，改完**不用重启**。
+脚本只是往 `registration_invite` 插一条，等价于管理员在「管理」页点一次「发邀请」。
+**不要用打开 `registration_open` 的方式来绕过**：那等于任何微信点开小程序就有账号，
+两种邀请都成了摆设——本地看着能跑，上线会被真实准入规则打回来。
+
+配置每次请求现读，插完邀请**不用重启**服务。
 
 > **`--db` 为什么这么长**：`bootRun` 的工作目录是 `server/bootstrap`，
 > 所以 `./data/baby-growth.db` 实际落在 `server/bootstrap/data/` 下，
@@ -78,13 +87,13 @@ code = "mock:xxx"  →  openid = "xxx"（去掉前缀）
 
 ## 4. 走一遍完整链路
 
-新用户不存在「先逛一逛」的可能：`needPhone=true` 时就跳登录页，登录后才是空态。
+新用户不存在「先逛一逛」的可能：`needInvite=true` 时就跳登录页，拿到邀请后才能进。
 所以下面 6 步是**严格顺序**，跳不过去。
 
 | # | 操作 | 预期 | 失败时看 |
 |---|---|---|---|
-| 1 | 首次进入首页 | 自动跳登录页（新用户 `needPhone=true`） | 停在首页不动 → `devOpenid` 没设，每次都新用户 |
-| 2 | 输手机号 → 获取验证码 → 填后端日志里那 6 位 → 登录 | 回首页，显示「还没有属于你们的家庭」 | `3003` 没开注册；`1003` 码过期；`1001` captchaToken 复用 |
+| 1 | 首次进入首页 | 自动跳登录页（新用户 `needInvite=true`），默认停在手机号那一屏 | 停在首页不动 → `devOpenid` 没设，每次都新用户 |
+| 2 | 输手机号 → 获取验证码 → 填后端日志里那 6 位 → 登录 | 回首页，显示「还没有属于你们的家庭」 | `3003` 这个号没被邀请（跑 1.1 的脚本）；`1003` 码过期；`1001` captchaToken 复用 |
 | 3 | 点「创建家庭」→ 输入名字 → 确认 | 显示「XX 还没有宝宝档案」 | `1005` 名字为空或超 20 字；`3008` 配额满 |
 | 4 | 点「添加宝宝」→ 填名字 + 生日 → 保存 | 回首页，顶部宝宝栏出现 | `1006` 名字超 12 字；`1007` 生日非法；`3007` 不是 owner |
 | 4.1 | 宝宝栏点「档案」→ 改名 / 改生日 → 保存 | 回首页，宝宝栏与时间轴卡片上的孩子名一起变 | 只有一处变 → 名字被冗余存进了 `diary`，应该 join |
@@ -126,7 +135,7 @@ code = "mock:xxx"  →  openid = "xxx"（去掉前缀）
 | 现象 | 原因 | 处理 |
 |---|---|---|
 | 每次进来都是新用户 | `wx.login` 的 code 每次都不同，mock 模式下被当成不同 openid | 设 `devOpenid` |
-| `403 / 3003 账号未开通` | `registration_open=false` | 跑 `dev-enable-registration.py` |
+| `403 / 3003 这个手机号还没有被邀请` | 这个号没有有效邀请（准入只由邀请控制） | 跑 `dev-grant-invite.py --phone <号>`，或在「管理」页发一条 |
 | `429 / 6003` | 同一 IP 每小时发码超限（默认 10 条） | 等一小时，或改 `sms_hourly_per_ip` |
 | 真机请求超时 | `apiBaseUrl` 还是 `127.0.0.1`，或没开调试模式 | 换局域网 IP + 开调试模式 |
 | 验证码一直 `1001` | `captchaToken` 被复用；它是一次性的 | `auth.js` 已每次重取，别在页面里缓存 |

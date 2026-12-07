@@ -13,11 +13,11 @@
         </view>
     </block>
 
-    <!-- ==================== 邀请码：这个微信还没有账号 ==================== -->
+    <!-- ==================== 邀请码：管理员没拿到对方号码时的另一把钥匙 ==================== -->
     <block wx:elif="{{mode === 'invite'}}">
         <view class="hero">
-            <text class="hero-title">需要邀请码</text>
-            <text class="hero-sub">请输入邀请码。一个码只能进一个人，过期就用不了了。</text>
+            <text class="hero-title">输入邀请码</text>
+            <text class="hero-sub">管理员发来的 8 位码。一个码只能进一个人，过期就用不了了。</text>
         </view>
 
         <view class="form">
@@ -39,8 +39,7 @@
             <view class="alt-entry" bindtap="onSwitchMode" data-mode="password">我已经有账号，用密码登录</view>
 
             <view class="footer-note">
-                没有邀请码？联系发码给你的人。<br/>
-                其实直接用手机号就能进，不用等码。
+                没有码？让管理员按你的手机号发一条邀请，就能用手机号直接进。
             </view>
         </view>
     </block>
@@ -49,7 +48,7 @@
     <block wx:else>
         <view class="hero">
             <text class="hero-title">{{mode === 'password' ? '账号密码登录' : '手机号登录'}}</text>
-            <text class="hero-sub">{{mode === 'password' ? '换了手机、或想在别的设备上登录时用' : '没有账号会用这个手机号直接注册，已有的账号直接登录'}}</text>
+            <text class="hero-sub">{{mode === 'password' ? '换了手机、或想在别的设备上登录时用' : '管理员按你的手机号发过邀请，就能用这个号进入；已有账号直接登录'}}</text>
         </view>
 
         <view class="tabs">

@@ -30,7 +30,7 @@ miniprogram/
 │   ├── invites/        待处理邀请：接受/拒绝（「我的」页红点的数据源）
 │   ├── switches/       家庭开关：5 项 × 家长/小孩
 │   ├── family-settings/ 家庭设置（仅创建者）
-│   ├── admin/          管理员专区：注册邀请码（生成 / 列表 / 撤销）
+│   ├── admin/          管理员专区：注册邀请（发邀请码 / 按手机号邀请 / 列表 / 撤销）
 │   └── child-edit/     宝宝档案：加 / 改 / 删（无家庭时先建家庭）
 ├── utils/
 │   ├── request.js      唯一网络出口：解壳 {code,message,data}、抛业务错误、401 清 token
@@ -64,9 +64,10 @@ miniprogram/
   页面不要各记一套。"去记录"这类跨 tab 动作靠 `context.setIntent()` + 首页 onShow 消费。
 - **管理员入口只认 `GET /api/me` 的 `isAdmin`**：不要拿 `username === 'admin'` 猜，
   也不要在前端查角色表——角色是服务端的契约，前端只决定"画不画这个入口"。
-- **两套邀请不要混**：注册邀请码（`/admin/registration-invites`，管理员发，管"能不能成为用户"）
+- **两套邀请不要混**：注册邀请（`/admin/registration-invites`，管理员发，管"能不能成为用户"）
   与家庭邀请（`/families/{id}/invites`，创建者发，管"能不能进这个家庭"）。
-  登录页文案不得出现"向家庭创建者要注册码"这类说法。
+  前者有两种载体：`channel=code`（不绑对象，输 8 位码）与 `channel=phone`（绑一个手机号，
+  对方用这个号收短信进来）。登录页文案不得出现"向家庭创建者要注册码"这类说法。
 - **退出登录只能走 `auth.logout()`**：它会清会话并置 `manualLogout`。
   少了这个标志，页面 `onShow` 的静默登录会立刻把人登回来（表现为"点了没反应"）。
 - **换绑微信是替换不是追加**：`/me/wechat/rebind` 之后旧微信就进不来了，所以
@@ -81,9 +82,9 @@ miniprogram/
 - **手机号那一屏共用同一个 `bindWechat` 开关，但不用取 code**：`ticket` 里已经有 openid，
   给 `auth.verifyLoginCode` 传布尔即可。新建账号无论如何都会绑当前微信（不绑下次进不来），
   所以这个勾选只对"老账号登录"生效，文案里要写清楚。
-- **准入默认走手机号**：`needInvite` 时进 `phone` 模式，邀请码只是"我有邀请码"的备选。
-  后端两个开关别混：`registration_open` 管静默登录自动建号（默认关），
-  `phone_register_open` 管手机号注册（默认开）。
+- **准入只由邀请控制**：`needInvite` 时进 `phone` 模式（最常见的邀请方式是管理员按号发），
+  邀请码只是"我有邀请码"的备选。**手机号不是自助注册开关**——没被邀请的号发码即 `403/3003`，
+  前端不要写"没有账号会自动注册"这种无条件承诺。`registration_open`（静默登录自动建号）默认关。
 - **家庭切换的两处口径一致**：首页是「切换家庭 ▾」（`families.length > 1` 才画），
   「我的」是同一条件下的家庭列表。切家庭必须**连带换 `childId`**（新家庭没有宝宝就置空），
   否则首页/相册会拿别的家庭的孩子去请求。
@@ -140,9 +141,9 @@ miniprogram/
 2. AppID 当前为测试号 `touristappid`，正式联调前替换为真实 AppID
 3. 本地开发勾选「不校验合法域名、web-view（业务域名）、TLS 版本以及 HTTPS 证书」
 
-完整联调步骤（起后端、开注册开关、验证码从哪看、已知坑）见
+完整联调步骤（起后端、发邀请、验证码从哪看、已知坑）见
 [docs/dev-qa.md](docs/dev-qa.md)。三个最容易卡住人的点先记住：
 
 - `bootRun` 的工作目录是 `server/bootstrap`，SQLite 文件在 `server/bootstrap/data/` 下
-- `registration_open` 默认 `false`，新手机号必得 `403/3003`
+- 准入只由邀请控制：新手机号没被邀请必得 `403/3003`，先跑 `server/scripts/dev-grant-invite.py`
 - mock 模式下 `wx.login` 的 code 每次都不同 → 每次都是新用户，必须用 `devOpenid`

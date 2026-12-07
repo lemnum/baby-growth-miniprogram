@@ -1,15 +1,20 @@
 const api = require('../../utils/api');
 
 /**
- * 管理员专区（V1）：**只做注册邀请码**。
+ * 管理员专区（V1）：**只做注册邀请**。
  *
  * 为什么只做这一件：后端现在只有 `/api/admin/registration-invites` 三个接口。
  * 用户管理、系统配置、审计那些连接口都没有，画出来就是一排点了必然 404 的死按钮——
  * 比"没有这个页面"更伤信任。
  *
- * 这一页必须讲清一件事：**注册码只管"能不能成为用户"，不管"进哪个家庭"**。
- * 对方拿着码注册完是"无家庭"状态，要家人再邀请一次才算进来。这个两步没说明白，
- * 管理员会以为"码发了、人也该进来了"，然后当成 bug 报上来。
+ * 这一页必须讲清一件事：**邀请只管"能不能成为用户"，不管"进哪个家庭"**。
+ * 对方拿着码（或用自己的手机号）注册完是"无家庭"状态，要家人再邀请一次才算进来。
+ * 这个两步没说明白，管理员会以为"邀请了、人也该进来了"，然后当成 bug 报上来。
+ *
+ * 邀请有两种载体，是同一件事的两把钥匙：
+ *   - 邀请码：生成 8 位码，口头念或截图发给对方；
+ *   - 手机号：填对方的号码，对方在登录页用这个号收短信进来。
+ * 手机号不是"允许自助注册"的开关——没被邀请的号，连验证码都收不到。
  */
 Page({
     data: {
@@ -26,6 +31,10 @@ Page({
 
         /** 生成选项（底部弹层的那个 sheet） */
         sheetOpen: false,
+        /** code | phone —— 弹层里选的是"用哪种载体邀请" */
+        channel: 'code',
+        /** phone 渠道下对方号码 */
+        targetPhone: '',
     },
 
     onShow() {
@@ -80,6 +89,19 @@ Page({
         this.setData({ sheetOpen: false });
     },
 
+    /** 切载体。切走时清掉另一种的输入，免得"看着是码、实际带着上次的号码"提交。 */
+    onSelectChannel(e) {
+        const channel = e.currentTarget.dataset.channel;
+        if (channel !== 'code' && channel !== 'phone') {
+            return;
+        }
+        this.setData({ channel });
+    },
+
+    onPhoneInput(e) {
+        this.setData({ targetPhone: (e.detail.value || '').trim() });
+    },
+
     /**
      * 三档预设，不做自由输入。
      *
@@ -91,16 +113,24 @@ Page({
         if (this.data.creating) {
             return;
         }
+        const { channel, targetPhone } = this.data;
+        if (channel === 'phone' && !/^1[3-9]\d{9}$/.test(targetPhone)) {
+            // 不关弹层：让管理员就地改一位，重新点一次
+            wx.showToast({ title: '请输入正确的手机号', icon: 'none' });
+            return;
+        }
+
         this.setData({ creating: true, sheetOpen: false });
         wx.showLoading({ title: '生成中', mask: true });
         try {
             const invite = await api.createRegistrationInvite({
-                channel: 'code',
+                channel,
+                targetValue: channel === 'phone' ? targetPhone : undefined,
                 ttlHours: preset.ttlHours,
                 maxUses: preset.maxUses,
             });
             wx.hideLoading();
-            this.setData({ latest: decorate(invite) });
+            this.setData({ latest: decorate(invite), targetPhone: '' });
             await this.load();
         } catch (err) {
             wx.hideLoading();
@@ -112,7 +142,8 @@ Page({
 
     onCopy() {
         const latest = this.data.latest;
-        if (!latest) {
+        // phone 渠道没有码可复制：对方只需要用自己的号登录
+        if (!latest || latest.isPhone) {
             return;
         }
         wx.setClipboardData({
@@ -128,13 +159,13 @@ Page({
      * 而"点了报错"会让人以为是网络问题，反复点。
      */
     onRevoke(e) {
-        const { id, code } = e.currentTarget.dataset;
+        const { id, display } = e.currentTarget.dataset;
         if (!id || this.data.revokingId) {
             return;
         }
         wx.showModal({
-            title: '撤销这个邀请码？',
-            content: `${code} 撤销后立即失效，已经用它注册的人不受影响。`,
+            title: '撤销这条邀请？',
+            content: `${display} 撤销后立即失效，已经用它注册的人不受影响。`,
             confirmText: '撤销',
             confirmColor: '#e05a5a',
             success: async (res) => {
@@ -176,6 +207,10 @@ const PRESETS = [
  *
  * `expired` / `usable` 都是服务端算好的派生值——**不要拿本地时间去比 `expireAt`**：
  * 手机时间不准会把一条过期码显示成"待使用"，而那就是"点了报错的死按钮"。
+ *
+ * 两种载体在这里收敛成 `display` 一个字段给 wxml 用：码显示码、手机号显示脱敏号码。
+ * 在模板里写 `item.channel === 'phone' ? ... : ...` 会把"哪种载体怎么展示"散到三个地方，
+ * 以后加第三种（比如邮箱）又得改一遍模板。
  */
 function decorate(item) {
     const used = item.usedCount || 0;
@@ -188,13 +223,31 @@ function decorate(item) {
     } else if (used >= max) {
         statusText = '已用完';
     }
+    const isPhone = item.channel === 'phone';
     return Object.assign({}, item, {
+        isPhone,
+        channelText: isPhone ? '手机号邀请' : '邀请码',
+        display: isPhone ? maskPhone(item.targetValue) : item.code,
         statusText,
         usable: Boolean(item.usable),
         usageText: `${used}/${max}`,
         expireText: formatTime(item.expireAt),
         createdText: formatTime(item.createdAt),
     });
+}
+
+/**
+ * 138****8000。
+ *
+ * 管理端显示脱敏号码而不是全号：管理员自己知道发给了谁，而这一屏常被截图发到家庭群里问
+ * "这个人怎么还没进来"。全号出现在截图里，等于把别人的手机号顺手传出去。
+ * 唯一需要全号的场景是"核对刚发的号码有没有打错"，那一步用刚生成的那条（`latest`）显示全号。
+ */
+function maskPhone(phone) {
+    if (!phone || phone.length < 7) {
+        return phone || '';
+    }
+    return `${phone.slice(0, 3)}****${phone.slice(-4)}`;
 }
 
 /** 本地时间 MM-DD HH:mm。只用于展示，任何"还能不能用"的判断都不走这里。 */

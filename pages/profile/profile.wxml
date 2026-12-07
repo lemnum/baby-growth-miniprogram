@@ -62,7 +62,7 @@
         </view>
 
         <view class="footer-note">
-            注册方式：{{me.registerSource === 'admin' ? '管理员创建' : (me.registerSource === 'invite' ? '邀请码注册' : '自助注册')}}
+            注册方式：{{me.registerSource === 'admin' ? '管理员创建' : (me.registerSource === 'invite' ? '邀请注册' : '自助注册')}}
         </view>
 
         <!-- 注销：单独放在最下面，和日常操作拉开距离 -->
