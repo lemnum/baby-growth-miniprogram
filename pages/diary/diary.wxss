@@ -124,22 +124,45 @@
 /* ---------------------------------------------------------------- 分享 */
 
 .share-row {
+    display: flex;
+    gap: 20rpx;
     margin-top: 40rpx;
 }
 
-.share-btn {
+.share-btn,
+.poster-btn {
+    flex: 1;
     height: 80rpx;
     line-height: 80rpx;
     padding: 0;
-    background: #fff;
-    color: #ff9f43;
-    border: 1rpx solid #ffd9a8;
+    text-align: center;
     border-radius: 16rpx;
     font-size: 28rpx;
 }
 
+.share-btn {
+    background: #fff;
+    color: #ff9f43;
+    border: 1rpx solid #ffd9a8;
+}
+
+.poster-btn {
+    background: #fff;
+    color: #666;
+    border: 1rpx solid #e5e5e5;
+}
+
 .share-btn::after {
     border: none;
+}
+
+/* 离屏画布：不要用 display:none，节点尺寸会变成 0，canvas 画不出来 */
+.poster-canvas {
+    position: fixed;
+    left: -2000px;
+    top: 0;
+    width: 750px;
+    height: 1100px;
 }
 
 /* ---------------------------------------------------------------- 编辑 */

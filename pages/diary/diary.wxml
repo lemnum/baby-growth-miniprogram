@@ -161,7 +161,11 @@
             <!-- 家庭内转发：open-type=share 才会触发 onShareAppMessage，不能靠 bindtap -->
             <view wx:if="{{state === 'ready'}}" class="share-row">
                 <button class="share-btn" open-type="share">分享给家人</button>
+                <view class="poster-btn" bindtap="onSavePoster">保存成长卡片</view>
             </view>
+
+            <!-- 海报画布：离屏放着，只在点「保存成长卡片」时绘制 -->
+            <canvas wx:if="{{state === 'ready'}}" type="2d" id="poster" class="poster-canvas"></canvas>
 
             <!-- canEdit / canDelete 由服务端算好：本人+非审核中、本人走开关或创建者 -->
             <view wx:if="{{diary.canEdit || diary.canDelete}}" class="actions">

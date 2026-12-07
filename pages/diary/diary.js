@@ -75,6 +75,8 @@ Page({
 
     /** 正在抽上传队列（不进 data：它只用于拦重复进入循环，不影响渲染） */
     uploadingEdit: false,
+    /** 正在生成海报（防止连点生成多张、抢同一个 canvas） */
+    generatingPoster: false,
     /** 进编辑态那一刻的图片 id 数组，用来判断"用户到底有没有换图" */
     originFileIds: [],
 
@@ -118,6 +120,257 @@ Page({
     goLogin() {
         const redirect = `/pages/diary/diary?familyId=${this.data.familyId}&diaryId=${this.data.diaryId}`;
         wx.navigateTo({ url: `/pages/login/login?redirect=${encodeURIComponent(redirect)}` });
+    },
+
+    // ------------------------------------------------------- 成长卡片（海报）
+
+    /**
+     * 生成一张可以保存到相册、再发给亲友的成长卡片。
+     *
+     * 不做公开链接、不做朋友圈：图片离开小程序后就是一张普通图片，
+     * 既满足"发给不在家庭里的亲友看"，又不把私密日记暴露成可访问页面。
+     */
+    onSavePoster() {
+        if (this.generatingPoster) {
+            return;
+        }
+        this.generatingPoster = true;
+        wx.showLoading({ title: '生成中', mask: true });
+        this.renderPoster()
+            .then((tempPath) => {
+                wx.hideLoading();
+                return image.saveToAlbum(tempPath, { successText: '成长卡片已保存' });
+            })
+            .catch((err) => {
+                wx.hideLoading();
+                if (!privacy.isCancel(err)) {
+                    wx.showToast({ title: '生成失败，请重试', icon: 'none' });
+                }
+            })
+            .finally(() => {
+                this.generatingPoster = false;
+            });
+    },
+
+    renderPoster() {
+        const diary = this.data.diary;
+        if (!diary) {
+            return Promise.reject(new Error('日记还没加载'));
+        }
+        return new Promise((resolve, reject) => {
+            wx.createSelectorQuery()
+                .select('#poster')
+                .fields({ node: true, size: true })
+                .exec((res) => {
+                    const node = res && res[0] && res[0].node;
+                    if (!node) {
+                        reject(new Error('画布还没准备好'));
+                        return;
+                    }
+                    this.drawPoster(node, diary).then(resolve).catch(reject);
+                });
+        });
+    },
+
+    async drawPoster(canvas, diary) {
+        const W = 750;
+        const H = 1100;
+        const dpr = (wx.getWindowInfo ? wx.getWindowInfo().pixelRatio : 2) || 2;
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+        ctx.textBaseline = 'top';
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, W, H);
+
+        // 头部：宝宝名 + 日期
+        ctx.fillStyle = '#222222';
+        ctx.font = '600 36px "PingFang SC", sans-serif';
+        ctx.fillText(diary.childName || '宝宝', 48, 56);
+        ctx.fillStyle = '#999999';
+        ctx.font = '24px "PingFang SC", sans-serif';
+        ctx.fillText(`${this.data.dayText} ${this.data.clockText}`, 48, 108);
+
+        ctx.fillStyle = '#ffb74d';
+        ctx.fillRect(48, 150, 64, 4);
+
+        // 主图（没有图就画一块暖色底，不让海报开天窗）
+        const imageY = 182;
+        const imageW = 654;
+        const imageH = 560;
+        let image = null;
+        const first = (diary.images || [])[0];
+        if (first) {
+            try {
+                image = await this.loadPosterImage(canvas, api.mediaUrl(first.previewUrl || first.url));
+            } catch (e) {
+                image = null;
+            }
+        }
+        if (image) {
+            ctx.save();
+            this.roundRectPath(ctx, 48, imageY, imageW, imageH, 24);
+            ctx.clip();
+            this.drawCover(ctx, image, 48, imageY, imageW, imageH);
+            ctx.restore();
+        } else {
+            const gradient = ctx.createLinearGradient(48, imageY, 48 + imageW, imageY + imageH);
+            gradient.addColorStop(0, '#fff3e0');
+            gradient.addColorStop(1, '#ffe0b2');
+            ctx.fillStyle = gradient;
+            this.roundRectPath(ctx, 48, imageY, imageW, imageH, 24);
+            ctx.fill();
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#ff9f43';
+            ctx.font = '600 96px "PingFang SC", sans-serif';
+            ctx.fillText('♥', 48 + imageW / 2, imageY + imageH / 2 - 70);
+            ctx.fillStyle = '#b98345';
+            ctx.font = '28px "PingFang SC", sans-serif';
+            ctx.fillText(this.data.dayText, 48 + imageW / 2, imageY + imageH / 2 + 40);
+            ctx.textAlign = 'left';
+        }
+
+        // 多图时标一下张数，别让人以为只有一张
+        const count = diary.imageCount || (diary.images || []).length;
+        if (count > 1) {
+            ctx.fillStyle = 'rgba(0,0,0,0.55)';
+            this.roundRectPath(ctx, 48 + imageW - 128, imageY + imageH - 56, 108, 36, 18);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '22px "PingFang SC", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${count} 张`, 48 + imageW - 74, imageY + imageH - 47);
+            ctx.textAlign = 'left';
+        }
+
+        // 标题与正文：按字符折行，截断时补省略号
+        let y = imageY + imageH + 48;
+        const title = (diary.title || '').trim();
+        if (title) {
+            ctx.fillStyle = '#222222';
+            ctx.font = '600 40px "PingFang SC", sans-serif';
+            const lines = this.wrapText(ctx, title, imageW, 2);
+            lines.forEach((line) => {
+                ctx.fillText(line, 48, y);
+                y += 54;
+            });
+            y += 6;
+        }
+        const body = (diary.textContent || '').trim();
+        if (body) {
+            ctx.fillStyle = '#666666';
+            ctx.font = '28px "PingFang SC", sans-serif';
+            this.wrapText(ctx, body, imageW, 3).forEach((line) => {
+                ctx.fillText(line, 48, y);
+                y += 44;
+            });
+        }
+
+        // 底部：来源 + 私密提示
+        ctx.fillStyle = '#ff9f43';
+        ctx.font = '600 26px "PingFang SC", sans-serif';
+        ctx.fillText('宝宝成长日记', 48, H - 64);
+        ctx.fillStyle = '#bbbbbb';
+        ctx.font = '22px "PingFang SC", sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('家庭私密记录', W - 48, H - 62);
+        ctx.textAlign = 'left';
+
+        return new Promise((resolve, reject) => {
+            wx.canvasToTempFilePath({
+                canvas,
+                x: 0,
+                y: 0,
+                width: W,
+                height: H,
+                destWidth: W * 2,
+                destHeight: H * 2,
+                fileType: 'jpg',
+                quality: 0.92,
+                success: (res) => resolve(res.tempFilePath),
+                fail: reject,
+            });
+        });
+    },
+
+    /** 先下载成本地文件再交给 canvas：网络图直接 createImage 在部分机型上不认 */
+    loadPosterImage(canvas, src) {
+        return new Promise((resolve, reject) => {
+            wx.getImageInfo({
+                src,
+                success: (info) => {
+                    const img = canvas.createImage();
+                    img.onload = () => resolve(Object.assign(img, {
+                        naturalWidth: info.width,
+                        naturalHeight: info.height,
+                    }));
+                    img.onerror = reject;
+                    img.src = info.path;
+                },
+                fail: reject,
+            });
+        });
+    },
+
+    roundRectPath(ctx, x, y, width, height, radius) {
+        const r = Math.min(radius, width / 2, height / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + width, y, x + width, y + height, r);
+        ctx.arcTo(x + width, y + height, x, y + height, r);
+        ctx.arcTo(x, y + height, x, y, r);
+        ctx.arcTo(x, y, x + width, y, r);
+        ctx.closePath();
+    },
+
+    /** 等比铺满并居中裁切，避免宝宝照片被拉变形 */
+    drawCover(ctx, image, x, y, width, height) {
+        const iw = image.naturalWidth || image.width;
+        const ih = image.naturalHeight || image.height;
+        const scale = Math.max(width / iw, height / ih);
+        const sw = width / scale;
+        const sh = height / scale;
+        const sx = (iw - sw) / 2;
+        const sy = (ih - sh) / 2;
+        ctx.drawImage(image, sx, sy, sw, sh, x, y, width, height);
+    },
+
+    /** 按字符折行；超过 maxLines 时把最后一行裁到能放下省略号 */
+    wrapText(ctx, text, maxWidth, maxLines) {
+        const chars = Array.from(text);
+        const lines = [];
+        let line = '';
+        let index = 0;
+        while (index < chars.length) {
+            const next = line + chars[index];
+            if (ctx.measureText(next).width <= maxWidth) {
+                line = next;
+                index += 1;
+                continue;
+            }
+            if (!line) {
+                line = chars[index];
+                index += 1;
+            }
+            lines.push(line);
+            line = '';
+            if (lines.length === maxLines) {
+                break;
+            }
+        }
+        if (lines.length < maxLines && line) {
+            lines.push(line);
+        }
+        if (index < chars.length && lines.length > 0) {
+            let last = lines[lines.length - 1];
+            while (last && ctx.measureText(`${last}…`).width > maxWidth) {
+                last = last.slice(0, -1);
+            }
+            lines[lines.length - 1] = `${last}…`;
+        }
+        return lines;
     },
 
     onPullDownRefresh() {
