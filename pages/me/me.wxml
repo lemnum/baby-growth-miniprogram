@@ -3,163 +3,100 @@
         <text class="state-title">正在加载</text>
     </view>
 
-    <!-- 注销成功：停 3 秒再回首页，让人看清"已经提交"这件事 -->
-    <view wx:elif="{{state === 'deactivated'}}" class="state-box">
-        <text class="state-title">注销申请已提交</text>
-        <text class="state-sub">账号已停用，这个微信和密码都不能再登录。账号资料将在 15 个工作日内清除。</text>
-    </view>
-
     <view wx:elif="{{state === 'error'}}" class="state-box">
         <text class="state-title">{{errorText}}</text>
         <view class="state-button" bindtap="onRetry">重试</view>
     </view>
 
-    <block wx:else>
-        <!-- 资料 -->
-        <view class="card">
-            <view class="row" bindtap="onOpenUsername">
-                <text class="row-label">用户名</text>
-                <text class="row-value">{{me.username}}</text>
-                <text wx:if="{{me.usernameChangeable}}" class="row-action">修改</text>
-            </view>
-            <view class="hint">家人用这个用户名邀请你加入家庭。只能修改一次。</view>
-
-            <view class="divider" />
-
-            <view class="row" bindtap="onOpenNickname">
-                <text class="row-label">昵称</text>
-                <text class="row-value">{{me.nickname || '未设置'}}</text>
-                <text class="row-action">修改</text>
-            </view>
-            <view class="hint">在日记、评论里显示的名字。</view>
-        </view>
-
-        <!-- 两条逃生通道 -->
-        <view class="card">
-            <view class="row" bindtap="onOpenPassword">
-                <text class="row-label">密码</text>
-                <text class="row-value {{me.hasPassword ? '' : 'muted'}}">{{me.hasPassword ? '已设置' : '未设置'}}</text>
-                <text class="row-action">{{me.hasPassword ? '修改' : '设置'}}</text>
-            </view>
-
-            <view class="divider" />
-
-            <view class="row" bindtap="{{me.wechatBound ? '' : 'onBindWechat'}}">
-                <text class="row-label">微信</text>
-                <text class="row-value {{me.wechatBound ? '' : 'muted'}}">{{me.wechatBound ? '已绑定' : '未绑定'}}</text>
-                <text wx:if="{{!me.wechatBound}}" class="row-action">绑定</text>
-            </view>
-
-            <view wx:if="{{!me.hasPassword && !me.wechatBound}}" class="warn">
-                这个账号没有密码、也没绑微信，换台设备就进不来了。建议补一个。
-            </view>
-            <view wx:else class="hint">
-                绑了微信之后，这个微信打开小程序会直接进入本账号，不用再输密码。
-            </view>
-        </view>
-
-        <view class="footer-note">
-            注册方式：{{me.registerSource === 'admin' ? '管理员创建' : (me.registerSource === 'invite' ? '邀请码注册' : '自助注册')}}
-        </view>
-
-        <!-- 注销：单独放在最下面，和日常操作拉开距离 -->
-        <view class="card card-danger" bindtap="onOpenDeactivate">
-            <view class="row">
-                <text class="row-label row-label-danger">注销账号</text>
-                <text class="row-value muted">账号停用、数据清除</text>
-                <text class="row-action">申请</text>
-            </view>
-            <view class="hint">注销后这个微信和密码都不能再登录，账号资料会在 15 个工作日内清除。你写过的日记仍留在家庭里，家人还能看到。</view>
-        </view>
-    </block>
-
-    <!-- ==================== 弹层 ==================== -->
-    <view wx:if="{{dialog}}" class="mask" bindtap="onMaskTap">
-        <view class="sheet" catchtap="">
-            <!-- 用户名 -->
-            <block wx:if="{{dialog === 'username'}}">
-                <text class="sheet-title">修改用户名</text>
-                <input
-                    class="sheet-input"
-                    maxlength="20"
-                    placeholder="4–20 位小写字母、数字、下划线"
-                    placeholder-class="placeholder"
-                    value="{{draft}}"
-                    bindinput="onDraftInput"
-                />
-                <text class="sheet-hint">只能修改一次，改完请告诉家人新的用户名。</text>
-            </block>
-
-            <!-- 昵称 -->
-            <block wx:elif="{{dialog === 'nickname'}}">
-                <text class="sheet-title">修改昵称</text>
-                <input
-                    class="sheet-input"
-                    maxlength="20"
-                    placeholder="最多 20 个字"
-                    placeholder-class="placeholder"
-                    value="{{draft}}"
-                    bindinput="onDraftInput"
-                />
-            </block>
-
-            <!-- 密码 -->
-            <block wx:elif="{{dialog === 'password'}}">
-                <text class="sheet-title">{{me.hasPassword ? '修改密码' : '设置密码'}}</text>
-                <input
-                    wx:if="{{me.hasPassword}}"
-                    class="sheet-input"
-                    password="{{true}}"
-                    maxlength="64"
-                    placeholder="原密码"
-                    placeholder-class="placeholder"
-                    value="{{oldPassword}}"
-                    bindinput="onOldPasswordInput"
-                />
-                <input
-                    class="sheet-input"
-                    password="{{true}}"
-                    maxlength="64"
-                    placeholder="新密码，至少 8 位"
-                    placeholder-class="placeholder"
-                    value="{{newPassword}}"
-                    bindinput="onNewPasswordInput"
-                />
-                <text class="sheet-hint">不能全是数字，也不能和用户名相同。</text>
-            </block>
-
-            <!-- 注销：冷静期到了才能点确认 -->
-            <block wx:else>
-                <text class="sheet-title">申请注销账号</text>
-                <view class="danger-body">
-                    <text class="danger-line">注销后这个微信和密码都不能再登录，所有接口立即失效。</text>
-                    <text class="danger-line">账号资料将在 15 个工作日内清除；你写过的日记仍留在家庭里，家人还能看到。</text>
-                    <text class="danger-line strong">注销不能自己撤销。</text>
-                </view>
-
-                <view class="countdown-box">
-                    <text wx:if="{{countdown > 0}}" class="countdown-number">{{countdown}}</text>
-                    <text wx:if="{{countdown > 0}}" class="countdown-hint">秒后可以确认，先想想还有没有别的办法（比如让家人改密码）。</text>
-                    <text wx:else class="countdown-ready">可以确认了</text>
-                </view>
-
-                <view class="sheet-actions">
-                    <view class="sheet-button ghost" bindtap="onCancelDeactivate">取消</view>
-                    <view
-                        class="sheet-button danger {{countdown > 0 || submitting ? 'disabled' : ''}}"
-                        bindtap="onConfirmDeactivate"
-                    >
-                        {{submitting ? '提交中…' : (countdown > 0 ? '等待 ' + countdown + ' 秒' : '确认注销')}}
-                    </view>
-                </view>
-            </block>
-
-            <view wx:if="{{dialog !== 'deactivate'}}" class="sheet-actions">
-                <view class="sheet-button ghost" bindtap="onCloseDialog">取消</view>
-                <view class="sheet-button primary {{submitting ? 'disabled' : ''}}" bindtap="onSubmitDialog">
-                    {{submitting ? '保存中…' : '保存'}}
-                </view>
-            </view>
-        </view>
+    <view wx:elif="{{state === 'needLogin'}}" class="state-box">
+        <text class="state-title">还没有登录</text>
+        <text class="state-sub">登录后才能看到自己的家庭</text>
+        <view class="state-button" bindtap="onOpenLogin">去登录</view>
     </view>
+
+    <block wx:else>
+        <!-- 账号：点进去才是用户名 / 昵称 / 密码 / 微信 / 注销 -->
+        <view class="user-card" bindtap="onOpenProfile">
+            <view class="avatar">{{initial}}</view>
+            <view class="user-main">
+                <text class="user-name">{{me.nickname || me.username}}</text>
+                <text class="user-handle">@{{me.username}}</text>
+            </view>
+            <text class="chev">›</text>
+        </view>
+
+        <!-- 当前家庭：切换是低频动作，放在这张卡上而不是单独一页 -->
+        <view wx:if="{{current}}" class="card">
+            <view class="card-head">
+                <text class="card-title">{{current.name}}</text>
+                <text wx:if="{{families.length > 1}}" class="card-action" bindtap="onSwitchFamily">切换 ▾</text>
+            </view>
+            <text class="card-meta">{{current.memberCount}} 位家人 · {{current.childCount}} 个宝宝{{current.role === 'owner' ? ' · 你是创建者' : ''}}</text>
+        </view>
+
+        <view wx:else class="card">
+            <view class="card-head">
+                <text class="card-title">还没有家庭</text>
+            </view>
+            <text class="card-meta">创建一个，或者让家人用你的用户名邀请你</text>
+            <view class="card-cta" bindtap="onCreateFamily">创建家庭</view>
+        </view>
+
+        <!-- 家庭组 -->
+        <view wx:if="{{current}}" class="group">
+            <view class="row" bindtap="onOpenChildProfile">
+                <text class="row-label">{{current.childCount ? '宝宝档案' : '添加宝宝'}}</text>
+                <text class="row-value">{{current.childCount ? current.childCount + ' 个' : '还没有'}}</text>
+                <text class="chev">›</text>
+            </view>
+            <view class="divider" />
+            <view class="row" bindtap="onOpenMembers">
+                <text class="row-label">家庭成员</text>
+                <text class="row-value">{{current.memberCount}} 人</text>
+                <text class="chev">›</text>
+            </view>
+            <block wx:if="{{current.role === 'owner'}}">
+                <view class="divider" />
+                <view class="row" bindtap="onOpenFamilySettings">
+                    <text class="row-label">家庭设置</text>
+                    <text class="row-value">名称 · 权限 · 删除</text>
+                    <text class="chev">›</text>
+                </view>
+            </block>
+        </view>
+
+        <!-- 内容组 -->
+        <view wx:if="{{current}}" class="group">
+            <view class="row" bindtap="onOpenInvites">
+                <text class="row-label">待处理邀请</text>
+                <text wx:if="{{pendingCount > 0}}" class="badge">{{pendingCount}}</text>
+                <text wx:else class="row-value">无</text>
+                <text class="chev">›</text>
+            </view>
+            <view class="divider" />
+            <view class="row" bindtap="onOpenRecycle">
+                <text class="row-label">最近删除</text>
+                <text class="row-value">可恢复</text>
+                <text class="chev">›</text>
+            </view>
+        </view>
+
+        <!-- 管理员专区：只有 isAdmin 才渲染，普通用户看不到这一组 -->
+        <view wx:if="{{me.isAdmin}}" class="group">
+            <view class="row" bindtap="onOpenAdmin">
+                <text class="row-label">管理员专区</text>
+                <text class="row-value">注册邀请码</text>
+                <text class="chev">›</text>
+            </view>
+        </view>
+
+        <view class="group">
+            <view class="row" bindtap="onLogout">
+                <text class="row-label danger">退出登录</text>
+                <text class="chev">›</text>
+            </view>
+        </view>
+
+        <view class="footer-note">用户名、密码与微信绑定在顶部头像里</view>
+    </block>
 </view>

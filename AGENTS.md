@@ -17,8 +17,11 @@ miniprogram/
 ├── app.json            页面注册、窗口样式
 ├── app.wxss            全局样式
 ├── pages/
-│   ├── index/          首页：我的家庭 → 宝宝栏 → 日记瀑布流
-│   ├── login/          手机号 + 验证码（静默登录后的绑定步骤）
+│   ├── index/          首页 Tab：当前家庭 → 宝宝栏 → 日记瀑布流（唯一有切换入口的页）
+│   ├── album/          相册 Tab：按月宫格 + 年份/月份筛选（读共享上下文，不接 query）
+│   ├── me/             我的 Tab：账号卡 → 当前家庭 → 家庭组 → 内容组 → 管理员专区 / 退出
+│   ├── profile/        账号资料：用户名 / 昵称 / 密码 / 微信绑定与换绑 / 注销
+│   ├── login/          登录：邀请码 / 手机号 / 账号密码 / 主动退出后的选择态
 │   ├── post/           发日记
 │   ├── diary/          日记详情 + 就地编辑（文字与图片） + 删除（进回收站）
 │   ├── recycle/        最近删除：列表 + 恢复
@@ -26,10 +29,13 @@ miniprogram/
 │   ├── invite/         邀请家人：发起 + 已发出的（可撤销）
 │   ├── invites/        待处理邀请：接受/拒绝（「我的」页红点的数据源）
 │   ├── switches/       家庭开关：5 项 × 家长/小孩
-│   └── child-edit/     加宝宝（无家庭时先建家庭）
+│   ├── family-settings/ 家庭设置（仅创建者）
+│   ├── admin/          管理员专区：注册邀请码（生成 / 列表 / 撤销）
+│   └── child-edit/     宝宝档案：加 / 改 / 删（无家庭时先建家庭）
 ├── utils/
 │   ├── request.js      唯一网络出口：解壳 {code,message,data}、抛业务错误、401 清 token
-│   ├── auth.js         静默登录 / 发码 / 校验码；ensureLogin 单飞
+│   ├── auth.js         静默登录 / 发码 / 校验码 / 退出；ensureLogin 单飞
+│   ├── context.js      当前家庭与宝宝（首页、相册、我的共用一份）+ 跨 tab 一次性意图
 │   ├── api.js          业务接口薄封装（字段名对齐 docs/api 契约）
 │   ├── image.js        保存到相册（含授权）+ 上传失败文案
 │   └── format.js       年龄、日期、首字
@@ -53,6 +59,25 @@ miniprogram/
 - 登录相关一律走 `utils/auth.js`：并发场景用 `ensureLogin()`（单飞），不要自己发 `/auth/login/silent`。
 - **权限判断不要写在前端**：详情返回的 `canEdit` / `canDelete`、家庭列表的 `writable` 都是服务端算好的，
   前端只决定"按钮渲不渲染"。走到 403 说明前端漏判了，不要在 catch 里补救。
+- **tabBar 只有三个页（首页 / 相册 / 我的）**。tab 页之间只能 `wx.switchTab`，
+  **不能 `navigateTo`，也带不了 query 参数**；"当前家庭 / 宝宝"一律走 `utils/context.js`，
+  页面不要各记一套。"去记录"这类跨 tab 动作靠 `context.setIntent()` + 首页 onShow 消费。
+- **管理员入口只认 `GET /api/me` 的 `isAdmin`**：不要拿 `username === 'admin'` 猜，
+  也不要在前端查角色表——角色是服务端的契约，前端只决定"画不画这个入口"。
+- **两套邀请不要混**：注册邀请码（`/admin/registration-invites`，管理员发，管"能不能成为用户"）
+  与家庭邀请（`/families/{id}/invites`，创建者发，管"能不能进这个家庭"）。
+  登录页文案不得出现"向家庭创建者要注册码"这类说法。
+- **退出登录只能走 `auth.logout()`**：它会清会话并置 `manualLogout`。
+  少了这个标志，页面 `onShow` 的静默登录会立刻把人登回来（表现为"点了没反应"）。
+- **换绑微信是替换不是追加**：`/me/wechat/rebind` 之后旧微信就进不来了，所以
+  ①必须已有密码（否则 1038）②确认弹窗要把"原微信将不能登录"写清楚。
+  绑定（首次）与换绑是两个接口，别用布尔参数合成一个。
+- **换绑的回执是 `{ me, token }`，新 token 必须存回本地**（`auth.saveSession`）。
+  它会 `token_version + 1` 把签发过的 token 全部作废，**包括发起换绑的这台设备**——
+  不存新的，换绑成功的那一刻用户自己先收到 401/2003。任何把换绑当成"纯 MeView"用的代码都是 bug。
+- **登录页的「用本微信直接进入」默认勾上**，勾着就把 `wx.login` 的 code 作为
+  `bindWechatCode` 随密码提交。取不到 code 就**不登录**（不要"绑不上也照登"的静默降级）。
+  勾了但服务端回 5013，提示"取消勾选后可以只用密码登录"。
 - `PUT` 是**整包替换**：编辑时漏传 `title` 会把标题清空，提交前两个字段都要带上。
 - 图片是**两阶段**：先用 `api.uploadImage()` 逐张传拿 `fileId`，发布时把 id 数组放进 `fileIds`。
   **不要传 `imageCount`**（服务端从图里数），也不要在页面里自己拼 `/files/...` 的域名——

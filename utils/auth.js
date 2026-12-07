@@ -14,12 +14,36 @@ const { request } = require('./request');
  */
 let inflight = null;
 
+/** 「本人主动退出」的标志。与 token 分开存：token 被清掉不等于这个人想退出。 */
+const MANUAL_LOGOUT_KEY = 'manualLogout';
+
+function setManualLogout(on) {
+    const app = getApp();
+    app.globalData.manualLogout = Boolean(on);
+    if (on) {
+        wx.setStorageSync(MANUAL_LOGOUT_KEY, true);
+    } else {
+        wx.removeStorageSync(MANUAL_LOGOUT_KEY);
+    }
+}
+
+function isManualLogout() {
+    const app = getApp();
+    if (app.globalData.manualLogout) {
+        return true;
+    }
+    return wx.getStorageSync(MANUAL_LOGOUT_KEY) === true;
+}
+
 function saveSession(token, userId) {
     const app = getApp();
     app.globalData.token = token || '';
     app.globalData.userId = userId || null;
     wx.setStorageSync('token', token || '');
     wx.setStorageSync('userId', userId || '');
+    // 任何一条成功登录都意味着"不想退出了"，标志必须在这里统一清掉：
+    // 散在各登录分支里迟早漏一个，表现是"登进去了但下次打开又停在登录页"
+    setManualLogout(false);
 }
 
 function clearSession() {
@@ -141,12 +165,20 @@ async function silentLogin() {
 
 /**
  * 确保已登录。已有 token 直接返回；否则触发（或复用）一次静默登录。
- * @returns {Promise<{needPhone:boolean, ticket?:string, token?:string, userId?:number}>}
+ *
+ * 判定顺序不可调换：**token 优先，其次「本人主动退出」**。
+ * 退出标志排在静默登录之前，否则小程序会把刚退出的人立刻登回来。
+ *
+ * @returns {Promise<{needLogin?:boolean, needPhone?:boolean, needInvite?:boolean,
+ *   ticket?:string, token?:string, userId?:number}>}
  */
 function ensureLogin() {
     const app = getApp();
     if (app.globalData.token) {
         return Promise.resolve({ needPhone: false, token: app.globalData.token, userId: app.globalData.userId });
+    }
+    if (isManualLogout()) {
+        return Promise.resolve({ needLogin: true, needPhone: false, needInvite: false });
     }
     if (inflight) {
         return inflight;
@@ -162,6 +194,22 @@ function ensureLogin() {
 function relogin() {
     clearSession();
     return ensureLogin();
+}
+
+/**
+ * 退出登录。
+ *
+ * 服务端没有 `token_version`，token 签发出去撤不回，所以这里只做两件事：
+ * 清本地会话 + 置「主动退出」标志。**标志是关键**——不置的话下一次 `onShow`
+ * 静默登录会立刻把人登回来，用户看到的就是"点了没反应"。
+ *
+ * 之后进入登录页的 `choose` 态：要么用本微信重新进入（这是大多数人的下一步），
+ * 要么用账号密码换成另一个账号。
+ */
+function logout() {
+    clearSession();
+    setManualLogout(true);
+    wx.reLaunch({ url: '/pages/login/login?manual=1' });
 }
 
 /**
@@ -200,11 +248,22 @@ async function verifyLoginCode(phone, code, ticket) {
  * 失败一律 1034「用户名或密码不正确」，不区分用户名不存在与密码错——前端别按码分支给不同提示，
  * 分支本身就是给爆破者的信息。429/6004 是限流，提示"稍后再试"即可。
  */
-async function loginByPassword(username, password) {
+/**
+ * 用户名 + 密码登录。
+ *
+ * @param {string} username
+ * @param {string} password
+ * @param {string} [bindWechatCode] 登录页勾了「绑定当前微信」时传进来（`wx.login` 的 code）。
+ *   传了就把这个微信绑到账号上（换绑语义：旧微信失去入口），下次打开直接静默登录。
+ *   **绑定在服务端是密码校验通过之后才做的**，所以不存在"用错密码把微信号抢走"。
+ */
+async function loginByPassword(username, password, bindWechatCode) {
     const data = await request({
         url: '/auth/login/password',
         method: 'POST',
-        data: { username, password },
+        data: bindWechatCode
+            ? { username, password, bindWechatCode }
+            : { username, password },
     });
     saveSession(data.token, data.userId);
     return data;
@@ -235,12 +294,22 @@ module.exports = {
     ensureLogin,
     silentLogin,
     relogin,
+    logout,
+    isManualLogout,
     sendLoginCode,
     verifyLoginCode,
     loginByPassword,
     registerByInvite,
     loginCode,
     me,
+    /**
+     * 换掉本地会话里的 token。
+     *
+     * 存在的理由是**换绑微信**：服务端会把签发过的 token 全部作废（含当前这台设备的），
+     * 回执里带一张新的。没有这个出口的话，像 `profile.onRebindWechat` 这样的地方
+     * 就只能自己去碰 `getApp().globalData` 和 storage，漏写一处就是"换绑成功即掉线"。
+     */
+    saveSession,
     clearSession,
     isAccountDead,
     backToHome,

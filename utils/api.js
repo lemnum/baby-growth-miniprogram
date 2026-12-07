@@ -37,7 +37,12 @@ async function call(options) {
         if (!err.isAuth) {
             throw err;
         }
-        await auth.relogin();
+        const login = await auth.relogin();
+        // 主动退出后不该有任何请求在飞；真出现了也别在无 token 状态重试，
+        // 那样只会拿第二个 401，把"已退出"变成一个看不懂的错误态
+        if (login && login.needLogin) {
+            throw err;
+        }
         return request(options);
     }
 }
@@ -570,10 +575,13 @@ function confirmDeleteFamily(familyId) {
 
 /**
  * 当前账号资料 → `{ id, username, nickname, status, registerSource, registeredAt,
- *                   usernameChangeCount, usernameChangeable, hasPassword, wechatBound }`
+ *                   usernameChangeCount, usernameChangeable, hasPassword, wechatBound, isAdmin }`
  *
  * `hasPassword` / `wechatBound` 是一对"逃生通道"：两个都为 false 意味着这个账号
  * 只能靠当前设备的登录态进来，换设备就再也进不去——页面必须提示他去补一个。
+ *
+ * `isAdmin` 是渲染管理员专区的**唯一依据**：前端不要拿 username==='admin' 去猜，
+ * 改一次用户名就废，而且角色本来就不是前端该算的东西。
  */
 function me() {
     return call({ url: '/me' });
@@ -605,6 +613,23 @@ function bindWechat(code) {
 }
 
 /**
+ * 换绑微信 → `{ me, token }`。**替换而不是追加**：换完之后旧微信既进不来、手上的 token 也立刻作废。
+ *
+ * 前置条件：账号必须已有密码（否则 400/1038）。原因很实：换绑让旧微信立刻失去入口，
+ * 账号要是没密码，换台设备就永久进不来，而本产品没有找回通道。
+ *
+ * **返回的 `token` 必须存回本地**：换绑会让服务端把签发过的 token 全部作废——包括发起
+ * 这次换绑的这台设备（它用的也是旧 token）。不存新的，下一步任何请求都是 401/2003，
+ * 表现是"换绑成功的那一刻自己先掉线"。
+ *
+ * 和 `bindWechat` 分开而不是加一个 replace 参数：两者失败分支不同（1038 vs 5013），
+ * 合成一个接口会让前端靠布尔去猜该提示什么。
+ */
+function rebindWechat(code) {
+    return call({ url: '/me/wechat/rebind', method: 'POST', data: { code } });
+}
+
+/**
  * 申请注销账号（软停用）。
  *
  * 服务端只把 `status` 改成 disabled，**不删数据**：日记和评论属于家庭，
@@ -615,6 +640,41 @@ function bindWechat(code) {
  */
 function deactivate() {
     return call({ url: '/me/deactivate', method: 'POST' });
+}
+
+// ---------------------------------------------------------------- 管理员：注册邀请码
+//
+// ⚠️ 这是**平台准入**，和 `/families/{id}/invites`（家庭邀请）是两套东西：
+//   这里决定"能不能成为用户"，那里决定"能不能进这个家庭"，权限主体也不同。
+//   发码成功不代表对方能进家庭——他注册完是"无家庭"状态，还要家人再邀请一次。
+
+/** 注册邀请码列表（最多 100 条，按创建时间倒序，含已用/已撤销/已过期） */
+function registrationInvites() {
+    return call({ url: '/admin/registration-invites' });
+}
+
+/**
+ * 生成一条注册邀请码。
+ * `channel` 默认 `code`（不绑对象，谁拿到谁用）；`phone`/`email` 由配置决定是否开放，
+ * 关掉时返回 400/1030，不是"接口不存在"。
+ * @param {{channel?:string, ttlHours?:number, maxUses?:number}} options
+ */
+function createRegistrationInvite(options) {
+    const { channel = 'code', ttlHours, maxUses } = options || {};
+    return call({
+        url: '/admin/registration-invites',
+        method: 'POST',
+        data: {
+            channel,
+            ...(ttlHours != null ? { ttlHours } : {}),
+            ...(maxUses != null ? { maxUses } : {}),
+        },
+    });
+}
+
+/** 撤销。已用完/已撤销/已过期会 409/5011——重试永远不会成功，别给重试按钮。 */
+function revokeRegistrationInvite(inviteId) {
+    return call({ url: `/admin/registration-invites/${inviteId}`, method: 'DELETE' });
 }
 
 module.exports = {
@@ -666,5 +726,9 @@ module.exports = {
     updateMe,
     setPassword,
     bindWechat,
+    rebindWechat,
     deactivate,
+    registrationInvites,
+    createRegistrationInvite,
+    revokeRegistrationInvite,
 };

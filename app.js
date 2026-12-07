@@ -42,6 +42,24 @@ App({
         token: '',
         userId: null,
 
+        /**
+         * 本人主动点过「退出登录」。
+         *
+         * 小程序一打开就静默登录，所以"退出"如果不拦一下，页面 onShow 时
+         * `ensureLogin` 又把人登回来了——表现是"按钮点完没反应"。
+         * 这个标志落在 storage 里，冷启动也有效；**任何一次成功登录都会清掉它**（见 utils/auth.js）。
+         */
+        manualLogout: false,
+
+        /**
+         * 当前家庭 / 宝宝。首页与相册共用这一份（见 utils/context.js）。
+         *
+         * tab 页之间 `switchTab` 不能带参数，所以上下文只能走全局 + storage；
+         * 页面自己不要再各记一套，否则"首页切了宝宝、相册还是旧的"。
+         */
+        familyId: null,
+        childId: null,
+
         /** 需要登录时的票据，只在登录页用；10 分钟过期 */
         loginTicket: '',
 
@@ -57,6 +75,7 @@ App({
     onLaunch() {
         const token = wx.getStorageSync('token');
         const userId = wx.getStorageSync('userId');
+        this.globalData.manualLogout = wx.getStorageSync('manualLogout') === true;
         if (token) {
             this.globalData.token = token;
             this.globalData.userId = userId || null;

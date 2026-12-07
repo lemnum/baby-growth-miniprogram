@@ -8,16 +8,25 @@
     <view wx:elif="{{state === 'error'}}" class="state-box">
         <view class="state-icon">!</view>
         <text class="state-title">{{errorText}}</text>
-        <text class="state-hint">网络或服务暂时不可用，稍后再试；反复失败请联系家人</text>
+        <text class="state-hint">网络或服务暂时不可用，稍后再试；反复失败请联系管理员</text>
         <view class="state-button" bindtap="onRetry">重试</view>
+    </view>
+
+    <!-- 主动退出：停在空态，不自动跳登录页（退出是主动行为，紧跟一个登录页像是没退成功） -->
+    <view wx:elif="{{state === 'loggedOut'}}" class="state-box">
+        <view class="state-icon">🔒</view>
+        <text class="state-title">已退出登录</text>
+        <text class="state-hint">用微信或账号密码重新进入</text>
+        <view class="state-button" bindtap="onOpenLogin">去登录</view>
     </view>
 
     <view wx:elif="{{state === 'noFamily'}}" class="state-box">
         <view class="state-icon">🏠</view>
-        <text class="state-title">还没有属于你们的家庭</text>
-        <text class="state-hint">创建一个家庭，就可以开始记录宝宝成长了</text>
+        <text class="state-title">还没有加入任何家庭</text>
+        <text class="state-hint">创建一个家庭就可以开始记录；也可以让家人用你的用户名邀请你加入</text>
         <view class="state-button" bindtap="onCreateFamily">创建家庭</view>
-        <view class="state-link" bindtap="onOpenMe">我的账号</view>
+        <!-- 管理员本来就可能没有家庭，不给入口这个号看起来就只是个空账号 -->
+        <view wx:if="{{isAdmin}}" class="state-link" bindtap="onOpenAdmin">管理员专区</view>
     </view>
 
     <view wx:elif="{{state === 'noChild'}}" class="state-box">
@@ -25,7 +34,6 @@
         <text class="state-title">{{currentFamilyName}} 还没有宝宝档案</text>
         <text class="state-hint">添加宝宝后就能发布第一条日记</text>
         <view class="state-button" bindtap="onAddChild">添加宝宝</view>
-        <view class="state-link" bindtap="onOpenMe">我的账号</view>
     </view>
 
     <block wx:else>
@@ -34,12 +42,12 @@
             <image wx:if="{{currentFamilyCover}}" class="family-bar-bg" src="{{currentFamilyCover}}" mode="aspectFill" />
             <view class="family-bar-inner">
                 <text class="family-name">{{currentFamilyName}}</text>
+                <!--
+                    这里只留"切换"。成员 / 最近删除 / 家庭设置都迁到了「我的」：
+                    低频入口占着首页最贵的一行，而且每点一次都要多跳一层。
+                -->
                 <view class="family-actions">
-                    <text wx:if="{{families.length > 1}}" class="family-switch" bindtap="onSwitchFamily">切换 ▾</text>
-                    <text class="family-people" bindtap="onOpenMembers">成员</text>
-                    <text class="family-album" bindtap="onOpenAlbum">相册</text>
-                    <text class="family-bin" bindtap="onOpenRecycle">最近删除</text>
-                    <text class="family-me" bindtap="onOpenMe">我的</text>
+                    <text wx:if="{{families.length > 1}}" class="family-switch" bindtap="onSwitchFamily">切换家庭 ▾</text>
                 </view>
             </view>
         </view>

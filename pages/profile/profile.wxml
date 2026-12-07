@@ -1,0 +1,168 @@
+<view class="page">
+    <view wx:if="{{state === 'loading'}}" class="state-box">
+        <text class="state-title">正在加载</text>
+    </view>
+
+    <!-- 注销成功：停 3 秒再回首页，让人看清"已经提交"这件事 -->
+    <view wx:elif="{{state === 'deactivated'}}" class="state-box">
+        <text class="state-title">注销申请已提交</text>
+        <text class="state-sub">账号已停用，这个微信和密码都不能再登录。账号资料将在 15 个工作日内清除。</text>
+    </view>
+
+    <view wx:elif="{{state === 'error'}}" class="state-box">
+        <text class="state-title">{{errorText}}</text>
+        <view class="state-button" bindtap="onRetry">重试</view>
+    </view>
+
+    <block wx:else>
+        <!-- 资料 -->
+        <view class="card">
+            <view class="row" bindtap="onOpenUsername">
+                <text class="row-label">用户名</text>
+                <text class="row-value">{{me.username}}</text>
+                <text wx:if="{{me.usernameChangeable}}" class="row-action">修改</text>
+            </view>
+            <view class="hint">家人用这个用户名邀请你加入家庭。只能修改一次。</view>
+
+            <view class="divider" />
+
+            <view class="row" bindtap="onOpenNickname">
+                <text class="row-label">昵称</text>
+                <text class="row-value">{{me.nickname || '未设置'}}</text>
+                <text class="row-action">修改</text>
+            </view>
+            <view class="hint">在日记、评论里显示的名字。</view>
+        </view>
+
+        <!-- 两条逃生通道 -->
+        <view class="card">
+            <view class="row" bindtap="onOpenPassword">
+                <text class="row-label">密码</text>
+                <text class="row-value {{me.hasPassword ? '' : 'muted'}}">{{me.hasPassword ? '已设置' : '未设置'}}</text>
+                <text class="row-action">{{me.hasPassword ? '修改' : '设置'}}</text>
+            </view>
+
+            <view class="divider" />
+
+            <view class="row" bindtap="{{me.wechatBound ? 'onRebindWechat' : 'onBindWechat'}}">
+                <text class="row-label">微信</text>
+                <text class="row-value {{me.wechatBound ? '' : 'muted'}}">{{me.wechatBound ? '已绑定' : '未绑定'}}</text>
+                <text class="row-action">{{me.wechatBound ? '换绑' : '绑定'}}</text>
+            </view>
+
+            <view wx:if="{{!me.hasPassword && !me.wechatBound}}" class="warn">
+                这个账号没有密码、也没绑微信，换台设备就进不来了。建议补一个。
+            </view>
+            <view wx:elif="{{me.wechatBound}}" class="hint">
+                这个微信打开小程序会直接进入本账号。换了手机或微信号，用账号密码登进来后可以「换绑」——换绑之后原微信将不能再登录。
+            </view>
+            <view wx:else class="hint">
+                绑了微信之后，这个微信打开小程序会直接进入本账号，不用再输密码。
+            </view>
+        </view>
+
+        <view class="footer-note">
+            注册方式：{{me.registerSource === 'admin' ? '管理员创建' : (me.registerSource === 'invite' ? '邀请码注册' : '自助注册')}}
+        </view>
+
+        <!-- 注销：单独放在最下面，和日常操作拉开距离 -->
+        <view class="card card-danger" bindtap="onOpenDeactivate">
+            <view class="row">
+                <text class="row-label row-label-danger">注销账号</text>
+                <text class="row-value muted">账号停用、数据清除</text>
+                <text class="row-action">申请</text>
+            </view>
+            <view class="hint">注销后这个微信和密码都不能再登录，账号资料会在 15 个工作日内清除。你写过的日记仍留在家庭里，家人还能看到。</view>
+        </view>
+    </block>
+
+    <!-- ==================== 弹层 ==================== -->
+    <view wx:if="{{dialog}}" class="mask" bindtap="onMaskTap">
+        <view class="sheet" catchtap="">
+            <!-- 用户名 -->
+            <block wx:if="{{dialog === 'username'}}">
+                <text class="sheet-title">修改用户名</text>
+                <input
+                    class="sheet-input"
+                    maxlength="20"
+                    placeholder="4–20 位小写字母、数字、下划线"
+                    placeholder-class="placeholder"
+                    value="{{draft}}"
+                    bindinput="onDraftInput"
+                />
+                <text class="sheet-hint">只能修改一次，改完请告诉家人新的用户名。</text>
+            </block>
+
+            <!-- 昵称 -->
+            <block wx:elif="{{dialog === 'nickname'}}">
+                <text class="sheet-title">修改昵称</text>
+                <input
+                    class="sheet-input"
+                    maxlength="20"
+                    placeholder="最多 20 个字"
+                    placeholder-class="placeholder"
+                    value="{{draft}}"
+                    bindinput="onDraftInput"
+                />
+            </block>
+
+            <!-- 密码 -->
+            <block wx:elif="{{dialog === 'password'}}">
+                <text class="sheet-title">{{me.hasPassword ? '修改密码' : '设置密码'}}</text>
+                <input
+                    wx:if="{{me.hasPassword}}"
+                    class="sheet-input"
+                    password="{{true}}"
+                    maxlength="64"
+                    placeholder="原密码"
+                    placeholder-class="placeholder"
+                    value="{{oldPassword}}"
+                    bindinput="onOldPasswordInput"
+                />
+                <input
+                    class="sheet-input"
+                    password="{{true}}"
+                    maxlength="64"
+                    placeholder="新密码，至少 8 位"
+                    placeholder-class="placeholder"
+                    value="{{newPassword}}"
+                    bindinput="onNewPasswordInput"
+                />
+                <text class="sheet-hint">不能全是数字，也不能和用户名相同。</text>
+            </block>
+
+            <!-- 注销：冷静期到了才能点确认 -->
+            <block wx:else>
+                <text class="sheet-title">申请注销账号</text>
+                <view class="danger-body">
+                    <text class="danger-line">注销后这个微信和密码都不能再登录，所有接口立即失效。</text>
+                    <text class="danger-line">账号资料将在 15 个工作日内清除；你写过的日记仍留在家庭里，家人还能看到。</text>
+                    <text class="danger-line strong">注销不能自己撤销。</text>
+                </view>
+
+                <view class="countdown-box">
+                    <text wx:if="{{countdown > 0}}" class="countdown-number">{{countdown}}</text>
+                    <text wx:if="{{countdown > 0}}" class="countdown-hint">秒后可以确认，先想想还有没有别的办法（比如让家人改密码）。</text>
+                    <text wx:else class="countdown-ready">可以确认了</text>
+                </view>
+
+                <view class="sheet-actions">
+                    <view class="sheet-button ghost" bindtap="onCancelDeactivate">取消</view>
+                    <view
+                        class="sheet-button danger {{countdown > 0 || submitting ? 'disabled' : ''}}"
+                        bindtap="onConfirmDeactivate"
+                    >
+                        {{submitting ? '提交中…' : (countdown > 0 ? '等待 ' + countdown + ' 秒' : '确认注销')}}
+                    </view>
+                </view>
+            </block>
+
+            <view wx:if="{{dialog !== 'deactivate'}}" class="sheet-actions">
+                <view class="sheet-button ghost" bindtap="onCloseDialog">取消</view>
+                <view class="sheet-button primary {{submitting ? 'disabled' : ''}}" bindtap="onSubmitDialog">
+                    {{submitting ? '保存中…' : '保存'}}
+                </view>
+            </view>
+        </view>
+    </view>
+</view>

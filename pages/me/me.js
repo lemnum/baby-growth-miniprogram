@@ -1,80 +1,119 @@
 const api = require('../../utils/api');
 const auth = require('../../utils/auth');
+const context = require('../../utils/context');
+const { initial } = require('../../utils/format');
 
 /**
- * 注销冷静期（秒）。60 秒不是仪式感：注销是这一页唯一不可撤销的操作，
- * 值得让人停一下、看清"数据 15 个工作日后清除"这句话。
- */
-const COOLDOWN_SECONDS = 60;
-
-/**
- * 「我的」：账号资料 + 两条逃生通道（密码、微信）。
+ * 「我的」Tab：账号 → 当前家庭 → 家庭组 → 内容组 → 其他。
  *
- * 这一页存在的核心理由不是"看看我是谁"，而是：
- *   1. **用户名要能看到**。注册时它是自动生成的（`user_` + 8 位数字），而家庭邀请按用户名定向。
- *      看不到就没法念给家人，也就没法被邀请进来。
- *   2. **要能补一条腿**。微信注册的人没密码，密码注册的人没绑微信。
- *      两个都没有 = 换设备就再也进不来，而项目没有任何找回手段（没有短信通道）。
+ * 这一页是**入口的集散地**，不是表单页。用户名 / 密码 / 微信 / 注销那些低频但必须存在的
+ * 东西全部收进 `pages/profile`——一页塞 8 个入口等于没有入口，长辈根本找不到"家庭成员"在哪。
  *
- * 用户名只能改一次：它是别人用来找你的标识，允许无限改等于让"按用户名邀请"变成猜谜。
+ * 家庭管理的入口全部挂在这里（05 §5 的决定）：家庭是上下文而不是内容容器，
+ * 低频操作不该在首页占一行。
  */
 Page({
     data: {
+        /** loading | needLogin | error | ready（ready 里再用 current 是否为空区分无家庭） */
         state: 'loading',
         errorText: '',
+
         me: null,
+        /** 头像首字：昵称优先，没有就用用户名 */
+        initial: '',
 
-        /** '' | username | nickname | password | deactivate */
-        dialog: '',
-        draft: '',
-        oldPassword: '',
-        newPassword: '',
-        submitting: false,
+        families: [],
+        /** 当前家庭：{ familyId, name, role, memberCount, childCount, children } */
+        current: null,
 
-        /** 注销冷静期剩余秒数。0 = 可以确认 */
-        countdown: 0,
+        /** 收到的待处理邀请条数（红点） */
+        pendingCount: 0,
     },
-
-    /**
-     * 冷静期截止时间戳（毫秒）。放实例上而不是 data：
-     * 它是"什么时候能点"，不是"要渲染什么"；真正的倒计时数字才进 data。
-     * 存时间戳而不是递减计数，切后台再回来才不会停在半路。
-     */
-    confirmAt: 0,
-    tickTimer: null,
-    leaveTimer: null,
 
     onShow() {
         this.load();
-        // 弹层开着的时候切后台再回来：timer 被系统停了，按时间戳重新起
-        if (this.data.dialog === 'deactivate') {
-            this.startCountdown();
-        }
     },
 
-    onHide() {
-        this.stopCountdown();
-    },
-
-    onUnload() {
-        this.stopCountdown();
-        if (this.leaveTimer) {
-            clearTimeout(this.leaveTimer);
-            this.leaveTimer = null;
-        }
+    onPullDownRefresh() {
+        this.load().finally(() => wx.stopPullDownRefresh());
     },
 
     async load() {
+        this.setData({ state: this.data.me ? this.data.state : 'loading', errorText: '' });
         try {
-            const me = await api.me();
-            this.setData({ state: 'ready', me });
+            const login = await auth.ensureLogin();
+            // 未登录 / 待激活 / 刚退出：这一页只给一个「去登录」，不自己弹登录页——
+            // 它是 tab，用户点过来时不该被莫名弹走
+            if (login.needLogin || login.needPhone || login.needInvite) {
+                this.setData({ state: 'needLogin' });
+                return;
+            }
+
+            // 邀请条数失败不该拖垮整页：它只是红点
+            const [me, data, pending] = await Promise.all([
+                api.me(),
+                api.myFamilies(),
+                api.pendingInvites().catch(() => []),
+            ]);
+
+            const families = (data.families || []).map((family) => ({
+                familyId: family.familyId,
+                name: family.name,
+                role: family.role,
+                writable: family.writable,
+                memberCount: family.memberCount || 0,
+                children: family.children || [],
+                childCount: (family.children || []).length,
+            }));
+
+            const current = this.pickFamily(families);
+
+            this.setData({
+                state: 'ready',
+                me,
+                initial: initial(me.nickname || me.username || '我'),
+                families,
+                current,
+                pendingCount: (pending || []).length,
+            });
+
+            // 上下文对齐：这里选出来的家庭就是首页/相册该看的那个。
+            // 页面只是"读"上下文，但读完之后必须把失效的部分修好，否则相册会一直空着。
+            if (current) {
+                const saved = context.get();
+                const child = current.children.find((item) => item.id === saved.childId)
+                    || current.children[0]
+                    || null;
+                context.set({
+                    familyId: current.familyId,
+                    familyName: current.name,
+                    childId: child ? child.id : null,
+                    childName: child ? child.name : '',
+                });
+            } else {
+                // 一个家庭都没有：清掉可能指向"已被移出/已删除"的旧上下文
+                context.clear();
+            }
         } catch (err) {
             if (err.isAuth) {
-                wx.navigateTo({ url: '/pages/login/login' });
+                this.setData({ state: 'needLogin' });
                 return;
             }
             this.setData({ state: 'error', errorText: err.message || '加载失败' });
         }
+    },
+
+    /** 上下文里的家庭优先；其次第一个可写的；最后第一个（全部只读时也得能看） */
+    pickFamily(families) {
+        if (!families.length) {
+            return null;
+        }
+        const savedId = context.get().familyId;
+        const saved = families.find((item) => item.familyId === savedId);
+        if (saved) {
+            return saved;
+        }
+        return families.find((item) => item.writable) || families[0];
     },
 
     onRetry() {
@@ -82,215 +121,160 @@ Page({
         this.load();
     },
 
-    // ------------------------------------------------------------------ 弹层
-
-    onOpenUsername() {
-        this.setData({ dialog: 'username', draft: this.data.me.username, submitting: false });
+    onOpenLogin() {
+        wx.navigateTo({ url: '/pages/login/login' });
     },
 
-    onOpenNickname() {
-        this.setData({ dialog: 'nickname', draft: this.data.me.nickname || '', submitting: false });
+    // ------------------------------------------------------------------ 账号
+
+    onOpenProfile() {
+        wx.navigateTo({ url: '/pages/profile/profile' });
     },
 
-    onOpenPassword() {
-        this.setData({ dialog: 'password', oldPassword: '', newPassword: '', submitting: false });
-    },
+    // ------------------------------------------------------------------ 家庭
 
-    onCloseDialog() {
-        if (this.data.submitting) {
+    onSwitchFamily() {
+        const { families, current } = this.data;
+        if (families.length < 2) {
             return;
         }
-        this.stopCountdown();
-        this.setData({ dialog: '', countdown: 0 });
-    },
-
-    /** 弹层背景点击关闭，但别让面板上的点击冒泡上来 */
-    onMaskTap() {
-        this.onCloseDialog();
-    },
-
-    onDraftInput(e) {
-        this.setData({ draft: e.detail.value || '' });
-    },
-
-    onOldPasswordInput(e) {
-        this.setData({ oldPassword: e.detail.value || '' });
-    },
-
-    onNewPasswordInput(e) {
-        this.setData({ newPassword: e.detail.value || '' });
-    },
-
-    async onSubmitDialog() {
-        const { dialog, submitting } = this.data;
-        if (submitting) {
-            return;
-        }
-        if (dialog === 'username') {
-            await this.saveUsername();
-        } else if (dialog === 'nickname') {
-            await this.saveNickname();
-        } else if (dialog === 'password') {
-            await this.savePassword();
-        }
-    },
-
-    async saveUsername() {
-        const username = (this.data.draft || '').trim().toLowerCase();
-        if (!/^[a-z0-9_]{4,20}$/.test(username)) {
-            wx.showToast({ title: '4–20 位，只能用小写字母、数字和下划线', icon: 'none' });
-            return;
-        }
-        this.setData({ submitting: true });
-        try {
-            const me = await api.updateMe({ username });
-            this.setData({ me, dialog: '' });
-            wx.showToast({ title: '已保存', icon: 'success' });
-        } catch (err) {
-            if (err.code === 3016) {
-                // 已经改过一次：关掉弹层并刷新，按钮会自己消失
-                this.setData({ dialog: '' });
-                await this.load();
-                wx.showModal({ title: '不能修改', content: err.message, showCancel: false });
-            } else if (err.code === 5012) {
-                wx.showToast({ title: '这个用户名已被占用', icon: 'none' });
-            } else {
-                wx.showToast({ title: err.message || '保存失败', icon: 'none' });
-            }
-        } finally {
-            this.setData({ submitting: false });
-        }
-    },
-
-    async saveNickname() {
-        const nickname = (this.data.draft || '').trim();
-        this.setData({ submitting: true });
-        try {
-            const me = await api.updateMe({ nickname });
-            this.setData({ me, dialog: '' });
-            wx.showToast({ title: '已保存', icon: 'success' });
-        } catch (err) {
-            wx.showToast({ title: err.message || '保存失败', icon: 'none' });
-        } finally {
-            this.setData({ submitting: false });
-        }
-    },
-
-    async savePassword() {
-        const { oldPassword, newPassword } = this.data;
-        if (newPassword.length < 8) {
-            wx.showToast({ title: '密码至少 8 位', icon: 'none' });
-            return;
-        }
-        this.setData({ submitting: true });
-        try {
-            const me = await api.setPassword({ oldPassword: oldPassword || null, newPassword });
-            this.setData({ me, dialog: '' });
-            wx.showToast({ title: '密码已保存', icon: 'success' });
-        } catch (err) {
-            if (err.code === 1035) {
-                wx.showToast({ title: '原密码不正确', icon: 'none' });
-            } else {
-                wx.showToast({ title: err.message || '保存失败', icon: 'none' });
-            }
-        } finally {
-            this.setData({ submitting: false });
-        }
-    },
-
-    // ------------------------------------------------------------------ 注销
-
-    onOpenDeactivate() {
-        this.confirmAt = Date.now() + COOLDOWN_SECONDS * 1000;
-        this.setData({
-            dialog: 'deactivate',
-            submitting: false,
-            countdown: COOLDOWN_SECONDS,
+        wx.showActionSheet({
+            itemList: families.map((item) => (current && item.familyId === current.familyId
+                ? `${item.name}（当前）`
+                : item.name)),
+            success: (res) => {
+                const picked = families[res.tapIndex];
+                if (!picked || (current && picked.familyId === current.familyId)) {
+                    return;
+                }
+                const child = picked.children[0] || null;
+                context.set({
+                    familyId: picked.familyId,
+                    familyName: picked.name,
+                    childId: child ? child.id : null,
+                    childName: child ? child.name : '',
+                });
+                this.setData({ current: picked });
+                // 首页/相册在 onShow 时自己读上下文重拉，这里不用逐页通知
+            },
         });
-        this.startCountdown();
     },
 
-    startCountdown() {
-        this.stopCountdown();
-        this.tickTimer = setInterval(() => {
-            const left = Math.max(0, Math.ceil((this.confirmAt - Date.now()) / 1000));
-            if (left !== this.data.countdown) {
-                this.setData({ countdown: left });
-            }
-            if (left === 0) {
-                this.stopCountdown();
-            }
-        }, 1000);
-    },
-
-    stopCountdown() {
-        if (this.tickTimer) {
-            clearInterval(this.tickTimer);
-            this.tickTimer = null;
-        }
-    },
-
-    onCancelDeactivate() {
-        if (this.data.submitting) {
-            return;
-        }
-        this.onCloseDialog();
+    onCreateFamily() {
+        wx.showModal({
+            title: '创建家庭',
+            editable: true,
+            placeholderText: '给家庭起个名字（1-20 字）',
+            success: async (res) => {
+                if (!res.confirm) {
+                    return;
+                }
+                const name = (res.content || '').trim();
+                if (!name) {
+                    wx.showToast({ title: '请填写家庭名称', icon: 'none' });
+                    return;
+                }
+                wx.showLoading({ title: '创建中', mask: true });
+                try {
+                    const created = await api.createFamily(name);
+                    wx.hideLoading();
+                    // 建完直接切过去：否则用户建完还停在"没有家庭"，会以为没成功
+                    if (created && created.familyId) {
+                        context.set({
+                            familyId: created.familyId,
+                            familyName: name,
+                            childId: null,
+                            childName: '',
+                        });
+                    }
+                    await this.load();
+                } catch (err) {
+                    wx.hideLoading();
+                    wx.showModal({ title: '无法创建', content: err.message, showCancel: false });
+                }
+            },
+        });
     },
 
     /**
-     * 确认注销。
-     *
-     * 服务端只做软停用，返回 200 后 token 立刻作废（拦截器每个请求都查 status），
-     * 所以这里必须"先清本地会话，再离开页面"，不能留任何还会发请求的东西在这页上。
+     * 宝宝档案：有宝宝就进当前宝宝那一屏，没有就是"添加宝宝"。
+     * 两个动作共用一个入口，因为对用户来说是同一件事——"管孩子"。
      */
-    async onConfirmDeactivate() {
-        if (this.data.countdown > 0 || this.data.submitting) {
+    onOpenChildProfile() {
+        const { current } = this.data;
+        if (!current) {
             return;
         }
-        this.setData({ submitting: true });
-        try {
-            await api.deactivate();
-        } catch (err) {
-            // 401 / 3001 / 3005 = 账号其实已经是停用状态（重复提交、或别的设备先注销了）。
-            // 目的已经达成，按成功走，别把一个已经办成的事报成失败。
-            if (!err.isAuth && !auth.isAccountDead(err)) {
-                this.setData({ submitting: false });
-                wx.showToast({ title: err.message || '提交失败，请稍后再试', icon: 'none' });
-                return;
-            }
-        }
-
-        this.stopCountdown();
-        auth.clearSession();
-        this.setData({ dialog: '', submitting: false, state: 'deactivated', countdown: 0 });
-
-        // 让成功文案停留 3 秒再走：太快闪回首页，用户会以为没成功
-        this.leaveTimer = setTimeout(() => {
-            this.leaveTimer = null;
-            auth.backToHome();
-        }, 3000);
+        const childId = context.get().childId || (current.children[0] && current.children[0].id);
+        const query = childId ? `&childId=${childId}` : '';
+        wx.navigateTo({
+            url: `/pages/child-edit/child-edit?familyId=${current.familyId}${query}`,
+        });
     },
 
-    // ------------------------------------------------------------------ 绑定微信
+    onOpenMembers() {
+        const { current } = this.data;
+        if (!current) {
+            return;
+        }
+        wx.navigateTo({
+            url: `/pages/members/members?familyId=${current.familyId}`
+                + `&familyName=${encodeURIComponent(current.name || '')}`,
+        });
+    },
+
+    onOpenFamilySettings() {
+        const { current } = this.data;
+        if (!current) {
+            return;
+        }
+        wx.navigateTo({
+            url: `/pages/family-settings/family-settings?familyId=${current.familyId}`
+                + `&familyName=${encodeURIComponent(current.name || '')}`,
+        });
+    },
+
+    // ------------------------------------------------------------------ 内容
+
+    onOpenInvites() {
+        wx.navigateTo({ url: '/pages/invites/invites' });
+    },
+
+    onOpenRecycle() {
+        const { current } = this.data;
+        if (!current) {
+            return;
+        }
+        wx.navigateTo({ url: `/pages/recycle/recycle?familyId=${current.familyId}` });
+    },
+
+    // ------------------------------------------------------------------ 其他
+
+    /** 管理员专区：入口按 `me.isAdmin` 渲染，页面自己还会再校验一次（403/3007） */
+    onOpenAdmin() {
+        wx.navigateTo({ url: '/pages/admin/admin' });
+    },
 
     /**
-     * 绑定当前微信。绑完之后这个微信打开小程序直接进，不用再输密码。
+     * 退出登录。
      *
-     * 这里必须**现场**调 `wx.login` 拿 code：让前端传 openid 等于让它能把自己绑到任意账号。
+     * 小程序会自动静默登录，所以"退出"不是把 token 扔掉就完了——
+     * 真正的开关是 `auth.logout()` 里那个 manualLogout 标志，否则页面一 onShow 又登回来了。
+     * 上下文也要清：这台设备之后可能是别人用。
      */
-    async onBindWechat() {
-        try {
-            const code = await auth.loginCode();
-            const me = await api.bindWechat(code);
-            this.setData({ me });
-            wx.showToast({ title: '已绑定', icon: 'success' });
-        } catch (err) {
-            if (err.code === 5013) {
-                // 家庭里一台平板全家用，这个微信往往已经被别人绑了
-                wx.showModal({ title: '无法绑定', content: err.message, showCancel: false });
-                return;
-            }
-            wx.showToast({ title: err.message || '绑定失败', icon: 'none' });
-        }
+    onLogout() {
+        wx.showModal({
+            title: '退出登录？',
+            content: '退出后需要重新登录才能查看家庭日记。',
+            confirmText: '退出',
+            confirmColor: '#e05a5a',
+            success: (res) => {
+                if (!res.confirm) {
+                    return;
+                }
+                context.clear();
+                auth.logout();
+            },
+        });
     },
 });

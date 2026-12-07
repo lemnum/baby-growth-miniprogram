@@ -1,12 +1,13 @@
 const api = require('../../utils/api');
 const auth = require('../../utils/auth');
+const context = require('../../utils/context');
 const { ageText, formatDay, initial } = require('../../utils/format');
 
 const PAGE_SIZE = 10;
 
 Page({
     data: {
-        /** loading | needLogin | error | noFamily | noChild | ready */
+        /** loading | needLogin | loggedOut | error | noFamily | noChild | ready */
         state: 'loading',
         errorText: '',
 
@@ -29,8 +30,11 @@ Page({
         hasMore: true,
         emptyTimeline: false,
 
-        /** 待处理邀请条数：「我的」还没做，先在首页给一个提醒入口 */
+        /** 待处理邀请条数。没有推送，这是唯一能让人想起去看一眼的地方 */
         pendingCount: 0,
+
+        /** 当前账号是不是管理员：「无家庭」空态里据此决定要不要给专区入口 */
+        isAdmin: false,
     },
 
     /** 游标：只放实例上，不进 data（setData 传输无意义） */
@@ -68,7 +72,13 @@ Page({
     },
 
     onShow() {
-        this.bootstrap();
+        // 相册空态的「去记录」跨 tab 回来：意图只消费一次，否则每次回首页都会弹发布页。
+        // 必须等 bootstrap 落地再唤起——首屏数据还没回来时 babies 是空的，点了也是空动作。
+        const intent = context.takeIntent();
+        const booting = Promise.resolve(this.bootstrap());
+        if (intent === 'publish') {
+            booting.then(() => this.onCreatePost());
+        }
     },
 
     onPullDownRefresh() {
@@ -94,6 +104,12 @@ Page({
 
         try {
             const login = await auth.ensureLogin();
+            // needLogin：本人刚点过「退出登录」。**停在空态**，不自动跳登录页——
+            // 退出是主动行为，紧接着弹一个登录页会让人以为没退成功。
+            if (login.needLogin) {
+                this.setData({ state: 'loggedOut' });
+                return;
+            }
             // needInvite：这个微信没账号且注册没开放；needPhone：待激活账号要验手机号。
             // 两者都得去登录页——但登录页看到的是两套不同的表单。
             if (login.needPhone || login.needInvite) {
@@ -105,6 +121,11 @@ Page({
             const data = await api.myFamilies();
             if (!data.families || data.families.length === 0) {
                 this.setData({ state: 'noFamily', families: [] });
+                // 上下文可能指着一个已经没了/被移出的家庭，留着会让相册一进来就 404
+                context.clear();
+                // 管理员的号往往本来就没有家庭，空态里给他一个专区入口，否则这个号
+                // 第一次进来只是个"什么都没有的空账号"。只在空态发，不在热路径上加请求。
+                this.loadAdminFlag();
                 return;
             }
 
@@ -120,6 +141,13 @@ Page({
                     writable: family.writable,
                     babies: [],
                 });
+                // 家庭在、宝宝还没建档：上下文只记家庭，宝宝留空
+                context.set({
+                    familyId: family.familyId,
+                    familyName: family.name,
+                    childId: null,
+                    childName: '',
+                });
                 return;
             }
 
@@ -130,11 +158,12 @@ Page({
                 ageText: ageText(child.birthday),
             }));
 
-            // 上次看的宝宝若还在这个家庭里就继续看它，否则回到第一个
-            const remembered = this.data.babies[this.data.currentBabyIndex];
+            // 当前宝宝来自共享上下文（首页与相册共用一份），不在这个家庭里就落回第一个。
+            // 不用 this.data 里的旧值：从别的家庭切回来时它是上一个家庭的孩子。
+            const rememberedId = context.get().childId;
             let index = 0;
-            if (remembered) {
-                const found = babies.findIndex((item) => item.id === remembered.id);
+            if (rememberedId) {
+                const found = babies.findIndex((item) => item.id === rememberedId);
                 index = found >= 0 ? found : 0;
             }
 
@@ -152,6 +181,12 @@ Page({
                 rightColumn: [],
                 emptyTimeline: false,
             });
+            context.set({
+                familyId: family.familyId,
+                familyName: family.name,
+                childId: babies[index].id,
+                childName: babies[index].name,
+            });
             this.cursor = { time: null, id: null };
             this.setData({ hasMore: true });
             await this.loadTimeline(true);
@@ -163,7 +198,12 @@ Page({
             }
         } catch (err) {
             if (err.isAuth) {
-                // 重登后仍 401：账号侧有问题（被删/被停用），回登录页
+                // 重登后仍 401：账号侧有问题（被删/被停用），回登录页。
+                // 主动退出后则停在空态，不要把一个已退出的账号再送去登录。
+                if (auth.isManualLogout()) {
+                    this.setData({ state: 'loggedOut' });
+                    return;
+                }
                 this.setData({ state: 'needLogin' });
                 wx.navigateTo({ url: '/pages/login/login' });
                 return;
@@ -174,13 +214,21 @@ Page({
         }
     },
 
-    /** 优先"刚加入的那个"，其次当前家庭，再次第一个可写的，最后第一个（全部冻结时也得能看） */
+    /** 优先"刚加入的那个"，其次上下文里的（可能在「我的」里切过），再次第一个可写的，最后第一个 */
     pickFamily(families) {
         if (this.preferredFamilyId) {
             const preferred = families.find((item) => item.familyId === this.preferredFamilyId);
             this.preferredFamilyId = null;
             if (preferred) {
                 return preferred;
+            }
+        }
+        // 上下文优先于 this.data：用户刚在「我的」里切了家庭，this.data 还是上一次的
+        const savedId = context.get().familyId;
+        if (savedId) {
+            const saved = families.find((item) => item.familyId === savedId);
+            if (saved) {
+                return saved;
             }
         }
         if (this.data.currentFamilyId) {
@@ -275,6 +323,16 @@ Page({
             emptyTimeline: false,
             hasMore: true,
         });
+        // 相册读的是同一份上下文，这里不写就等于没切（切了首页，相册还是上一个宝宝）
+        const baby = this.data.babies[index];
+        if (baby) {
+            context.set({
+                familyId: this.data.currentFamilyId,
+                familyName: this.data.currentFamilyName,
+                childId: baby.id,
+                childName: baby.name,
+            });
+        }
         this.cursor = { time: null, id: null };
         this.loadTimeline(true);
     },
@@ -310,6 +368,12 @@ Page({
                     emptyTimeline: false,
                     hasMore: true,
                     state: babies.length === 0 ? 'noChild' : 'ready',
+                });
+                context.set({
+                    familyId: picked.familyId,
+                    familyName: picked.name,
+                    childId: babies.length > 0 ? babies[0].id : null,
+                    childName: babies.length > 0 ? babies[0].name : '',
                 });
                 this.cursor = { time: null, id: null };
                 if (babies.length > 0) {
@@ -376,51 +440,32 @@ Page({
         }
     },
 
+    /**
+     * 无家庭空态里补一个管理员入口。
+     *
+     * 只在这个状态发，不放进 `bootstrap` 的主路径：正常用户每次 onShow 都多打一次
+     * `/me` 只为画一个自己永远看不到的入口，不划算。
+     */
+    async loadAdminFlag() {
+        try {
+            const me = await api.me();
+            this.setData({ isAdmin: Boolean(me && me.isAdmin) });
+        } catch (err) {
+            this.setData({ isAdmin: false });
+        }
+    },
+
     onOpenInvites() {
         wx.navigateTo({ url: '/pages/invites/invites' });
     },
 
-    /**
-     * 「我的」：用户名、昵称、密码、微信绑定。
-     *
-     * 不在家庭栏里也能进——没家庭的人更需要它（他得先看到自己的用户名，
-     * 家人才知道该邀请谁）。
-     */
-    onOpenMe() {
-        wx.navigateTo({ url: '/pages/me/me' });
+    onOpenLogin() {
+        wx.navigateTo({ url: '/pages/login/login' });
     },
 
-    onOpenMembers() {        if (!this.data.currentFamilyId) {
-            return;
-        }
-        wx.navigateTo({
-            url: `/pages/members/members?familyId=${this.data.currentFamilyId}`
-                + `&familyName=${encodeURIComponent(this.data.currentFamilyName || '')}`,
-        });
-    },
-
-    /** 回收站入口：只传 familyId，列表范围由服务端按"我写的/我删的"过滤 */
-    onOpenRecycle() {
-        if (!this.data.currentFamilyId) {
-            return;
-        }
-        wx.navigateTo({ url: `/pages/recycle/recycle?familyId=${this.data.currentFamilyId}` });
-    },
-
-    /**
-     * 相册入口：带上当前宝宝，这样点进去看到的就是"这个宝宝的相册"。
-     * 不带 childId 会变成全家所有宝宝的图混在一起——用户刚选过宝宝，预期不该是那样。
-     */
-    onOpenAlbum() {
-        const { currentFamilyId, babies, currentBabyIndex } = this.data;
-        if (!currentFamilyId) {
-            return;
-        }
-        const baby = babies[currentBabyIndex];
-        const query = baby
-            ? `familyId=${currentFamilyId}&childId=${baby.id}&childName=${encodeURIComponent(baby.name)}`
-            : `familyId=${currentFamilyId}`;
-        wx.navigateTo({ url: `/pages/album/album?${query}` });
+    /** 管理员专区：只在空态里出现，入口条件由 me.isAdmin 决定 */
+    onOpenAdmin() {
+        wx.navigateTo({ url: '/pages/admin/admin' });
     },
 
     /**

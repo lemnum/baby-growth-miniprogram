@@ -5,19 +5,24 @@
 ## 目录结构
 
 ```
-app.js / app.json / app.wxss    全局配置
-pages/index/                    首页：家庭栏 + 宝宝切换 + 时间轴瀑布流
-pages/login/                    登录（静默登录 + 短信绑定）
+app.js / app.json / app.wxss    全局配置（app.json 里有 3 个 tab + 图标）
+assets/tabbar/                  tabBar 图标（6 张 81×81 PNG，由 scripts/gen-tabbar-icons.py 生成）
+scripts/gen-tabbar-icons.py     图标生成脚本（改颜色/粗细只改这里，不要手改 PNG）
+pages/index/                    首页 Tab：家庭栏 + 宝宝切换 + 时间轴瀑布流
+pages/album/                    相册 Tab：按月分组的图片宫格
+pages/me/                       我的 Tab：账号卡 + 当前家庭 + 家庭组 + 管理员专区 + 退出登录
+pages/profile/                  账号资料：用户名 / 昵称 / 密码 / 微信绑定与换绑 / 注销
+pages/login/                    登录（邀请码 / 手机号 / 账号密码 / 退出后的选择态）
 pages/post/                     发布 / 编辑日记（图片压缩上传、两阶段提交）
 pages/diary/                    详情：图文、点赞、评论、引用、表情面板、删除
-pages/album/                    相册：按月分组的图片宫格（点开预览、长按回原记录）
 pages/child-edit/               宝宝档案（新建 / 编辑 / 删除 / 家人称谓）
 pages/recycle/                  最近删除（恢复 / 到期时间）
 pages/members/                  家庭成员（角色、移除、退出）
 pages/invite/ pages/invites/    发起邀请 / 待处理邀请
 pages/switches/                 家庭权限开关
 pages/family-settings/          家庭设置（转让创建者、申请删除、撤销）
-utils/                          request / api / auth / format / emoji
+pages/admin/                    管理员专区（注册邀请码生成 / 列表 / 撤销）
+utils/                          request / api / auth / context / format / emoji
 docs/dev-qa.md                  联调步骤与走查清单（含每条链路的失败排查）
 ```
 
@@ -30,10 +35,16 @@ docs/dev-qa.md                  联调步骤与走查清单（含每条链路的
 ## 现状
 
 - **没有 mock 数据**，所有页面都打真实接口（`../baby-growth/server`）。后端起不来时首页是错误态，不会假装有内容
-- 已实现：登录、家庭、成员/邀请/开关、宝宝档案（编辑/删除/家人称谓）、日记发布/详情/编辑/删除/回收站、点赞、评论、相册
+- 已实现：登录、登出、家庭、成员/邀请/开关、宝宝档案（编辑/删除/家人称谓）、日记发布/详情/编辑/删除/回收站、点赞、评论、相册、微信绑定与换绑、管理员注册邀请码
+- 导航：**3 个 tab**（首页 / 相册 / 我的），tabBar 有图标（`assets/tabbar/`）。家庭与宝宝是**共享上下文**（`utils/context.js`），
+  首页切的宝宝，相册与「我的」跟着变；tab 之间不能用 query 传参
+- **换绑微信后旧设备立刻掉线**：服务端把 `token_version + 1`，旧 token 下一个请求就 401/2003。
+  换绑接口回的是 `{ me, token }`，页面必须把新 token 存回本地（这是唯一会中途换 token 的业务）
+- **登录页「用本微信直接进入」默认勾上**：勾着时密码登录会顺带把这个微信绑到账号上
+  （换绑语义），下次打开直接静默登录
 - 逻辑层自测：`node ../.workbuddy/temp/mp-harness.js`，用 `wx` / `Page` 桩跑页面逻辑（不依赖微信运行时），
   断言"请求长什么样"和"状态机走没走对"；UI 靠开发者工具人眼过一遍
-- 未做：按年月跳转的相册导航、成长曲线、订阅消息、家庭封面与改名
+- 未做：按年月跳转的相册导航、成长曲线、订阅消息、家庭封面与改名（小程序端）、管理员用户管理（后端无接口）
 
 ## 仓库与相邻工程
 

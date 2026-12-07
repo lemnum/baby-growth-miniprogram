@@ -4,21 +4,22 @@ const RESEND_SECONDS = 60;
 const INVITE_CODE_LENGTH = 8;
 
 /**
- * 登录页：三种入口，同一页面切换。
+ * 登录页：四种入口，同一页面切换。
  *
+ *   choose    本人刚点过「退出登录」→ 停在选择态，**不自动静默登录**
  *   invite    这个微信没有账号，且注册没开放 → 输邀请码（后端 needInvite）
  *   phone     绑手机号（待激活账号，或注册开放时的新用户）
  *   password  用户名 + 密码（换了手机、或想在别的端登录时用）
  *
- * 为什么不是三个页面：三者互斥且都会回到同一个地方（首页），
- * 拆成三页就要处理"从哪来回哪去"，而用户其实只是在同一个门口换了一把钥匙。
+ * 为什么不是四个页面：它们互斥且都会回到同一个地方（首页），
+ * 拆成四页就要处理"从哪来回哪去"，而用户其实只是在同一个门口换了一把钥匙。
  *
  * 一条硬规则：**ticket 只在服务端给的时候才用**，前端从不自己拼 openid。
  * ticket 过期（2002）时重新走静默登录，而不是重试发短信。
  */
 Page({
     data: {
-        /** invite | phone | password */
+        /** choose | invite | phone | password */
         mode: 'phone',
         /** 这个微信还没账号 → 允许在 password 模式下切回邀请码 */
         inviteAvailable: false,
@@ -31,6 +32,14 @@ Page({
         inviteCode: '',
         username: '',
         password: '',
+        /**
+         * 密码登录时是否把当前微信绑到账号上（默认勾选）。
+         *
+         * 勾上 = 服务端在密码校验通过后顺手把微信绑上（**换绑语义**：旧微信失去入口），
+         * 下次打开静默登录直接进；不勾 = 纯密码登录，不动任何绑定关系
+         * （替家人登录看一眼时不该把人家账号的微信换掉）。
+         */
+        bindWechat: true,
 
         submitting: false,
         /** 本地联调提示：验证码只打在后端日志里 */
@@ -66,6 +75,14 @@ Page({
         }
 
         this.ticket = app.globalData.loginTicket || '';
+
+        // 主动退出后停在 choose 态：**不能**自动静默登录，
+        // 否则"退出"只是闪一下又进来了——这是这个页面唯一必须守住的分支。
+        if (auth.isManualLogout()) {
+            this.setData({ mode: 'choose', inviteAvailable: true });
+            return;
+        }
+
         if (app.globalData.needInvite) {
             this.setData({ mode: 'invite', inviteAvailable: true });
         }
@@ -103,7 +120,44 @@ Page({
         if (mode === 'invite' && !this.data.inviteAvailable) {
             return;
         }
+        // 从 choose 切到其他态时顺手把票据补上：没有票，手机号与邀请码两条路都走不了
+        if (!this.ticket && mode !== 'password') {
+            this.refreshTicket();
+        }
         this.setData({ mode });
+    },
+
+    /**
+     * 「用本微信进入」：从 choose 态走回静默登录。
+     *
+     * 这一步是显式的——用户点了才登。拿到 token 就进首页；拿到 needInvite / needPhone
+     * 就换成对应的表单（这个微信确实没有可用账号，而不是"退出失败"）。
+     */
+    async onUseThisWechat() {
+        if (this.data.submitting) {
+            return;
+        }
+        this.setData({ submitting: true });
+        wx.showLoading({ title: '正在进入', mask: true });
+        try {
+            const data = await auth.silentLogin();
+            wx.hideLoading();
+            if (data.token) {
+                this.goHome();
+                return;
+            }
+            // saveSession 没走到，manualLogout 还留着；用户接下来输完码/绑完手机号才算真正登录
+            this.ticket = data.ticket || '';
+            this.setData({
+                mode: data.needInvite ? 'invite' : 'phone',
+                inviteAvailable: true,
+            });
+        } catch (err) {
+            wx.hideLoading();
+            wx.showToast({ title: err.message || '登录失败', icon: 'none' });
+        } finally {
+            this.setData({ submitting: false });
+        }
     },
 
     // ------------------------------------------------------------------ 邀请码
@@ -270,8 +324,12 @@ Page({
         this.setData({ password: e.detail.value || '' });
     },
 
+    onToggleBindWechat() {
+        this.setData({ bindWechat: !this.data.bindWechat });
+    },
+
     async onPasswordSubmit() {
-        const { username, password, submitting } = this.data;
+        const { username, password, submitting, bindWechat } = this.data;
         if (submitting) {
             return;
         }
@@ -282,8 +340,24 @@ Page({
 
         this.setData({ submitting: true });
         wx.showLoading({ title: '登录中', mask: true });
+
+        // 先取 code 再提交：勾了就一定要绑上，取不到就不登录。
+        // 反过来（先登录、绑不上就算了）是最坏的一种"静默降级"——
+        // 用户以为绑上了，下次打开又回到登录页，而那时他已经记不清自己勾没勾。
+        let bindCode = '';
+        if (bindWechat) {
+            try {
+                bindCode = await auth.loginCode();
+            } catch (e) {
+                wx.hideLoading();
+                this.setData({ submitting: false });
+                wx.showToast({ title: '微信授权失败，请重试或取消勾选', icon: 'none' });
+                return;
+            }
+        }
+
         try {
-            await auth.loginByPassword(username, password);
+            await auth.loginByPassword(username, password, bindCode);
             wx.hideLoading();
             this.goHome();
         } catch (err) {
@@ -291,6 +365,13 @@ Page({
             // 1034 不区分"用户名不存在"和"密码错"——服务端有意如此，前端也不要猜
             if (err.code === 6004) {
                 wx.showModal({ title: '尝试次数过多', content: err.message, showCancel: false });
+            } else if (err.code === 5013) {
+                // 勾了绑定，但这个微信已经绑在别的账号上：服务端拒绝整次登录，不是静默跳过
+                wx.showModal({
+                    title: '无法绑定微信',
+                    content: (err.message || '这个微信已经绑定了其他账号') + '。取消勾选后可以只用密码登录。',
+                    showCancel: false,
+                });
             } else {
                 wx.showToast({ title: err.message || '登录失败', icon: 'none' });
             }

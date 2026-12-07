@@ -1,0 +1,83 @@
+<view class="page">
+    <view wx:if="{{state === 'loading'}}" class="state-box">
+        <text class="state-title">正在加载</text>
+    </view>
+
+    <view wx:elif="{{state === 'forbidden'}}" class="state-box">
+        <text class="state-title">没有管理员权限</text>
+        <text class="state-sub">这个入口只对管理员显示，你当前登录的账号不是。</text>
+        <view class="state-button" bindtap="onBack">返回</view>
+    </view>
+
+    <view wx:elif="{{state === 'error'}}" class="state-box">
+        <text class="state-title">{{errorText}}</text>
+        <view class="state-button" bindtap="onRetry">重试</view>
+    </view>
+
+    <block wx:else>
+        <!-- 两步说明：这一段比按钮重要。码只管"能进门"，不管"进哪个家" -->
+        <view class="notice">
+            <text class="notice-title">注册码只管「能不能用」</text>
+            <text class="notice-line">1. 对方输码后才能注册、进入小程序</text>
+            <text class="notice-line">2. 进哪个家庭还要家人再邀请一次（家庭成员 → 邀请）</text>
+            <text class="notice-line">只有两步都做完，对方才能看到家庭日记。</text>
+        </view>
+
+        <!-- 刚生成的码：独立放大，方便直接念或复制 -->
+        <view wx:if="{{latest}}" class="latest">
+            <text class="latest-label">新邀请码</text>
+            <text class="latest-code">{{latest.code}}</text>
+            <text class="latest-meta">{{latest.expireText}} 前有效 · 可用 {{latest.usageText}} 次</text>
+            <view class="latest-copy" bindtap="onCopy">复制</view>
+        </view>
+
+        <view class="cta {{creating ? 'disabled' : ''}}" bindtap="onOpenSheet">
+            {{creating ? '生成中…' : '生成邀请码'}}
+        </view>
+
+        <view class="list-head">
+            <text class="list-title">最近发出</text>
+            <text class="list-count">{{list.length}} 条</text>
+        </view>
+
+        <view wx:if="{{list.length === 0}}" class="empty">
+            <text class="empty-text">还没有发过邀请码</text>
+        </view>
+
+        <view wx:for="{{list}}" wx:key="id" class="item">
+            <view class="item-main">
+                <text class="item-code {{item.usable ? '' : 'muted'}}">{{item.code}}</text>
+                <text class="item-meta">{{item.statusText}} · 已用 {{item.usageText}} · {{item.expireText}} 到期</text>
+            </view>
+            <view
+                wx:if="{{item.usable}}"
+                class="item-revoke {{revokingId === item.id ? 'disabled' : ''}}"
+                data-id="{{item.id}}"
+                data-code="{{item.code}}"
+                bindtap="onRevoke"
+            >撤销</view>
+        </view>
+
+        <view class="footer-note">码是一次性的，念不清的字母（0 O 1 I L）服务端已经排掉了。</view>
+    </block>
+
+    <!-- 生成选项 -->
+    <view wx:if="{{sheetOpen}}" class="mask" bindtap="onCloseSheet">
+        <view class="sheet" catchtap="">
+            <text class="sheet-title">选有效期</text>
+            <view class="preset" data-index="0" bindtap="onCreate">
+                <text class="preset-label">24 小时 · 1 次</text>
+                <text class="preset-desc">最常用：给一个人发</text>
+            </view>
+            <view class="preset" data-index="1" bindtap="onCreate">
+                <text class="preset-label">24 小时 · 5 次</text>
+                <text class="preset-desc">给一家人发，一天内用完</text>
+            </view>
+            <view class="preset" data-index="2" bindtap="onCreate">
+                <text class="preset-label">3 天 · 1 次</text>
+                <text class="preset-desc">对方不方便马上注册时</text>
+            </view>
+            <view class="sheet-cancel" bindtap="onCloseSheet">取消</view>
+        </view>
+    </view>
+</view>

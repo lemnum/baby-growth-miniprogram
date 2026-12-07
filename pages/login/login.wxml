@@ -1,9 +1,23 @@
 <view class="page">
+    <!-- ==================== 主动退出后：选一把钥匙，而不是自动登回来 ==================== -->
+    <block wx:if="{{mode === 'choose'}}">
+        <view class="hero">
+            <text class="hero-title">已退出登录</text>
+            <text class="hero-sub">这个微信可以直接进入原来的账号；要换别的账号，用账号密码登录。</text>
+        </view>
+
+        <view class="form">
+            <view class="submit {{submitting ? 'disabled' : ''}}" bindtap="onUseThisWechat">用本微信进入</view>
+            <view class="alt-entry" bindtap="onSwitchMode" data-mode="password">用其他账号登录</view>
+            <view wx:if="{{inviteAvailable}}" class="alt-entry" bindtap="onSwitchMode" data-mode="invite">我有邀请码</view>
+        </view>
+    </block>
+
     <!-- ==================== 邀请码：这个微信还没有账号 ==================== -->
-    <block wx:if="{{mode === 'invite'}}">
+    <block wx:elif="{{mode === 'invite'}}">
         <view class="hero">
             <text class="hero-title">需要邀请码</text>
-            <text class="hero-sub">这个微信还没有账号。请向家庭创建者要一个注册邀请码，一个码只能进一个人。</text>
+            <text class="hero-sub">请输入邀请码。一个码只能进一个人，过期就用不了了。</text>
         </view>
 
         <view class="form">
@@ -22,6 +36,11 @@
             <view class="submit {{submitting ? 'disabled' : ''}}" bindtap="onRegister">进入</view>
 
             <view class="alt-entry" bindtap="onSwitchMode" data-mode="password">我已经有账号，用密码登录</view>
+
+            <view class="footer-note">
+                没有邀请码？联系发码给你的人。<br/>
+                进入后，当前微信就是你的登录方式，下次打开直接进。
+            </view>
         </view>
     </block>
 
@@ -110,12 +129,24 @@
 
             <view class="submit {{submitting ? 'disabled' : ''}}" bindtap="onPasswordSubmit">登录</view>
 
+            <!--
+              默认勾上：绝大多数人来这一步的诉求就是"以后别让我再输密码"。
+              不勾 = 只登录，不动这个微信的绑定关系（比如替家人登录看一眼，不想占掉自己的微信）。
+            -->
+            <view class="check-row" bindtap="onToggleBindWechat">
+                <view class="checkbox {{bindWechat ? 'checked' : ''}}">{{bindWechat ? '✓' : ''}}</view>
+                <view class="check-text">
+                    <text class="check-title">用本微信直接进入</text>
+                    <text class="check-sub">勾上后，这个微信下次打开就自动登录；原来绑定的微信会退出登录。</text>
+                </view>
+            </view>
+
             <view wx:if="{{inviteAvailable}}" class="alt-entry" bindtap="onSwitchMode" data-mode="invite">
                 我有邀请码
             </view>
 
             <view class="footer-note">
-                密码连续输错 5 次会暂停 5 分钟。忘了密码请联系家庭创建者。
+                密码连续输错 5 次会暂停 5 分钟。忘了密码请联系管理员。
             </view>
         </view>
     </block>

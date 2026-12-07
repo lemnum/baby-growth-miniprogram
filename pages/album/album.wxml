@@ -10,10 +10,18 @@
         <view class="state-button" bindtap="onRetry">重试</view>
     </view>
 
+    <view wx:elif="{{state === 'noFamily'}}" class="state-box">
+        <view class="state-icon">🏠</view>
+        <text class="state-title">还没有加入任何家庭</text>
+        <text class="state-hint">去首页创建一个家庭，相册就会跟着这个家庭走</text>
+        <view class="state-button" bindtap="onGoHome">去首页</view>
+    </view>
+
     <view wx:elif="{{state === 'empty'}}" class="state-box">
         <view class="state-icon">🖼</view>
         <text class="state-title">还没有照片</text>
         <text class="state-hint">发一条带图的日记，照片就会自动收进这里</text>
+        <view class="state-button" bindtap="onGoRecord">去记录</view>
     </view>
 
     <block wx:else>

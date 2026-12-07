@@ -1,10 +1,12 @@
 {
   "pages": [
     "pages/index/index",
+    "pages/album/album",
+    "pages/me/me",
+    "pages/profile/profile",
     "pages/login/login",
     "pages/post/post",
     "pages/diary/diary",
-    "pages/album/album",
     "pages/child-edit/child-edit",
     "pages/recycle/recycle",
     "pages/members/members",
@@ -12,7 +14,7 @@
     "pages/invites/invites",
     "pages/switches/switches",
     "pages/family-settings/family-settings",
-    "pages/me/me"
+    "pages/admin/admin"
   ],
   "window": {
     "backgroundTextStyle": "light",
@@ -20,6 +22,32 @@
     "navigationBarTitleText": "宝宝成长日记",
     "navigationBarTextStyle": "black",
     "backgroundColor": "#f7f7f7"
+  },
+  "tabBar": {
+    "color": "#8a8a8a",
+    "selectedColor": "#ff8a4c",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页",
+        "iconPath": "assets/tabbar/home.png",
+        "selectedIconPath": "assets/tabbar/home-active.png"
+      },
+      {
+        "pagePath": "pages/album/album",
+        "text": "相册",
+        "iconPath": "assets/tabbar/album.png",
+        "selectedIconPath": "assets/tabbar/album-active.png"
+      },
+      {
+        "pagePath": "pages/me/me",
+        "text": "我的",
+        "iconPath": "assets/tabbar/me.png",
+        "selectedIconPath": "assets/tabbar/me-active.png"
+      }
+    ]
   },
   "style": "v2",
   "sitemapLocation": "sitemap.json",

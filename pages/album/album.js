@@ -1,4 +1,5 @@
 const api = require('../../utils/api');
+const context = require('../../utils/context');
 const image = require('../../utils/image');
 
 /** 一页 60 张：够两屏滚动，又不是一次拉太多把首屏拖慢 */
@@ -56,18 +57,65 @@ Page({
     pulling: false,
 
     onLoad(query) {
-        this.setData({
-            familyId: Number(query.familyId),
-            childId: query.childId ? Number(query.childId) : null,
-            childName: query.childName || '',
-        });
-        if (query.childName) {
-            wx.setNavigationBarTitle({ title: `${query.childName}的相册` });
+        // 相册是 tab 页：从首页过来时 `switchTab` **带不了参数**，只能读共享上下文。
+        // 但分享出去的链接可以带参数（对方点开的是同一页），那条路径仍然认 query。
+        const queryFamilyId = Number(query && query.familyId);
+        if (queryFamilyId) {
+            this.fromQuery = true;
+            this.setData({
+                familyId: queryFamilyId,
+                childId: query.childId ? Number(query.childId) : null,
+                childName: query.childName || '',
+            });
         }
         if (typeof wx.showShareMenu === 'function') {
             wx.showShareMenu({ menus: ['shareAppMessage'] });
         }
-        this.load();
+    },
+
+    /**
+     * 每次切到相册都重新对齐上下文。
+     *
+     * 用户在首页切了宝宝再点「相册」，如果这里不重读，看到的就是上一个孩子的照片——
+     * 而且没有任何报错，属于最难被发现的一类 bug。
+     */
+    onShow() {
+        if (!this.fromQuery) {
+            const ctx = context.get();
+            const sameFamily = ctx.familyId === this.data.familyId;
+            const sameChild = (ctx.childId || null) === (this.data.childId || null);
+            if (!sameFamily || !sameChild) {
+                this.setData({
+                    familyId: ctx.familyId,
+                    childId: ctx.childId,
+                    childName: ctx.childName || '',
+                    state: 'loading',
+                    errorText: '',
+                    groups: [],
+                    years: [],
+                    activeYear: '',
+                    activeMonths: [],
+                    activeMonth: '',
+                    monthCount: 0,
+                    totalCount: 0,
+                    hasMore: true,
+                });
+                this.cursor = null;
+                this.load();
+                this.applyTitle();
+                return;
+            }
+        }
+        // 上下文没变就不重拉：切 tab 回来看到同一份照片是对的，没必要再打两枪
+        if (this.data.familyId && this.data.state !== 'ready' && this.data.state !== 'empty') {
+            this.load();
+        }
+        this.applyTitle();
+    },
+
+    applyTitle() {
+        const name = this.data.childName;
+        wx.setNavigationBarTitle({ title: name ? `${name}的相册` : '相册' });
     },
 
     /** 相册转发：封面用第一张图，落地仍是相册页（对方必须是家庭成员） */
@@ -99,7 +147,7 @@ Page({
     async load() {
         const { familyId, childId } = this.data;
         if (!familyId) {
-            this.setData({ state: 'error', errorText: '家庭不存在' });
+            this.setData({ state: 'noFamily', errorText: '' });
             return;
         }
         this.cursor = null;
@@ -395,5 +443,24 @@ Page({
 
     onRetry() {
         this.load();
+    },
+
+    /** 没有家庭：相册没法自己解决，把人送回首页（那里才有"创建/加入家庭"） */
+    onGoHome() {
+        wx.switchTab({ url: '/pages/index/index' });
+    },
+
+    /**
+     * 空相册的「去记录」：相册是只读视图，不在这里提供上传入口。
+     * 跨 tab 不能带参数，用一个一次性意图让首页在 onShow 时唤起发布页。
+     */
+    onGoRecord() {
+        const ctx = context.get();
+        if (!ctx.familyId || !ctx.childId) {
+            wx.switchTab({ url: '/pages/index/index' });
+            return;
+        }
+        context.setIntent('publish');
+        wx.switchTab({ url: '/pages/index/index' });
     },
 });
