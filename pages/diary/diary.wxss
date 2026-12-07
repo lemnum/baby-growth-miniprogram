@@ -121,6 +121,27 @@
     color: #bbb;
 }
 
+/* ---------------------------------------------------------------- 分享 */
+
+.share-row {
+    margin-top: 40rpx;
+}
+
+.share-btn {
+    height: 80rpx;
+    line-height: 80rpx;
+    padding: 0;
+    background: #fff;
+    color: #ff9f43;
+    border: 1rpx solid #ffd9a8;
+    border-radius: 16rpx;
+    font-size: 28rpx;
+}
+
+.share-btn::after {
+    border: none;
+}
+
 /* ---------------------------------------------------------------- 编辑 */
 
 .edit-title {

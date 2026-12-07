@@ -50,6 +50,21 @@ Page({
         if (preferred) {
             this.preferredFamilyId = preferred;
         }
+        if (typeof wx.showShareMenu === 'function') {
+            wx.showShareMenu({ menus: ['shareAppMessage'] });
+        }
+    },
+
+    /** 家庭首页转发：只带 familyId，对方仍要登录且是家庭成员才能看到内容 */
+    onShareAppMessage() {
+        const familyId = this.data.currentFamilyId;
+        const name = this.data.currentFamilyName;
+        const imageUrl = this.data.currentFamilyCover;
+        return {
+            title: name ? `${name}的成长记录` : '宝宝成长日记',
+            path: familyId ? `/pages/index/index?familyId=${familyId}` : '/pages/index/index',
+            ...(imageUrl ? { imageUrl } : {}),
+        };
     },
 
     onShow() {

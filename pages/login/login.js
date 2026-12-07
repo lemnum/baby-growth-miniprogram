@@ -39,8 +39,23 @@ Page({
 
     ticket: '',
     timer: null,
+    /** 登录成功后要回到的页面（从分享/详情被 401 弹过来时带上的当前地址） */
+    redirect: '',
 
-    onLoad() {
+    onLoad(query) {
+        const raw = query && query.redirect;
+        if (raw) {
+            try {
+                const target = decodeURIComponent(raw);
+                // 只接受站内页面路径，避免被外部串改成任意地址
+                if (target.indexOf('/pages/') === 0) {
+                    this.redirect = target;
+                }
+            } catch (e) {
+                this.redirect = '';
+            }
+        }
+
         const app = getApp();
         this.setData({ devHint: Boolean(app.globalData.devOpenid) });
 
@@ -285,7 +300,14 @@ Page({
     },
 
     goHome() {
-        // reLaunch 而不是 navigateBack：登录页可能是 reLaunch 进来的，栈里未必有首页
+        // 从分享/详情进来时回原页面；普通登录仍回首页。
+        // reLaunch 而不是 navigateBack：登录页可能是 reLaunch 进来的，栈里未必有上一页
+        if (this.redirect) {
+            const target = this.redirect;
+            this.redirect = '';
+            wx.reLaunch({ url: target });
+            return;
+        }
         wx.reLaunch({ url: '/pages/index/index' });
     },
 });

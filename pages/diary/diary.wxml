@@ -10,6 +10,13 @@
         <view class="state-button" bindtap="onBack">返回</view>
     </view>
 
+    <view wx:elif="{{state === 'private'}}" class="state-box">
+        <view class="state-icon">🔒</view>
+        <text class="state-title">这是家庭的私密记录</text>
+        <text class="state-hint">只有家庭成员登录后才能查看。请让家人邀请你加入家庭。</text>
+        <view class="state-button" bindtap="onBack">返回首页</view>
+    </view>
+
     <view wx:elif="{{state === 'error'}}" class="state-box">
         <view class="state-icon">!</view>
         <text class="state-title">{{errorText}}</text>
@@ -150,6 +157,11 @@
             </view>
 
             <view wx:if="{{diary.editCount > 0}}" class="edited">已编辑 {{diary.editCount}} 次</view>
+
+            <!-- 家庭内转发：open-type=share 才会触发 onShareAppMessage，不能靠 bindtap -->
+            <view wx:if="{{state === 'ready'}}" class="share-row">
+                <button class="share-btn" open-type="share">分享给家人</button>
+            </view>
 
             <!-- canEdit / canDelete 由服务端算好：本人+非审核中、本人走开关或创建者 -->
             <view wx:if="{{diary.canEdit || diary.canDelete}}" class="actions">

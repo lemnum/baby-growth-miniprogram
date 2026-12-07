@@ -64,7 +64,28 @@ Page({
         if (query.childName) {
             wx.setNavigationBarTitle({ title: `${query.childName}的相册` });
         }
+        if (typeof wx.showShareMenu === 'function') {
+            wx.showShareMenu({ menus: ['shareAppMessage'] });
+        }
         this.load();
+    },
+
+    /** 相册转发：封面用第一张图，落地仍是相册页（对方必须是家庭成员） */
+    onShareAppMessage() {
+        const { familyId, childId, childName, groups } = this.data;
+        const first = groups && groups[0] && groups[0].items && groups[0].items[0];
+        const query = [`familyId=${familyId}`];
+        if (childId) {
+            query.push(`childId=${childId}`);
+        }
+        if (childName) {
+            query.push(`childName=${encodeURIComponent(childName)}`);
+        }
+        return {
+            title: childName ? `${childName}的成长相册` : '宝宝的成长相册',
+            path: `/pages/album/album?${query.join('&')}`,
+            ...(first && first.src ? { imageUrl: first.src } : {}),
+        };
     },
 
     onPullDownRefresh() {

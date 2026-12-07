@@ -83,7 +83,41 @@ Page({
             familyId: Number(query.familyId),
             diaryId: Number(query.diaryId),
         });
+        // 只开好友转发，不开朋友圈（产品决策：日记仅家庭内可见，不做公域分享）
+        if (typeof wx.showShareMenu === 'function') {
+            wx.showShareMenu({ menus: ['shareAppMessage'] });
+        }
         this.load();
+    },
+
+    /**
+     * 转发给家人：卡片标题用日记标题/正文首句，封面用第一张缩略图。
+     *
+     * 体验版的限制要清楚：只有「体验成员」点开才有权限，非成员会被微信拦在门外。
+     * 所以这里不承诺"发给谁都能看"，只做家庭内部的转发。
+     */
+    onShareAppMessage() {
+        const { diary, familyId, diaryId } = this.data;
+        if (!diary) {
+            return { title: '宝宝成长日记', path: '/pages/index/index' };
+        }
+        const text = (diary.title || diary.textContent || '').trim();
+        const title = text ? text.slice(0, 30) : `${diary.childName || '宝宝'}的成长记录`;
+        const first = (diary.images || [])[0];
+        const imageUrl = first
+            ? api.mediaUrl(first.thumbUrl || first.previewUrl || first.url)
+            : '';
+        return {
+            title,
+            path: `/pages/diary/diary?familyId=${familyId}&diaryId=${diaryId}`,
+            ...(imageUrl ? { imageUrl } : {}),
+        };
+    },
+
+    /** 未登录统一回登录页，并带上当前日记地址——登录成功后要回到这里，而不是首页 */
+    goLogin() {
+        const redirect = `/pages/diary/diary?familyId=${this.data.familyId}&diaryId=${this.data.diaryId}`;
+        wx.navigateTo({ url: `/pages/login/login?redirect=${encodeURIComponent(redirect)}` });
     },
 
     onPullDownRefresh() {
@@ -109,7 +143,12 @@ Page({
             this.loadComments().catch(() => {});
         } catch (err) {
             if (err.isAuth) {
-                wx.navigateTo({ url: '/pages/login/login' });
+                this.goLogin();
+                return;
+            }
+            // 从分享链接进来的非家庭成员：403 不是"出错了"，是"这里不对外"
+            if (err.httpStatus === 403) {
+                this.setData({ state: 'private', errorText: '这是家庭的私密记录' });
                 return;
             }
             // 4006 = 已被删（或不是我能看的内容）。如实告诉用户，而不是给个空白页
@@ -571,7 +610,7 @@ Page({
         } catch (err) {
             wx.hideLoading();
             if (err.isAuth) {
-                wx.navigateTo({ url: '/pages/login/login' });
+                this.goLogin();
                 return;
             }
             if (err.code === 5003) {
@@ -684,7 +723,7 @@ Page({
             // 回滚到点击之前的状态，而不是"再取反一次"——中间可能已经有别的更新
             this.setData({ liked, likeCount });
             if (err.isAuth) {
-                wx.navigateTo({ url: '/pages/login/login' });
+                this.goLogin();
                 return;
             }
             if (err.code === 4006) {
@@ -828,7 +867,7 @@ Page({
             });
         } catch (err) {
             if (err.isAuth) {
-                wx.navigateTo({ url: '/pages/login/login' });
+                this.goLogin();
                 return;
             }
             // 1014 是审核驳回（**没落库**），草稿留着让人改了再发
