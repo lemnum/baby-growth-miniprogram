@@ -25,13 +25,35 @@
             <text class="chev">›</text>
         </view>
 
-        <!-- 当前家庭：切换是低频动作，放在这张卡上而不是单独一页 -->
+        <!--
+          当前家庭 + 家庭列表。
+          列表只在超过一个家庭时画：只有一个时，列一行等于把上面的名字再写一遍。
+          首页那条"切换家庭 ▾"保留，且同样只在多个家庭时出现——两处口径一致。
+        -->
         <view wx:if="{{current}}" class="card">
             <view class="card-head">
                 <text class="card-title">{{current.name}}</text>
-                <text wx:if="{{families.length > 1}}" class="card-action" bindtap="onSwitchFamily">切换 ▾</text>
+                <text class="card-action" bindtap="onCreateFamily">+ 新建</text>
             </view>
             <text class="card-meta">{{current.memberCount}} 位家人 · {{current.childCount}} 个宝宝{{current.role === 'owner' ? ' · 你是创建者' : ''}}</text>
+
+            <block wx:if="{{families.length > 1}}">
+                <view class="divider family-divider" />
+                <view
+                    wx:for="{{families}}"
+                    wx:key="familyId"
+                    class="family-row {{item.familyId === current.familyId ? 'active' : ''}}"
+                    bindtap="onSwitchToFamily"
+                    data-index="{{index}}"
+                >
+                    <view class="family-row-main">
+                        <text class="family-row-name">{{item.name}}</text>
+                        <text class="family-row-meta">{{item.memberCount}} 位家人 · {{item.childCount}} 个宝宝{{item.writable ? '' : ' · 只读'}}</text>
+                    </view>
+                    <text wx:if="{{item.familyId === current.familyId}}" class="family-row-tag">当前</text>
+                    <text wx:else class="chev">›</text>
+                </view>
+            </block>
         </view>
 
         <view wx:else class="card">

@@ -181,6 +181,50 @@
     background: #f2f2f2;
 }
 
+/* ------------------------------------------------------------------ 家庭列表 */
+
+.family-divider {
+    margin: 24rpx 0 8rpx;
+}
+
+.family-row {
+    display: flex;
+    align-items: center;
+    min-height: 96rpx;
+    padding: 12rpx 0;
+}
+
+.family-row-main {
+    flex: 1;
+    overflow: hidden;
+}
+
+.family-row-name {
+    display: block;
+    font-size: 29rpx;
+    color: #333333;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.family-row-meta {
+    display: block;
+    margin-top: 6rpx;
+    font-size: 23rpx;
+    color: #999999;
+}
+
+/* 当前那一行不用选中态的高亮底色，只用一个"当前"标签：列表本身是行动点，不是导航 */
+.family-row-tag {
+    margin-left: 16rpx;
+    padding: 4rpx 16rpx;
+    border-radius: 20rpx;
+    background: #fff1e6;
+    font-size: 22rpx;
+    color: #ff8a4c;
+}
+
 .footer-note {
     margin-top: 40rpx;
     font-size: 22rpx;

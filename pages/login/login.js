@@ -7,8 +7,8 @@ const INVITE_CODE_LENGTH = 8;
  * 登录页：四种入口，同一页面切换。
  *
  *   choose    本人刚点过「退出登录」→ 停在选择态，**不自动静默登录**
- *   invite    这个微信没有账号，且注册没开放 → 输邀请码（后端 needInvite）
- *   phone     绑手机号（待激活账号，或注册开放时的新用户）
+ *   phone     手机号（默认入口）：新用户直接注册，老用户直接登录
+ *   invite    邀请码：平台仍在发码时的备选入口（后端 needInvite 不再默认跳这里）
  *   password  用户名 + 密码（换了手机、或想在别的端登录时用）
  *
  * 为什么不是四个页面：它们互斥且都会回到同一个地方（首页），
@@ -33,11 +33,13 @@ Page({
         username: '',
         password: '',
         /**
-         * 密码登录时是否把当前微信绑到账号上（默认勾选）。
+         * 是否把当前微信绑到账号上（默认勾选）。
          *
-         * 勾上 = 服务端在密码校验通过后顺手把微信绑上（**换绑语义**：旧微信失去入口），
-         * 下次打开静默登录直接进；不勾 = 纯密码登录，不动任何绑定关系
-         * （替家人登录看一眼时不该把人家账号的微信换掉）。
+         * 手机号与密码两个表单共用这一个开关：
+         * - 手机号：服务端在验证码校验通过后顺手绑上（**换绑语义**：旧微信失去入口并被踢下线），
+         *   下次打开直接静默登录。新注册的账号本来就会绑，这个勾选只对"老账号登录"有意义。
+         * - 密码：同上，只是凭证换成密码（服务端在密码校验通过后才绑）。
+         * 不勾 = 纯登录，不动任何绑定关系（替家人登录看一眼时不该把人家账号的微信换掉）。
          */
         bindWechat: true,
 
@@ -84,7 +86,9 @@ Page({
         }
 
         if (app.globalData.needInvite) {
-            this.setData({ mode: 'invite', inviteAvailable: true });
+            // 准入默认走手机号：邀请码从"唯一入口"降级成备选（平台已允许手机号自助注册）。
+            // 直接停在邀请码那一屏会让绝大多数新用户以为"必须找人要码"就走了
+            this.setData({ mode: 'phone', inviteAvailable: true });
         }
         if (!this.ticket) {
             // 用户直接进这个页面（比如从历史栈回来）：ticket 已不在，重新静默登录拿一个
@@ -149,7 +153,8 @@ Page({
             // saveSession 没走到，manualLogout 还留着；用户接下来输完码/绑完手机号才算真正登录
             this.ticket = data.ticket || '';
             this.setData({
-                mode: data.needInvite ? 'invite' : 'phone',
+                // 这个微信没有账号 → 停在手机号那一屏（注册与登录是同一个动作）
+                mode: 'phone',
                 inviteAvailable: true,
             });
         } catch (err) {
@@ -270,7 +275,7 @@ Page({
     },
 
     async onSubmit() {
-        const { phone, code, submitting } = this.data;
+        const { phone, code, submitting, bindWechat } = this.data;
         if (submitting) {
             return;
         }
@@ -290,7 +295,9 @@ Page({
         this.setData({ submitting: true });
         wx.showLoading({ title: '登录中', mask: true });
         try {
-            await auth.verifyLoginCode(phone, code, this.ticket);
+            // 手机号本身就是凭证，不需要再取 wx.login 的 code：
+            // ticket 是服务端建的，openid 已经在它手上，多换一张只会多一个失败分支
+            await auth.verifyLoginCode(phone, code, this.ticket, bindWechat);
             wx.hideLoading();
             this.goHome();
         } catch (err) {
@@ -304,7 +311,24 @@ Page({
             } else if (err.code === 1003) {
                 this.setData({ code: '' });
                 wx.showToast({ title: '验证码已过期，请重新获取', icon: 'none' });
-            } else if (err.code === 3003 || err.code === 3005 || err.code === 3006) {
+            } else if (err.code === 5013) {
+                // 勾了绑定，但这个微信已经属于别的账号。整次登录失败而不是静默跳过——
+                // 静默跳过会让人以为绑上了，下次打开又回登录页
+                wx.showModal({
+                    title: '无法绑定微信',
+                    content: (err.message || '这个微信已经绑定了其他账号')
+                        + '。取消勾选后可以只用手机号登录。',
+                    showCancel: false,
+                });
+            } else if (err.code === 3006) {
+                // 手机号是新的、但这个微信已被别的账号占用：这条路没有"取消勾选"可走，
+                // 因为新账号不绑微信就再也进不来
+                wx.showModal({
+                    title: '无法注册',
+                    content: err.message || '这个微信已经绑定了别的账号，请用原来的账号打开',
+                    showCancel: false,
+                });
+            } else if (err.code === 3003 || err.code === 3005) {
                 wx.showModal({ title: '无法登录', content: err.message, showCancel: false });
             } else {
                 wx.showToast({ title: err.message || '登录失败', icon: 'none' });

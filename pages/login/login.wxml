@@ -35,11 +35,12 @@
 
             <view class="submit {{submitting ? 'disabled' : ''}}" bindtap="onRegister">进入</view>
 
+            <view class="alt-entry" bindtap="onSwitchMode" data-mode="phone">用手机号登录</view>
             <view class="alt-entry" bindtap="onSwitchMode" data-mode="password">我已经有账号，用密码登录</view>
 
             <view class="footer-note">
                 没有邀请码？联系发码给你的人。<br/>
-                进入后，当前微信就是你的登录方式，下次打开直接进。
+                其实直接用手机号就能进，不用等码。
             </view>
         </view>
     </block>
@@ -47,8 +48,8 @@
     <!-- ==================== 常规登录 ==================== -->
     <block wx:else>
         <view class="hero">
-            <text class="hero-title">{{mode === 'password' ? '账号密码登录' : '绑定手机号'}}</text>
-            <text class="hero-sub">{{mode === 'password' ? '换了手机、或想在别的设备上登录时用' : '用于找回账号和接收重要提醒，不会公开'}}</text>
+            <text class="hero-title">{{mode === 'password' ? '账号密码登录' : '手机号登录'}}</text>
+            <text class="hero-sub">{{mode === 'password' ? '换了手机、或想在别的设备上登录时用' : '没有账号会用这个手机号直接注册，已有的账号直接登录'}}</text>
         </view>
 
         <view class="tabs">
@@ -90,6 +91,20 @@
             </view>
 
             <view class="submit {{submitting ? 'disabled' : ''}}" bindtap="onSubmit">登录</view>
+
+            <!--
+              与账号密码那一屏共用同一个开关，默认勾上：
+              手机号是本人凭证，顺手把当前微信绑上之后下次打开直接进，不用再收一次短信。
+              不勾 = 纯登录，不动绑定关系（替家人登录看一眼时不该换掉人家的微信）。
+              新注册的账号无论如何都会绑当前微信——不绑就再也进不来，所以那个场景里这个勾选不生效。
+            -->
+            <view class="check-row" bindtap="onToggleBindWechat">
+                <view class="checkbox {{bindWechat ? 'checked' : ''}}">{{bindWechat ? '✓' : ''}}</view>
+                <view class="check-text">
+                    <text class="check-title">用本微信直接进入</text>
+                    <text class="check-sub">登录已有账号时，把这个微信绑到该账号上，下次打开自动登录；原来绑定的微信会退出登录。</text>
+                </view>
+            </view>
 
             <view wx:if="{{inviteAvailable}}" class="alt-entry" bindtap="onSwitchMode" data-mode="invite">
                 我有邀请码

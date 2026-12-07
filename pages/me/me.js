@@ -133,6 +133,10 @@ Page({
 
     // ------------------------------------------------------------------ 家庭
 
+    /**
+     * 首页那个"切换家庭 ▾"用选择器：手机上它是一行，放不下列表。
+     * 「我的」这里是完整列表（超过一个家庭才画），点哪行切哪行。
+     */
     onSwitchFamily() {
         const { families, current } = this.data;
         if (families.length < 2) {
@@ -143,21 +147,43 @@ Page({
                 ? `${item.name}（当前）`
                 : item.name)),
             success: (res) => {
-                const picked = families[res.tapIndex];
-                if (!picked || (current && picked.familyId === current.familyId)) {
-                    return;
-                }
-                const child = picked.children[0] || null;
-                context.set({
-                    familyId: picked.familyId,
-                    familyName: picked.name,
-                    childId: child ? child.id : null,
-                    childName: child ? child.name : '',
-                });
-                this.setData({ current: picked });
-                // 首页/相册在 onShow 时自己读上下文重拉，这里不用逐页通知
+                this.applyFamily(families[res.tapIndex]);
             },
         });
+    },
+
+    /** 「我的」里点家庭列表的某一行。点当前那一行不做任何事（别白白重设上下文）。 */
+    onSwitchToFamily(e) {
+        const index = Number(e.currentTarget.dataset.index);
+        const picked = this.data.families[index];
+        if (!picked) {
+            return;
+        }
+        if (this.data.current && picked.familyId === this.data.current.familyId) {
+            return;
+        }
+        this.applyFamily(picked);
+    },
+
+    /**
+     * 切到某个家庭：写共享上下文 + 更新本页。
+     *
+     * 宝宝也跟着换：沿用旧 childId 只在它属于新家庭时才成立，否则会指向别的家庭的孩子，
+     * 首页/相册会拿着一个不属于当前家庭的 childId 去请求。
+     */
+    applyFamily(picked) {
+        if (!picked) {
+            return;
+        }
+        const child = picked.children[0] || null;
+        context.set({
+            familyId: picked.familyId,
+            familyName: picked.name,
+            childId: child ? child.id : null,
+            childName: child ? child.name : '',
+        });
+        this.setData({ current: picked });
+        // 首页/相册在 onShow 时自己读上下文重拉，这里不用逐页通知
     },
 
     onCreateFamily() {

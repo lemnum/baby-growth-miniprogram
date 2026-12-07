@@ -226,14 +226,18 @@ async function sendLoginCode(phone, ticket) {
 }
 
 /**
- * 校验验证码并登录。成功即写入 token。
+ * 校验验证码并登录/注册。成功即写入 token。
+ *
+ * @param {boolean} [bindWechat=true] 是否把这个微信绑到账号上。
+ *   默认 true：手机号已经是本人凭证，顺手绑之后下次打开直接静默登录，不用再收短信。
+ *   传 false = 纯手机号登录，不动任何绑定关系（替家人登录看一眼时不该换掉人家的微信）。
  * @returns {Promise<{token:string, userId:number}>}
  */
-async function verifyLoginCode(phone, code, ticket) {
+async function verifyLoginCode(phone, code, ticket, bindWechat) {
     const data = await request({
         url: '/auth/sms/verify',
         method: 'POST',
-        data: { phone, code, ticket },
+        data: { phone, code, ticket, bindWechat: bindWechat !== false },
     });
     saveSession(data.token, data.userId);
     return data;
