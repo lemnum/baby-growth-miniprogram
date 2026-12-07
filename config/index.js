@@ -11,7 +11,8 @@
 let local = {};
 try {
     // local.js 不存在是正常状态（新克隆、CI、体验版包），不能让启动失败
-    local = require('./local');
+    // 写全 .js：小程序运行时不做目录 index 解析，省略后缀只在开发者工具里能过
+    local = require('./local.js');
 } catch (e) {
     local = {};
 }

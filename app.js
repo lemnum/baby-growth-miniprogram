@@ -1,4 +1,21 @@
-const config = require('./config');
+/**
+ * 运行时配置。
+ *
+ * 必须写全 `./config/index.js`：小程序的 require 只会自动补 `.js`，
+ * **不解析目录下的 index**。开发者工具的模块解析比运行时宽松，所以写成
+ * `require('./config')` 本地能跑，一上体验版 app.js 就抛错 —— App() 没执行，
+ * 所有页面 getApp() 都是 undefined，报错是一句看不出根因的 "reading 'globalData'"。
+ *
+ * 再套一层兜底：配置模块本身出问题也不该让整个小程序起不来，
+ * 最差退回线上地址（体验版/正式版本来就用它）。
+ */
+let config;
+try {
+    config = require('./config/index.js');
+} catch (err) {
+    console.error('[app] 配置加载失败，回退到线上地址', err);
+    config = { apiBaseUrl: 'https://REDACTED_DOMAIN/api', devOpenid: '' };
+}
 
 App({
     globalData: {
