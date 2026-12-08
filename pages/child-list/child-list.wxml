@@ -42,6 +42,10 @@
             <view class="child-avatar">
                 <image wx:if="{{item.avatar}}" class="child-avatar-img" src="{{item.avatar}}" mode="aspectFill" />
                 <text wx:else class="child-avatar-text">{{item.initial}}</text>
+                <!-- 待删除：灰罩 + 文字，和名字后面的括号提示互相印证 -->
+                <view wx:if="{{item.pendingDelete}}" class="avatar-deleting-mask">
+                    <text class="avatar-deleting-text">删除中</text>
+                </view>
             </view>
             <view class="child-meta">
                 <text class="child-name">{{item.name}}</text>

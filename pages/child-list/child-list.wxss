@@ -82,6 +82,7 @@
 }
 
 .child-avatar {
+    position: relative;
     width: 88rpx;
     height: 88rpx;
     flex: none;
@@ -93,6 +94,26 @@
 .child-avatar-img {
     width: 100%;
     height: 100%;
+}
+
+/* 待删除的宝宝仍然可见，但一眼就能看出"这个条目正在走删除流程" */
+.avatar-deleting-mask {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.5);
+}
+
+.avatar-deleting-text {
+    color: #ffffff;
+    font-size: 20rpx;
+    line-height: 1.2;
+    text-align: center;
 }
 
 .child-avatar-text {

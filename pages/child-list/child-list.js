@@ -43,15 +43,19 @@ Page({
             }
             const rows = (family.children || []).map((child) => ({
                 id: child.id,
-                name: child.name,
+                // 待删除期间名字后面直接跟一个括号提示，避免用户以为可以通过改名救回来
+                name: child.name + (child.pendingDelete ? '（删除中）' : ''),
                 initial: initial(child.name),
                 ageText: ageText(child.birthday),
                 avatar: child.avatarUrl ? api.mediaUrl(child.avatarUrl) : '',
                 sortOrder: child.sortOrder,
+                pendingDelete: !!child.pendingDelete,
+                purgeAt: child.purgeAt || null,
             }));
-            // 能不能改档决定能不能排序：两条操作共用 child.edit，服务端就算过一次
+            // 能不能改档决定能不能排序：两条操作共用 child.edit，服务端就算过一次。
+            // 有宝宝待删除时整表都不能排——服务端会 3020，这里先把把手藏掉
             let canEdit = false;
-            if (rows.length > 0) {
+            if (rows.length > 0 && !rows.some((row) => row.pendingDelete)) {
                 try {
                     const detail = await api.childDetail(this.data.familyId, rows[0].id);
                     canEdit = !!detail.canEdit;
