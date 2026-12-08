@@ -9,18 +9,31 @@
             <view class="image-head">
                 <view class="image-background">
                     <image wx:if="{{backgroundUrl}}" class="image-background-img" src="{{backgroundUrl}}" mode="aspectFill" />
-                    <view class="image-background-hint" bindtap="onPickImage" data-target="background">更换背景</view>
+                    <view wx:if="{{!pendingDelete}}" class="image-background-hint" bindtap="onPickImage" data-target="background">更换背景</view>
                 </view>
                 <view class="image-avatar-row">
                     <view class="image-avatar" bindtap="onPickImage" data-target="avatar">
                         <image wx:if="{{avatarUrl}}" class="image-avatar-img" src="{{avatarUrl}}" mode="aspectFill" />
                         <text wx:else class="image-avatar-text">{{name ? name[0] : '宝'}}</text>
+                        <!-- 待删除的宝宝仍然可看，但头像盖灰罩并写明状态 -->
+                        <view wx:if="{{pendingDelete}}" class="image-deleting-mask">
+                            <text class="image-deleting-text">删除中</text>
+                        </view>
                     </view>
-                    <view class="image-actions">
+                    <view wx:if="{{!pendingDelete}}" class="image-actions">
                         <text class="image-action" bindtap="onPickImage" data-target="avatar">更换头像</text>
                         <text wx:if="{{avatarUrl}}" class="image-action muted" bindtap="onClearImage" data-target="avatar">清除头像</text>
                         <text wx:if="{{backgroundUrl}}" class="image-action muted" bindtap="onClearImage" data-target="background">清除背景</text>
                     </view>
+                </view>
+            </view>
+
+            <!-- 待删除提示：全员可见，创建者额外拿到撤销入口 -->
+            <view wx:if="{{pendingDelete}}" class="deleting-banner">
+                <text class="deleting-title">这个宝宝正在删除中</text>
+                <text class="deleting-hint">期间只能查看，不能修改档案或发布记录。{{purgeText ? purgeText + '将自动移除。' : '到期后将自动移除。'}}</text>
+                <view wx:if="{{canCancelDelete}}" class="deleting-cancel" bindtap="onCancelDelete">
+                    {{cancelling ? '撤销中…' : '撤销删除'}}
                 </view>
             </view>
 
@@ -60,18 +73,18 @@
                 <text class="hint">年龄会根据生日自动计算，生日用来显示记录时孩子多大，请填准确。</text>
             </view>
 
-            <view wx:if="{{editing && !canEdit}}" class="readonly-note">
+            <view wx:if="{{editing && !canEdit && !pendingDelete}}" class="readonly-note">
                 创建者关闭了「编辑宝宝档案」权限，你可以查看，但不能修改
             </view>
 
-            <view wx:if="{{editing && canEdit}}" class="submit" bindtap="onSubmit">
+            <view wx:if="{{editing && canEdit && !pendingDelete}}" class="submit" bindtap="onSubmit">
                 {{submitting ? '保存中…' : '保存'}}
             </view>
 
             <!-- ------------------------------------------------- 家人称谓 -->
             <block wx:if="{{editing}}">
                 <view class="section-head">
-                    <text class="section-title">家人怎么称呼{{name}}</text>
+                    <text class="section-title">家人怎么称呼{{nameText}}</text>
                     <text class="section-hint">从常见称呼里选，选不到就选「其他」。创建者可改所有人，其他人只能改自己</text>
                 </view>
 

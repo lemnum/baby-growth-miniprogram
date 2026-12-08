@@ -27,6 +27,15 @@ function genderIndexOf(value) {
     return index < 0 ? 2 : index;
 }
 
+/** 到期时间只展示日期，不给秒级倒计时：用户要的是"哪天会没"，不是盯着秒表。 */
+function purgeDateText(timestamp) {
+    if (!timestamp) {
+        return '';
+    }
+    const date = new Date(timestamp);
+    return `${date.getFullYear()} 年 ${date.getMonth() + 1} 月 ${date.getDate()} 日`;
+}
+
 /**
  * 宝宝档案页：添加 / 编辑 / 删除 / 家人称谓。
  *
@@ -66,6 +75,15 @@ Page({
         canSetRelation: false,
         activeDiaryCount: 0,
         boundAccount: false,
+
+        /** 待删除：只读 + 头像灰罩 + 名字后缀，创建者还能撤销 */
+        pendingDelete: false,
+        purgeAt: null,
+        purgeText: '',
+        canCancelDelete: false,
+        cancelling: false,
+        /** 展示用名字（待删除时带括号提示），表单里的 name 始终是原名，不能被提交污染 */
+        nameText: '',
 
         /** 头像与背景：来自相册已有照片，整包随档案一起提交 */
         avatarFileId: null,
@@ -134,6 +152,7 @@ Page({
             state: 'ready',
             errorText: '',
             name: detail.name,
+            nameText: detail.name + (detail.pendingDelete ? '（删除中）' : ''),
             genderIndex: genderIndexOf(detail.gender),
             birthday: detail.birthday,
             canEdit: detail.canEdit,
@@ -142,6 +161,10 @@ Page({
             canSetRelation: detail.canSetRelation,
             activeDiaryCount: detail.activeDiaryCount,
             boundAccount: detail.boundAccount,
+            pendingDelete: !!detail.pendingDelete,
+            purgeAt: detail.purgeAt || null,
+            purgeText: purgeDateText(detail.purgeAt),
+            canCancelDelete: !!detail.canCancelDelete,
             avatarFileId: detail.avatarFileId == null ? null : detail.avatarFileId,
             avatarUrl: detail.avatarUrl ? api.mediaUrl(detail.avatarUrl) : '',
             backgroundFileId: detail.backgroundFileId == null ? null : detail.backgroundFileId,
@@ -174,6 +197,10 @@ Page({
 
     /** 展开相册选图。头像与背景共用一条链路，只记当前在改哪一个。 */
     async onPickImage(e) {
+        if (this.data.pendingDelete) {
+            wx.showToast({ title: '删除中只能查看，不能换图片', icon: 'none' });
+            return;
+        }
         const target = e.currentTarget.dataset.target;
         if (this.data.imagePicker === target) {
             this.setData({ imagePicker: null, imageCandidates: [] });
@@ -212,6 +239,10 @@ Page({
     },
 
     onClearImage(e) {
+        if (this.data.pendingDelete) {
+            wx.showToast({ title: '删除中只能查看，不能换图片', icon: 'none' });
+            return;
+        }
         const target = e.currentTarget.dataset.target;
         this.setData(target === 'avatar'
             ? { avatarFileId: null, avatarUrl: '' }
@@ -275,14 +306,15 @@ Page({
     },
 
     /**
-     * 删除档案。多一次确认不是啰嗦：它会连带删掉这个孩子的所有称谓，
-     * 而且没有恢复入口（档案逻辑删除，没有"恢复档案"接口）。
+     * 申请删除档案：先置待删除，7 天后才真正移出家庭，期间创建者可以撤销。
      *
-     * 有活跃日记时**不藏按钮**，点下去说明原因——藏起来会被当成"功能没做"。
+     * 多一次确认仍然必要：这个决定会影响全家对这个孩子的访问，而且倒计时一旦开始
+     * 就不该被"再点一次"重置。有活跃日记时**不藏按钮**，点下去说明原因——
+     * 藏起来会被当成"功能没做"。
      */
     onDelete() {
-        const { familyId, childId, name, activeDiaryCount, boundAccount, deleting } = this.data;
-        if (deleting) {
+        const { familyId, childId, name, activeDiaryCount, boundAccount, deleting, pendingDelete } = this.data;
+        if (deleting || pendingDelete) {
             return;
         }
         if (activeDiaryCount > 0) {
@@ -295,36 +327,73 @@ Page({
         }
 
         const extra = boundAccount
-            ? '\n\n这个档案已绑定小孩账号，删除后该账号将看不到任何内容。'
+            ? '\n\n这个档案已绑定小孩账号，7 天后移除时该账号将看不到任何内容。'
             : '';
         wx.showModal({
             title: '删除宝宝档案',
-            content: `确定删除「${name}」吗？家人对这个孩子的称谓也会一起删除。${extra}`,
-            confirmText: '删除',
+            content: `确定删除「${name}」吗？档案会先进入 7 天待删除，期间全家只能查看，` +
+                '你可以随时撤销；到期后才会真正移除，家人对这个孩子的称谓也会一起删除。' + extra,
+            confirmText: '申请删除',
             confirmColor: '#e54d42',
             success: async (res) => {
                 if (!res.confirm) {
                     return;
                 }
                 this.setData({ deleting: true });
-                wx.showLoading({ title: '删除中', mask: true });
+                wx.showLoading({ title: '提交中', mask: true });
                 try {
-                    await api.deleteChild(familyId, childId);
+                    const detail = await api.deleteChild(familyId, childId);
                     wx.hideLoading();
-                    wx.showToast({ title: '已删除', icon: 'success' });
-                    setTimeout(() => wx.navigateBack(), 500);
+                    // 不返回列表：本页直接切成只读的"删除中"状态，用户能立刻看到撤销按钮
+                    this.apply(detail);
+                    wx.showToast({ title: '已进入待删除', icon: 'success' });
                 } catch (err) {
                     wx.hideLoading();
                     // 3015 = 拿到的详情已经过期（别人刚发了日记）。如实说，然后重新加载，
                     // 让按钮变成灰的并显示最新条数——比让用户再点一次同样的按钮好
                     if (err.code === 3015 || err.code === 4005) {
-                        wx.showModal({ title: '删除失败', content: err.message, showCancel: false });
+                        wx.showModal({ title: '申请失败', content: err.message, showCancel: false });
                         this.load();
                     } else {
-                        wx.showToast({ title: err.message || '删除失败', icon: 'none' });
+                        wx.showToast({ title: err.message || '申请失败', icon: 'none' });
                     }
                 } finally {
                     this.setData({ deleting: false });
+                }
+            },
+        });
+    },
+
+    /** 撤销删除：只清状态，档案一直都在，不需要"恢复档案"这种说法 */
+    async onCancelDelete() {
+        const { familyId, childId, canCancelDelete, cancelling } = this.data;
+        if (!canCancelDelete || cancelling) {
+            return;
+        }
+        wx.showModal({
+            title: '撤销删除',
+            content: '撤销后档案恢复正常，7 天倒计时作废。确定撤销吗？',
+            confirmText: '撤销',
+            success: async (res) => {
+                if (!res.confirm) {
+                    return;
+                }
+                this.setData({ cancelling: true });
+                wx.showLoading({ title: '撤销中', mask: true });
+                try {
+                    const detail = await api.cancelChildDelete(familyId, childId);
+                    wx.hideLoading();
+                    this.apply(detail);
+                    wx.showToast({ title: '已撤销', icon: 'success' });
+                } catch (err) {
+                    wx.hideLoading();
+                    if (err.code === 5017 || err.code === 4005) {
+                        // 后台刚好清理完或被别人撤过了：以服务器为准重拉
+                        this.load();
+                    }
+                    wx.showToast({ title: err.message || '撤销失败', icon: 'none' });
+                } finally {
+                    this.setData({ cancelling: false });
                 }
             },
         });
@@ -386,6 +455,10 @@ Page({
      * 用自建弹层而不是 wx.showActionSheet——后者最多 6 项，放不下 11 个候选。
      */
     onEditRelation(e) {
+        if (this.data.pendingDelete) {
+            wx.showToast({ title: '删除中只能查看，不能改称谓', icon: 'none' });
+            return;
+        }
         const { memberId, editable, name, relation } = e.currentTarget.dataset;
         if (!editable) {
             wx.showToast({ title: '只能改自己的称谓', icon: 'none' });
