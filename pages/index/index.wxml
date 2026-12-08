@@ -23,8 +23,8 @@
     <view wx:elif="{{state === 'noFamily'}}" class="state-box">
         <view class="state-icon">🏠</view>
         <text class="state-title">还没有加入任何家庭</text>
-        <text class="state-hint">创建一个家庭就可以开始记录；也可以让家人用你的用户名邀请你加入</text>
-        <view class="state-button" bindtap="onCreateFamily">创建家庭</view>
+        <text class="state-hint">{{familyCreate.hint || '创建一个家庭就可以开始记录；也可以让家人用你的用户名邀请你加入'}}</text>
+        <view class="state-button" bindtap="onCreateFamily">{{familyCreate.label}}</view>
         <!-- 管理员本来就可能没有家庭，不给入口这个号看起来就只是个空账号 -->
         <view wx:if="{{isAdmin}}" class="state-link" bindtap="onOpenAdmin">管理员专区</view>
     </view>

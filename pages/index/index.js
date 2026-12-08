@@ -2,6 +2,7 @@ const api = require('../../utils/api');
 const auth = require('../../utils/auth');
 const context = require('../../utils/context');
 const { ageText, formatDay, initial } = require('../../utils/format');
+const { createState } = require('../../utils/family');
 
 const PAGE_SIZE = 10;
 
@@ -35,6 +36,8 @@ Page({
 
         /** 当前账号是不是管理员：「无家庭」空态里据此决定要不要给专区入口 */
         isAdmin: false,
+        /** 创建家庭入口状态：join / full / create，见 utils/family.js */
+        familyCreate: { mode: 'create', label: '创建家庭', hint: '', disabled: false },
     },
 
     /** 游标：只放实例上，不进 data（setData 传输无意义） */
@@ -127,7 +130,13 @@ Page({
 
             const data = await api.myFamilies();
             if (!data.families || data.families.length === 0) {
-                this.setData({ state: 'noFamily', families: [] });
+                // 配额 0 的账号只能被邀请，空态按钮要显示「加入家庭」而不是「创建家庭」。
+                // 这里 quotaUsed 恒为 0（后端空列表分支就是这么返回的），只判 limit 即可。
+                this.setData({
+                    state: 'noFamily',
+                    families: [],
+                    familyCreate: createState(data.quotaLimit, data.quotaUsed),
+                });
                 // 上下文可能指着一个已经没了/被移出的家庭，留着会让相册一进来就 404
                 context.clear();
                 // 管理员的号往往本来就没有家庭，空态里给他一个专区入口，否则这个号
@@ -405,7 +414,25 @@ Page({
         });
     },
 
+    /**
+     * 创建入口的统一分发：配额 0 走「加入家庭」说明，配额满走「先解散」提示，
+     * 都走不通才弹原来的创建输入框。
+     */
     onCreateFamily() {
+        const state = this.data.familyCreate || { mode: 'create' };
+        if (state.mode === 'join') {
+            wx.showModal({ title: '加入家庭', content: state.hint, showCancel: false });
+            return;
+        }
+        if (state.mode === 'full') {
+            wx.showModal({ title: '无法创建', content: state.hint, showCancel: false });
+            return;
+        }
+        this.openCreateDialog();
+    },
+
+    /** 真正有配额时才弹的创建输入框 */
+    openCreateDialog() {
         wx.showModal({
             title: '创建家庭',
             editable: true,

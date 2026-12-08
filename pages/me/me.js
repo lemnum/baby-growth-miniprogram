@@ -2,6 +2,7 @@ const api = require('../../utils/api');
 const auth = require('../../utils/auth');
 const context = require('../../utils/context');
 const { initial } = require('../../utils/format');
+const { createState } = require('../../utils/family');
 
 /**
  * 「我的」Tab：账号 → 当前家庭 → 家庭组 → 内容组 → 其他。
@@ -28,6 +29,8 @@ Page({
 
         /** 收到的待处理邀请条数（红点） */
         pendingCount: 0,
+        /** 创建家庭入口状态：join / full / create，见 utils/family.js */
+        familyCreate: { mode: 'create', label: '创建家庭', newLabel: '+ 新建', hint: '', disabled: false },
     },
 
     onShow() {
@@ -75,6 +78,7 @@ Page({
                 families,
                 current,
                 pendingCount: (pending || []).length,
+                familyCreate: createState(data.quotaLimit, data.quotaUsed),
             });
 
             // 上下文对齐：这里选出来的家庭就是首页/相册该看的那个。
@@ -173,7 +177,25 @@ Page({
         // 首页/相册在 onShow 时自己读上下文重拉，这里不用逐页通知
     },
 
+    /**
+     * 创建入口分发：配额 0 → 加入家庭说明；配额满 → 先解散提示；有余额才弹创建框。
+     * 这里不靠 err.message 事后判，状态在建家庭请求之前就算好了。
+     */
     onCreateFamily() {
+        const state = this.data.familyCreate || { mode: 'create' };
+        if (state.mode === 'join') {
+            wx.showModal({ title: '加入家庭', content: state.hint, showCancel: false });
+            return;
+        }
+        if (state.mode === 'full') {
+            wx.showModal({ title: '无法创建', content: state.hint, showCancel: false });
+            return;
+        }
+        this.openCreateDialog();
+    },
+
+    /** 真正有配额时才弹的创建输入框 */
+    openCreateDialog() {
         wx.showModal({
             title: '创建家庭',
             editable: true,
