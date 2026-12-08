@@ -24,6 +24,8 @@ Page({
         babies: [],
         currentBabyIndex: 0,
         currentBabyName: '',
+        /** 当前宝宝是否待删除：期间首页只读，发布按钮收起、头像加灰罩 */
+        currentBabyPending: false,
         currentBabyAge: '',
         /** 孩子背景 → 家庭封面 → 空串（画默认底图），由服务端两列做回落 */
         currentBabyCover: '',
@@ -183,6 +185,7 @@ Page({
                 ageText: ageText(child.birthday),
                 avatar: child.avatarUrl ? api.mediaUrl(child.avatarUrl) : '',
                 background: child.backgroundUrl ? api.mediaUrl(child.backgroundUrl) : '',
+                pendingDelete: !!child.pendingDelete,
             }));
 
             // 当前宝宝来自共享上下文（首页与相册共用一份），不在这个家庭里就落回第一个。
@@ -361,7 +364,9 @@ Page({
     babyHeader(index, babies, familyCover) {
         const baby = babies && babies[index];
         return {
-            currentBabyName: baby ? baby.name : '',
+            // 只改展示名：context 里存的仍是原名，发布页不会把"（删除中）"带进标题
+            currentBabyName: baby ? baby.name + (baby.pendingDelete ? '（删除中）' : '') : '',
+            currentBabyPending: !!(baby && baby.pendingDelete),
             currentBabyAge: baby ? baby.ageText : '',
             currentBabyCover: baby
                 ? (baby.background || familyCover || '')
@@ -453,6 +458,7 @@ Page({
             ageText: ageText(child.birthday),
             avatar: child.avatarUrl ? api.mediaUrl(child.avatarUrl) : '',
             background: child.backgroundUrl ? api.mediaUrl(child.backgroundUrl) : '',
+            pendingDelete: !!child.pendingDelete,
         }));
         this.setData({
             currentFamilyId: picked.familyId,
@@ -601,6 +607,10 @@ Page({
         }
         const baby = this.data.babies[this.data.currentBabyIndex];
         if (!baby) {
+            return;
+        }
+        if (baby.pendingDelete) {
+            wx.showToast({ title: '这个宝宝正在删除中，期间只能查看', icon: 'none' });
             return;
         }
         wx.navigateTo({

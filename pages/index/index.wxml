@@ -42,7 +42,7 @@
             <image wx:if="{{currentBabyCover}}" class="hero-bg" src="{{currentBabyCover}}" mode="aspectFill" />
             <view class="hero-shade" />
             <!-- 右上：发布日记 -->
-            <view wx:if="{{writable}}" class="hero-publish" bindtap="onCreatePost">
+            <view wx:if="{{writable && !currentBabyPending}}" class="hero-publish" bindtap="onCreatePost">
                 <text class="hero-publish-icon">＋</text>
             </view>
             <!-- 头像 + 名字 + 切换箭头：整块可点，弹出宝宝列表 -->
@@ -50,6 +50,9 @@
                 <view class="hero-avatar">
                     <image wx:if="{{babies[currentBabyIndex].avatar}}" class="hero-avatar-img" src="{{babies[currentBabyIndex].avatar}}" mode="aspectFill" />
                     <text wx:else class="hero-avatar-text">{{babies[currentBabyIndex].initial}}</text>
+                    <view wx:if="{{currentBabyPending}}" class="hero-deleting-mask">
+                        <text class="hero-deleting-text">删除中</text>
+                    </view>
                 </view>
                 <view class="hero-meta">
                     <view class="hero-name-row">
@@ -78,7 +81,7 @@
         <view wx:if="{{emptyTimeline}}" class="empty-box">
             <text class="empty-title">还没有记录</text>
             <text class="empty-hint">写下宝宝的第一条成长记录吧</text>
-            <view wx:if="{{writable}}" class="empty-button" bindtap="onCreatePost">添加日记</view>
+            <view wx:if="{{writable && !currentBabyPending}}" class="empty-button" bindtap="onCreatePost">添加日记</view>
             <view class="empty-link" bindtap="onOpenChildProfile">宝宝档案</view>
         </view>
 
@@ -145,8 +148,11 @@
                 <view class="picker-avatar">
                     <image wx:if="{{item.avatar}}" class="picker-avatar-img" src="{{item.avatar}}" mode="aspectFill" />
                     <text wx:else class="picker-avatar-text">{{item.initial}}</text>
+                    <view wx:if="{{item.pendingDelete}}" class="hero-deleting-mask">
+                        <text class="hero-deleting-text">删除中</text>
+                    </view>
                 </view>
-                <text class="picker-name">{{item.name}}</text>
+                <text class="picker-name">{{item.name}}{{item.pendingDelete ? '（删除中）' : ''}}</text>
                 <text wx:if="{{index === currentBabyIndex}}" class="picker-current">当前</text>
             </view>
             <view class="picker-family" bindtap="onOpenFamilyPicker">

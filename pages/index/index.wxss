@@ -479,6 +479,7 @@
 }
 
 .hero-avatar {
+    position: relative;
     width: 128rpx;
     height: 128rpx;
     flex: none;
@@ -491,6 +492,27 @@
 .hero-avatar-img {
     width: 100%;
     height: 100%;
+}
+
+/* 待删除宝宝的头像灰罩：首页大图与切换弹层共用同一套，避免两处样式漂移 */
+.hero-deleting-mask {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.5);
+}
+
+.hero-deleting-text {
+    padding: 0 4rpx;
+    color: #ffffff;
+    font-size: 20rpx;
+    line-height: 1.2;
+    text-align: center;
 }
 
 .hero-avatar-text {
@@ -613,6 +635,7 @@
 
 .picker-avatar,
 .picker-family-icon {
+    position: relative;
     width: 72rpx;
     height: 72rpx;
     flex: none;
