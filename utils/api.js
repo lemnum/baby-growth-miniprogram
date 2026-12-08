@@ -469,19 +469,109 @@ function leaveFamily(familyId) {
     return call({ url: `/families/${familyId}/leave`, method: 'POST' });
 }
 
-// ---------------------------------------------------------------- 家庭开关
+// ---------------------------------------------------------------- 生长记录
 
-/** 开关 → `[{permCode, allowParent, allowKid}]`，固定 5 项、固定顺序。 */
-function switches(familyId) {
-    return call({ url: `/families/${familyId}/switches` });
+/**
+ * 某个宝宝的生长记录（分页）→ `{total, page, pageSize, items}`。
+ *
+ * `items[].ageMonths` 由服务端按 `measuredOn - birthday` 算好一起给：年龄不落库、不缓存，
+ * 但"算成几月龄"必须只有一份实现，否则列表写"11个月"、图上画在第 10.8 个月，两条数据对不上。
+ *
+ * 单位是 **cm / kg（可以带小数）**，不是库里的 mm / g：库内整数放大是为了唯一索引与取整，
+ * 前端不该跟着放大——那样每个展示点都要除一次，漏一处就显示"752 mm"。
+ */
+function growthRecords(familyId, childId, options) {
+    const { page = 1, pageSize = 20 } = options || {};
+    return call({
+        url: `/families/${familyId}/children/${childId}/growth?page=${page}&pageSize=${pageSize}`,
+    });
 }
 
-/** 整包更新（仅创建者）。只提交改过的项，返回更新后的全集，直接 setData 即可。 */
-function updateSwitches(familyId, list) {
+/**
+ * 加一条（需要 `growth.edit`）。
+ *
+ * `{measuredOn, heightCm, weightKg, headCm}`，三项至少填一个，没量的传 `null`。
+ * **一天只能有一条**：同日重复提交返回 `409/5017`，前端应转成"编辑那一条"，不要重试。
+ */
+function createGrowthRecord(familyId, childId, payload) {
     return call({
-        url: `/families/${familyId}/switches`,
+        url: `/families/${familyId}/children/${childId}/growth`,
+        method: 'POST',
+        data: payload,
+    });
+}
+
+/** 整包替换（需要 `growth.edit`）。两个字段都要带上：漏传等于把它清空。 */
+function updateGrowthRecord(familyId, childId, recordId, payload) {
+    return call({
+        url: `/families/${familyId}/children/${childId}/growth/${recordId}`,
         method: 'PUT',
-        data: { switches: list },
+        data: payload,
+    });
+}
+
+/** 软删（需要 `growth.edit`）。没有用户侧的恢复入口——曲线不是日记，删了就是删了。 */
+function deleteGrowthRecord(familyId, childId, recordId) {
+    return call({
+        url: `/families/${familyId}/children/${childId}/growth/${recordId}`,
+        method: 'DELETE',
+    });
+}
+
+/**
+ * 曲线数据 → `{metric, unit, reference, points}`。
+ *
+ * `reference` 为 `null` 表示没有这份参考值（性别未知，或头围——国标的按月头围百分位拿不到）。
+ * 这时只画自家点，**不要拿身高体重的表套上去**：两份不同源的曲线画在一起，细心的家长一眼看得出来。
+ */
+function growthSeries(familyId, childId, metric) {
+    return call({
+        url: `/families/${familyId}/children/${childId}/growth/series?metric=${metric}`,
+    });
+}
+
+// ---------------------------------------------------------------- 角色 × 权限
+
+/**
+ * 权限矩阵 → `{ roles:[{roleCode, roleName, sortOrder}], permissions:[{roleCode, permCode, allow}] }`
+ *
+ * 任意成员可读（成员页要用它把角色码翻成中文名）；只有创建者会去改。
+ *
+ * 两处不能想当然：
+ *   1. `roles` 的顺序由服务端（`family_role.sort_order`）给，**前端不要写死三个**——
+ *      角色是数据，将来加第四个不该改前端。
+ *   2. `roleName` 也用服务端的，别在本地拼中文：它存在 `family_role` 里，
+ *      前端硬编码一份迟早和后台对不上。
+ */
+function rolePermissions(familyId) {
+    return call({ url: `/families/${familyId}/role-permissions` });
+}
+
+/**
+ * 逐格更新（仅创建者）。`list` 是 `[{roleCode, permCode, allow}]`，**只提交改过的格子**。
+ *
+ * 接口语义是"只改传了的"，整包回传会把并发下别处刚改的值覆盖掉。
+ * 返回的是更新后的全集，直接 setData，不要在本地 merge。
+ */
+function updateRolePermissions(familyId, list) {
+    return call({
+        url: `/families/${familyId}/role-permissions`,
+        method: 'PUT',
+        data: { permissions: list },
+    });
+}
+
+/**
+ * 改成员角色（仅创建者）。`roleCode` 必须是本家庭 `family_role` 里有的。
+ *
+ * 创建者自己那一行改不了（403/3011）：身份变更只能走转让，否则"谁是主人"就成了
+ * 一个可以随手改的字段。
+ */
+function updateMemberRole(familyId, memberId, roleCode) {
+    return call({
+        url: `/families/${familyId}/members/${memberId}/role`,
+        method: 'PUT',
+        data: { roleCode },
     });
 }
 
@@ -773,6 +863,24 @@ function writeAdminConfig(key, value) {
     return call({ url: '/admin/config', method: 'PUT', data: { key, value } });
 }
 
+/**
+ * 新建家庭时的默认角色权限（管理员）。结构与成员端的矩阵一致。
+ *
+ * **改它只影响此后新建的家庭**：已建家庭是快照，读取时不回落模板。
+ */
+function adminRoleDefaults() {
+    return call({ url: '/admin/family-role-defaults' });
+}
+
+/** 改默认模板（逐格覆盖，`[{roleCode, permCode, allow}]`）。 */
+function writeAdminRoleDefaults(list) {
+    return call({
+        url: '/admin/family-role-defaults',
+        method: 'PUT',
+        data: { permissions: list },
+    });
+}
+
 /** 操作记录 → `{total, page, pageSize, items:[{id, operatorName, action, beforeJson, afterJson, createdAt}]}`。 */
 function adminAuditLogs(options) {
     const { page = 1, pageSize = 20 } = options || {};
@@ -813,8 +921,14 @@ module.exports = {
     members,
     removeMember,
     leaveFamily,
-    switches,
-    updateSwitches,
+    rolePermissions,
+    updateRolePermissions,
+    updateMemberRole,
+    growthRecords,
+    createGrowthRecord,
+    updateGrowthRecord,
+    deleteGrowthRecord,
+    growthSeries,
     invite,
     sentInvites,
     revokeInvite,
@@ -842,5 +956,7 @@ module.exports = {
     setAdminUserRoles,
     adminConfig,
     writeAdminConfig,
+    adminRoleDefaults,
+    writeAdminRoleDefaults,
     adminAuditLogs,
 };
