@@ -39,6 +39,8 @@ function saveSession(token, userId) {
     const app = getApp();
     app.globalData.token = token || '';
     app.globalData.userId = userId || null;
+    // 刚签发的 token 到期时间从现在算，本次运行不需要再续
+    app.globalData.tokenRenewed = true;
     wx.setStorageSync('token', token || '');
     wx.setStorageSync('userId', userId || '');
     // 任何一条成功登录都意味着"不想退出了"，标志必须在这里统一清掉：
@@ -53,6 +55,38 @@ function clearSession() {
     app.globalData.loginTicket = '';
     wx.removeStorageSync('token');
     wx.removeStorageSync('userId');
+}
+
+/**
+ * 冷启动续期（滑动过期）。已有 token 时先换一张新的，再做别的。
+ *
+ * **这一步是为了"下次进来不用重新登录"**。token 有效期 7 天，到期后只能重新走静默登录，
+ * 而静默登录认的是微信 openid——用密码登录且没绑微信的账号（运维用的管理员号就是），
+ * 第 8 天起每次打开都得重输密码。续期把到期时间往后推：只要 7 天内打开过一次就不掉线。
+ *
+ * 三种结果都要分开处理，混在一起会把人误踢下线：
+ *   - 成功：换新 token，继续
+ *   - 401：token 真的废了（过期/换绑作废/被停用）→ 清会话，交给静默登录
+ *   - 网络失败：**保留旧 token**。它可能还没过期，能用就先用；真过期了下一次请求会 401
+ */
+async function renewToken() {
+    const app = getApp();
+    if (!app.globalData.token) {
+        return false;
+    }
+    // 先置位再发请求：首页与「我的」会同时调 ensureLogin，这里只能续一次
+    app.globalData.tokenRenewed = true;
+    try {
+        const data = await request({ url: '/auth/token/refresh', method: 'POST' });
+        saveSession(data.token, data.userId);
+        return true;
+    } catch (err) {
+        if (err.isAuth) {
+            // 拦截器已经判过 status 与 token_version，401 就是"这张 token 不再被认可"
+            clearSession();
+        }
+        return false;
+    }
 }
 
 /** wx.login 包成 Promise；拿不到 code 直接失败，不静默继续（否则后端会 9002） */
@@ -169,16 +203,22 @@ async function silentLogin() {
  * 判定顺序不可调换：**token 优先，其次「本人主动退出」**。
  * 退出标志排在静默登录之前，否则小程序会把刚退出的人立刻登回来。
  *
+ * 拿到 token 后先续一次期（每次冷启动一次，见 {@link renewToken}）：不续的话
+ * 用户每 7 天就要重登一次，而"没绑微信的密码账号"连自愈的路都没有。
+ *
  * @returns {Promise<{needLogin?:boolean, needPhone?:boolean, needInvite?:boolean,
  *   ticket?:string, token?:string, userId?:number}>}
  */
-function ensureLogin() {
+async function ensureLogin() {
     const app = getApp();
+    if (app.globalData.token && !app.globalData.tokenRenewed) {
+        await renewToken();
+    }
     if (app.globalData.token) {
-        return Promise.resolve({ needPhone: false, token: app.globalData.token, userId: app.globalData.userId });
+        return { needPhone: false, token: app.globalData.token, userId: app.globalData.userId };
     }
     if (isManualLogout()) {
-        return Promise.resolve({ needLogin: true, needPhone: false, needInvite: false });
+        return { needLogin: true, needPhone: false, needInvite: false };
     }
     if (inflight) {
         return inflight;
@@ -297,6 +337,7 @@ function me() {
 module.exports = {
     ensureLogin,
     silentLogin,
+    renewToken,
     relogin,
     logout,
     isManualLogout,

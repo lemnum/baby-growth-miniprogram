@@ -40,9 +40,10 @@
         </view>
     </block>
 
-    <!-- 编辑弹层 -->
+    <!-- 编辑弹层：catchtap 必须是**有名字的处理器**，写 catchtap="" 挡不住冒泡，
+         点任何一项都会穿透到遮罩上被当成"点外面"，弹层立刻关掉 -->
     <view wx:if="{{editing}}" class="mask" bindtap="onCloseEdit">
-        <view class="sheet" catchtap="">
+        <view class="sheet" catchtap="noop">
             <text class="sheet-title">{{editing.label}}</text>
             <text class="sheet-hint">{{editing.hint}}</text>
 
@@ -58,17 +59,17 @@
                 </view>
             </block>
 
-            <!-- list：多选 -->
+            <!-- list：多选。选中态由 JS 算进 channelOptions，模板里不做 indexOf -->
             <block wx:elif="{{editing.valueType === 'list'}}">
                 <view
-                    wx:for="{{editing.channels}}"
+                    wx:for="{{channelOptions}}"
                     wx:key="code"
-                    class="opt {{editChannels.indexOf(item.code) >= 0 ? 'on' : ''}}"
+                    class="opt {{item.selected ? 'on' : ''}}"
                     data-value="{{item.code}}"
                     bindtap="onToggleChannel"
                 >
                     <text class="opt-label">{{item.label}}</text>
-                    <text class="opt-desc">{{editChannels.indexOf(item.code) >= 0 ? '已选' : '未选'}}</text>
+                    <text class="opt-desc">{{item.selected ? '已选' : '未选'}}</text>
                 </view>
             </block>
 

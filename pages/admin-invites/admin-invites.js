@@ -85,13 +85,17 @@ Page({
         this.setData({ sheetOpen: false });
     },
 
-    /** 切载体。切走时清掉另一种的输入，免得"看着是码、实际带着上次的号码"提交。 */
+    /** 切载体。切回邀请码时清掉号码——否则"看着是码、实际带着上次的号码"会提交出去。 */
     onSelectChannel(e) {
         const channel = e.currentTarget.dataset.channel;
         if (channel !== 'code' && channel !== 'phone') {
             return;
         }
-        this.setData({ channel });
+        this.setData(channel === 'code' ? { channel, targetPhone: '' } : { channel });
+    },
+
+    /** 弹层内部的空处理器：挡住点击，别让它冒泡到遮罩上把弹层关掉 */
+    noop() {
     },
 
     onPhoneInput(e) {

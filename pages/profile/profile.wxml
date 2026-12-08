@@ -77,8 +77,9 @@
     </block>
 
     <!-- ==================== 弹层 ==================== -->
+    <!-- catchtap 必须是有名字的处理器：写 catchtap="" 挡不住冒泡，输入框里点一下就会把弹层关掉 -->
     <view wx:if="{{dialog}}" class="mask" bindtap="onMaskTap">
-        <view class="sheet" catchtap="">
+        <view class="sheet" catchtap="noop">
             <!-- 用户名 -->
             <block wx:if="{{dialog === 'username'}}">
                 <text class="sheet-title">修改用户名</text>

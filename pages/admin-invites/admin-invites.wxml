@@ -61,9 +61,10 @@
         <view class="footer-note">邀请是一次性的：一个码（或一个号码）只能进一个人。念不清的字母（0 O 1 I L）服务端已经排掉了。</view>
     </block>
 
-    <!-- 生成选项 -->
+    <!-- 生成选项：catchtap 必须是**有名字的处理器**。写 catchtap="" 挡不住冒泡，
+         点「邀请码 / 手机号」这个 tab 会一路冒到遮罩上，被当成"点了外面"，弹框直接消失 -->
     <view wx:if="{{sheetOpen}}" class="mask" bindtap="onCloseSheet">
-        <view class="sheet" catchtap="">
+        <view class="sheet" catchtap="noop">
             <text class="sheet-title">发一条邀请</text>
 
             <view class="channel-tabs">

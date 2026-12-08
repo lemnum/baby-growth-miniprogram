@@ -109,6 +109,10 @@ Page({
         this.onCloseDialog();
     },
 
+    /** 弹层内部的空处理器：接住点击，不让它冒泡到遮罩（否则点输入框就把弹层关了） */
+    noop() {
+    },
+
     onDraftInput(e) {
         this.setData({ draft: e.detail.value || '' });
     },

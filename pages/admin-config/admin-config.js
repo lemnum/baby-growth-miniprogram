@@ -22,8 +22,16 @@ Page({
         editing: null,
         /** int 的输入值 */
         editValue: '',
-        /** list 已选的取值 */
+        /** list 已选的取值（提交用） */
         editChannels: [],
+        /**
+         * list 的渲染数据 [{code, label, selected}]。
+         *
+         * **必须有这一份**：WXML 的表达式不支持调方法（`editChannels.indexOf(x)` 恒为
+         * undefined），写成那样会让每一项都显示"未选"——点开一个已经是 code,phone 的配置，
+         * 看到的却是三行全空。选中状态只能在 JS 里算好再 setData。
+         */
+        channelOptions: [],
         saving: false,
     },
 
@@ -61,15 +69,17 @@ Page({
         if (!item || this.data.saving) {
             return;
         }
+        const selected = item.valueType === 'list' ? splitList(item.value) : [];
         this.setData({
             editing: item,
             editValue: item.valueType === 'list' ? '' : item.value,
-            editChannels: item.valueType === 'list' ? item.value.split(',') : [],
+            editChannels: selected,
+            channelOptions: buildChannelOptions(selected),
         });
     },
 
     onCloseEdit() {
-        this.setData({ editing: null, editValue: '', editChannels: [] });
+        this.setData({ editing: null, editValue: '', editChannels: [], channelOptions: [] });
     },
 
     onEditInput(e) {
@@ -89,7 +99,11 @@ Page({
         } else {
             current.push(value);
         }
-        this.setData({ editChannels: current });
+        this.setData({ editChannels: current, channelOptions: buildChannelOptions(current) });
+    },
+
+    /** 弹层内部的空处理器：挡住点击，别让它冒泡到遮罩上把弹层关掉 */
+    noop() {
     },
 
     async onSave() {
@@ -109,7 +123,7 @@ Page({
         this.setData({ saving: true });
         try {
             await api.writeAdminConfig(editing.key, value);
-            this.setData({ saving: false, editing: null, editValue: '', editChannels: [] });
+            this.setData({ saving: false, editing: null, editValue: '', editChannels: [], channelOptions: [] });
             await this.load();
             wx.showToast({ title: '已生效', icon: 'none' });
         } catch (err) {
@@ -141,20 +155,33 @@ function valueText(item) {
         return item.value === 'true' ? '开' : '关';
     }
     if (item.valueType === 'list') {
-        return item.value
-            .split(',')
+        return splitList(item.value)
             .map((code) => CHANNEL_LABELS[code] || code)
             .join('、');
     }
     return item.value;
 }
 
+/** list 取值：吞掉空串与首尾空格，库里存的是 `code,phone` 这种形式 */
+function splitList(value) {
+    return String(value || '')
+        .split(',')
+        .map((part) => part.trim())
+        .filter((part) => part);
+}
+
+/** 三个可选载体，按选中状态展开给模板用（模板里不能调 indexOf） */
+function buildChannelOptions(selected) {
+    return ['code', 'phone', 'email'].map((code) => ({
+        code,
+        label: CHANNEL_LABELS[code] || code,
+        selected: selected.indexOf(code) >= 0,
+    }));
+}
+
 function decorate(item) {
     return Object.assign({}, item, {
         valueText: valueText(item),
-        channels: item.valueType === 'list'
-            ? ['code', 'phone', 'email'].map((code) => ({ code, label: CHANNEL_LABELS[code] }))
-            : [],
         updatedText: item.updatedAt ? formatTime(item.updatedAt) : '还没改过',
     });
 }

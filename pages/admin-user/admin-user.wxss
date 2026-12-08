@@ -170,6 +170,11 @@
     background: #fff9f4;
 }
 
+/* 自己的角色：能看见勾选状态，但点了不会有反应（点了会 toast 一句原因） */
+.role.locked {
+    opacity: 0.55;
+}
+
 .role-main {
     flex: 1;
     min-width: 0;

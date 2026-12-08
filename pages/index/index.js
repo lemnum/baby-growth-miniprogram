@@ -41,6 +41,8 @@ Page({
     cursor: { time: null, id: null },
     /** 防止 onShow 与下拉刷新同时进入 */
     booting: false,
+    /** 401 自动重登的额度：一次启动只自愈一次，重登后仍失败就老实回登录页 */
+    authRetried: false,
 
     /**
      * 接受邀请后会用 `reLaunch('/pages/index/index?familyId=N')` 回到这里，
@@ -95,7 +97,7 @@ Page({
      * 每次 onShow 都重跑：发布页返回后要看到新日记，而"局部通知刷新"在页面栈里
      * 容易漏（比如从登录页回来）。这里最多两个查询，代价可控。
      */
-    async bootstrap() {
+    async bootstrap(isRetry) {
         if (this.booting) {
             return;
         }
@@ -104,6 +106,11 @@ Page({
 
         try {
             const login = await auth.ensureLogin();
+            // 新一轮启动（onShow/下拉）把"只重登一次"的额度还回去。
+            // **递归重登不算新一轮**：否则重登后仍 401 时额度被再次还回，会无限重登。
+            if (!isRetry) {
+                this.authRetried = false;
+            }
             // needLogin：本人刚点过「退出登录」。**停在空态**，不自动跳登录页——
             // 退出是主动行为，紧接着弹一个登录页会让人以为没退成功。
             if (login.needLogin) {
@@ -203,6 +210,21 @@ Page({
                 if (auth.isManualLogout()) {
                     this.setData({ state: 'loggedOut' });
                     return;
+                }
+                // token 也可能只是刚过期、或刚被换绑作废。先清会话重登一次——
+                // 能自愈就别把人送去输密码。**只试一次**：再失败就是账号本身的问题。
+                if (!this.authRetried) {
+                    this.authRetried = true;
+                    try {
+                        const retry = await auth.relogin();
+                        if (retry && retry.token) {
+                            // 先放开守卫，否则递归进来的 bootstrap 会被自己挡回去
+                            this.booting = false;
+                            return this.bootstrap(true);
+                        }
+                    } catch (e) {
+                        // 重登也失败：落到下面，按"需要登录"处理
+                    }
                 }
                 this.setData({ state: 'needLogin' });
                 wx.navigateTo({ url: '/pages/login/login' });

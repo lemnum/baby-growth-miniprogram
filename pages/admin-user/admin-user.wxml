@@ -66,7 +66,7 @@
             <view
                 wx:for="{{roles}}"
                 wx:key="code"
-                class="role {{item.checked ? 'checked' : ''}}"
+                class="role {{item.checked ? 'checked' : ''}} {{user.rolesLocked ? 'locked' : ''}}"
                 data-index="{{index}}"
                 bindtap="onToggleRole"
             >
@@ -77,7 +77,9 @@
                 <view class="checkbox {{item.checked ? 'on' : ''}}">{{item.checked ? '✓' : ''}}</view>
             </view>
 
-            <view class="action {{savingRoles ? 'disabled' : ''}}" bindtap="onSaveRoles">
+            <view wx:if="{{user.rolesLocked}}" class="blocked">{{user.rolesLockedNote}}</view>
+
+            <view class="action {{savingRoles || user.rolesLocked ? 'disabled' : ''}}" bindtap="onSaveRoles">
                 {{savingRoles ? '保存中…' : '保存角色'}}
             </view>
         </view>

@@ -101,6 +101,12 @@ Page({
     // ------------------------------------------------------------------ 角色
 
     onToggleRole(e) {
+        // 自己的角色整块只读：服务端对"取消自己的管理员"回 403/3017，
+        // 所以这里能点也只会白点一次。加角色给自己没有真实场景，索性一起关掉。
+        if (this.data.user && this.data.user.rolesLocked) {
+            wx.showToast({ title: this.data.user.rolesLockedReason, icon: 'none' });
+            return;
+        }
         const index = Number(e.currentTarget.dataset.index);
         const roles = this.data.roles.slice();
         if (!roles[index]) {
@@ -112,6 +118,10 @@ Page({
 
     async onSaveRoles() {
         if (this.data.savingRoles) {
+            return;
+        }
+        if (this.data.user && this.data.user.rolesLocked) {
+            wx.showToast({ title: this.data.user.rolesLockedReason, icon: 'none' });
             return;
         }
         const codes = this.data.roles.filter((role) => role.checked).map((role) => role.code);
@@ -180,6 +190,10 @@ function buildRoles(selected) {
  *
  * `statusAction.blocked` 是"这一下不该点"的判定，两条规则各自给一句原因：
  * 停用自己、或动到最后一个管理员。**前者比后者常见得多**，所以先判前者。
+ *
+ * `rolesLocked` 独立于它：停用与改角色是两件事，原因也不同。自己的角色整块锁住，
+ * 因为唯一能被接受的自改是"给自己加一个角色"，而那没有场景；减掉管理员必被 3017 拒。
+ * 也就是说，留着可点只会造出一个**必然失败**的按钮。
  */
 function decorate(user) {
     const isSelf = Boolean(user.self);
@@ -202,6 +216,11 @@ function decorate(user) {
         phoneText: user.phone || '未绑定',
         passwordText: user.hasPassword ? '已设置' : '未设置',
         wechatText: user.wechatBound ? '已绑定' : '未绑定',
+        rolesLocked: isSelf,
+        rolesLockedReason: isSelf ? '不能修改自己的角色' : '',
+        rolesLockedNote: isSelf
+            ? '自己的角色不能自己改：去掉管理员会把自己锁在门外。需要别人来改你。'
+            : '',
         statusAction: {
             blocked: Boolean(blocked),
             blockedReason: blocked,

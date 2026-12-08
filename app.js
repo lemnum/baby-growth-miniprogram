@@ -43,6 +43,15 @@ App({
         userId: null,
 
         /**
+         * 本次运行是否已经续过期（见 utils/auth.js 的 renewToken）。
+         *
+         * 它不是一个"配置"，而是一个**一次性开关**：冷启动时 token 是从 storage 捞出来的，
+         * 到期时间可能就在明天，所以第一次 ensureLogin 要换一张新的。换完置 true，
+         * 之后这次运行里的所有 ensureLogin 都不再发请求。
+         */
+        tokenRenewed: false,
+
+        /**
          * 本人主动点过「退出登录」。
          *
          * 小程序一打开就静默登录，所以"退出"如果不拦一下，页面 onShow 时
