@@ -1,0 +1,146 @@
+.page {
+    min-height: 100vh;
+    padding: 0 24rpx 64rpx;
+    box-sizing: border-box;
+    background: #f7f7f7;
+}
+
+.state-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 70vh;
+}
+
+.state-title {
+    color: #666666;
+    font-size: 28rpx;
+}
+
+.state-button {
+    margin-top: 32rpx;
+    padding: 16rpx 48rpx;
+    border-radius: 999rpx;
+    background: #ff8a4c;
+    color: #ffffff;
+    font-size: 28rpx;
+}
+
+.intro {
+    padding: 32rpx 8rpx 20rpx;
+}
+
+.intro-title {
+    display: block;
+    color: #333333;
+    font-size: 34rpx;
+    font-weight: 600;
+}
+
+.intro-hint {
+    display: block;
+    margin-top: 8rpx;
+    color: #999999;
+    font-size: 24rpx;
+}
+
+.child-row {
+    display: flex;
+    align-items: center;
+    gap: 20rpx;
+    margin-bottom: 16rpx;
+    padding: 20rpx 20rpx;
+    border-radius: 20rpx;
+    background: #ffffff;
+}
+
+.child-row-dragging {
+    background: #fff6f5;
+}
+
+.drag-handle,
+.drag-placeholder {
+    width: 28rpx;
+    flex: none;
+}
+
+.drag-handle {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6rpx;
+    height: 72rpx;
+}
+
+.drag-line {
+    width: 24rpx;
+    height: 3rpx;
+    border-radius: 2rpx;
+    background: #b0b0b0;
+}
+
+.child-avatar {
+    width: 88rpx;
+    height: 88rpx;
+    flex: none;
+    border-radius: 14rpx;
+    overflow: hidden;
+    background: #f7f7f7;
+}
+
+.child-avatar-img {
+    width: 100%;
+    height: 100%;
+}
+
+.child-avatar-text {
+    display: block;
+    color: #ff8a4c;
+    font-size: 40rpx;
+    line-height: 88rpx;
+    text-align: center;
+}
+
+.child-meta {
+    flex: 1;
+}
+
+.child-name {
+    display: block;
+    color: #333333;
+    font-size: 30rpx;
+}
+
+.child-age {
+    display: block;
+    margin-top: 6rpx;
+    color: #999999;
+    font-size: 24rpx;
+}
+
+.child-chev {
+    color: #b0b0b0;
+    font-size: 36rpx;
+}
+
+.empty-box {
+    padding: 80rpx 0;
+    text-align: center;
+}
+
+.empty-text {
+    color: #999999;
+    font-size: 26rpx;
+}
+
+.add-button {
+    margin-top: 32rpx;
+    padding: 24rpx;
+    border-radius: 20rpx;
+    background: #fff6f5;
+    color: #ff8a4c;
+    font-size: 28rpx;
+    text-align: center;
+}

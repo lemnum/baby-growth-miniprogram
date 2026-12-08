@@ -232,19 +232,15 @@ Page({
     },
 
     /**
-     * 宝宝档案：有宝宝就进当前宝宝那一屏，没有就是"添加宝宝"。
-     * 两个动作共用一个入口，因为对用户来说是同一件事——"管孩子"。
+     * 宝宝档案：先进列表，点某一行才到详情。排序也在列表页上做——
+     * 顺序只有对着列表才看得见，直接进详情会让"调整顺序"无处安放。
      */
     onOpenChildProfile() {
         const { current } = this.data;
         if (!current) {
             return;
         }
-        const childId = context.get().childId || (current.children[0] && current.children[0].id);
-        const query = childId ? `&childId=${childId}` : '';
-        wx.navigateTo({
-            url: `/pages/child-edit/child-edit?familyId=${current.familyId}${query}`,
-        });
+        wx.navigateTo({ url: `/pages/child-list/child-list?familyId=${current.familyId}` });
     },
 
     onOpenMembers() {

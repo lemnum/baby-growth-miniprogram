@@ -1,0 +1,59 @@
+<view class="page">
+    <view wx:if="{{state === 'loading'}}" class="state-box">
+        <text class="state-title">正在加载</text>
+    </view>
+
+    <view wx:elif="{{state === 'error'}}" class="state-box">
+        <text class="state-title">{{errorText}}</text>
+        <view class="state-button" bindtap="load">重试</view>
+    </view>
+
+    <block wx:else>
+        <view class="intro">
+            <text class="intro-title">宝宝档案</text>
+            <text wx:if="{{canEdit && rows.length > 1}}" class="intro-hint">按住左侧三横杠拖动，可以调整顺序</text>
+            <text wx:elif="{{!canEdit}}" class="intro-hint">创建者关闭了编辑权限，目前不能调整顺序</text>
+        </view>
+
+        <view
+            wx:for="{{rows}}"
+            wx:key="id"
+            class="child-row {{dragging === index ? 'child-row-dragging' : ''}}"
+            data-index="{{index}}"
+            data-id="{{item.id}}"
+            bindtap="onOpenChild"
+        >
+            <view
+                wx:if="{{canEdit}}"
+                class="drag-handle"
+                data-index="{{index}}"
+                catchtap="noop"
+                bindlongpress="onDragStart"
+                catchtouchmove="onDragMove"
+                bindtouchend="onDragEnd"
+                bindtouchcancel="onDragEnd"
+            >
+                <view class="drag-line"></view>
+                <view class="drag-line"></view>
+                <view class="drag-line"></view>
+            </view>
+            <view wx:else class="drag-placeholder"></view>
+
+            <view class="child-avatar">
+                <image wx:if="{{item.avatar}}" class="child-avatar-img" src="{{item.avatar}}" mode="aspectFill" />
+                <text wx:else class="child-avatar-text">{{item.initial}}</text>
+            </view>
+            <view class="child-meta">
+                <text class="child-name">{{item.name}}</text>
+                <text class="child-age">{{item.ageText}}</text>
+            </view>
+            <text class="child-chev">›</text>
+        </view>
+
+        <view wx:if="{{rows.length === 0}}" class="empty-box">
+            <text class="empty-text">还没有宝宝档案</text>
+        </view>
+
+        <view class="add-button" bindtap="onAddChild">＋ 添加宝宝</view>
+    </block>
+</view>

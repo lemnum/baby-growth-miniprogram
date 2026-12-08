@@ -103,13 +103,11 @@
             </view>
         </view>
 
-        <!-- 管理员专区：只有 isAdmin 才渲染，普通用户看不到这一组 -->
-        <view wx:if="{{me.isAdmin}}" class="group">
-            <view class="row" bindtap="onOpenAdmin">
-                <text class="row-label">管理员专区</text>
-                <text class="row-value">注册邀请码</text>
-                <text class="chev">›</text>
-            </view>
+        <!-- 管理员专区：只有 isAdmin 才渲染，整行橙色提醒（运营要顺手处理邀请） -->
+        <view wx:if="{{me.isAdmin}}" class="admin-entry" bindtap="onOpenAdmin">
+            <text class="admin-entry-label">管理员专区</text>
+            <text class="admin-entry-value">注册邀请码</text>
+            <text class="admin-entry-chev">›</text>
         </view>
 
         <view class="group">

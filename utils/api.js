@@ -116,7 +116,19 @@ function updateChild(familyId, childId, child) {
             name: child.name,
             gender: child.gender || 'unknown',
             birthday: child.birthday,
+            // 整包提交：不带上就等于把图和背景清空，即使是"这次只改名字"
+            avatarFileId: child.avatarFileId == null ? null : child.avatarFileId,
+            backgroundFileId: child.backgroundFileId == null ? null : child.backgroundFileId,
         },
+    });
+}
+
+/** 整包重排宝宝展示顺序：数组顺序就是新顺序。 */
+function reorderChildren(familyId, childIds) {
+    return call({
+        url: `/families/${familyId}/children/order`,
+        method: 'PUT',
+        data: { childIds },
     });
 }
 
@@ -763,6 +775,7 @@ module.exports = {
     addChild,
     childDetail,
     updateChild,
+    reorderChildren,
     deleteChild,
     unbindChildAccount,
     setChildRelation,

@@ -422,3 +422,263 @@
     text-align: center;
     box-shadow: 0 8rpx 24rpx rgba(255, 138, 76, 0.4);
 }
+
+/* ---------------------------------------------------------------- 朋友圈式头部 */
+.hero {
+    position: relative;
+    height: 520rpx;
+    overflow: hidden;
+    background: #e9e9e9;
+}
+
+.hero-bg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.hero-shade {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.08) 45%, rgba(0, 0, 0, 0.45) 100%);
+}
+
+.hero-publish {
+    position: absolute;
+    top: 32rpx;
+    right: 32rpx;
+    z-index: 2;
+    width: 80rpx;
+    height: 80rpx;
+    border-radius: 50%;
+    background: #ff8a4c;
+    box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.2);
+}
+
+.hero-publish-icon {
+    display: block;
+    color: #ffffff;
+    font-size: 52rpx;
+    line-height: 76rpx;
+    text-align: center;
+}
+
+.hero-identity {
+    position: absolute;
+    left: 32rpx;
+    bottom: 88rpx;
+    z-index: 2;
+    display: flex;
+    align-items: flex-end;
+    gap: 20rpx;
+}
+
+.hero-avatar {
+    width: 128rpx;
+    height: 128rpx;
+    flex: none;
+    border: 4rpx solid #ffffff;
+    border-radius: 16rpx;
+    overflow: hidden;
+    background: #f7f7f7;
+}
+
+.hero-avatar-img {
+    width: 100%;
+    height: 100%;
+}
+
+.hero-avatar-text {
+    display: block;
+    color: #ff8a4c;
+    font-size: 56rpx;
+    line-height: 120rpx;
+    text-align: center;
+}
+
+.hero-meta {
+    padding-bottom: 6rpx;
+}
+
+.hero-name-row {
+    display: flex;
+    align-items: center;
+    gap: 12rpx;
+}
+
+.hero-name {
+    max-width: 320rpx;
+    overflow: hidden;
+    color: #ffffff;
+    font-size: 40rpx;
+    font-weight: 600;
+    text-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.4);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.hero-switch {
+    padding: 2rpx 14rpx;
+    border-radius: 999rpx;
+    background: rgba(0, 0, 0, 0.35);
+    color: #ffffff;
+    font-size: 24rpx;
+}
+
+.hero-age {
+    display: block;
+    margin-top: 6rpx;
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 26rpx;
+    text-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.4);
+}
+
+.hero-family {
+    position: absolute;
+    right: 32rpx;
+    bottom: 100rpx;
+    z-index: 2;
+    padding: 8rpx 20rpx;
+    border-radius: 999rpx;
+    background: rgba(0, 0, 0, 0.35);
+    color: #ffffff;
+    font-size: 24rpx;
+}
+
+.empty-button {
+    margin: 32rpx auto 0;
+    padding: 20rpx 56rpx;
+    border-radius: 999rpx;
+    background: #ff8a4c;
+    color: #ffffff;
+    font-size: 28rpx;
+    text-align: center;
+}
+
+.empty-link {
+    margin-top: 24rpx;
+    color: #ff8a4c;
+    font-size: 26rpx;
+    text-align: center;
+}
+
+/* ---------------------------------------------------------------- 宝宝/家庭弹层 */
+.picker-mask {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 100;
+    display: flex;
+    align-items: flex-end;
+    background: rgba(0, 0, 0, 0.45);
+}
+
+.picker-sheet {
+    width: 100%;
+    max-height: 80vh;
+    padding: 40rpx 32rpx 56rpx;
+    border-radius: 32rpx 32rpx 0 0;
+    background: #ffffff;
+    box-sizing: border-box;
+    overflow-y: auto;
+}
+
+.picker-title {
+    display: block;
+    margin-bottom: 24rpx;
+    color: #333333;
+    font-size: 32rpx;
+    font-weight: 600;
+}
+
+.picker-row {
+    display: flex;
+    align-items: center;
+    gap: 20rpx;
+    padding: 16rpx 12rpx;
+    margin-bottom: 8rpx;
+    border-radius: 16rpx;
+}
+
+.picker-row-active {
+    background: #fff6f5;
+}
+
+.picker-avatar,
+.picker-family-icon {
+    width: 72rpx;
+    height: 72rpx;
+    flex: none;
+    border-radius: 12rpx;
+    overflow: hidden;
+    background: #f7f7f7;
+}
+
+.picker-avatar-img {
+    width: 100%;
+    height: 100%;
+}
+
+.picker-avatar-text,
+.picker-family-icon {
+    display: block;
+    color: #ff8a4c;
+    font-size: 32rpx;
+    line-height: 72rpx;
+    text-align: center;
+}
+
+.picker-family-meta {
+    flex: 1;
+}
+
+.picker-name {
+    flex: 1;
+    color: #333333;
+    font-size: 30rpx;
+}
+
+.picker-sub {
+    display: block;
+    margin-top: 6rpx;
+    color: #999999;
+    font-size: 22rpx;
+}
+
+.picker-current {
+    color: #ff8a4c;
+    font-size: 24rpx;
+}
+
+.picker-chev {
+    color: #999999;
+    font-size: 32rpx;
+}
+
+.picker-family {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 16rpx;
+    padding: 24rpx;
+    border-radius: 16rpx;
+    background: #f7f7f7;
+    color: #444444;
+    font-size: 28rpx;
+}
+
+.picker-footer {
+    margin-top: 24rpx;
+    padding: 20rpx;
+    border-radius: 16rpx;
+    color: #ff8a4c;
+    font-size: 28rpx;
+    text-align: center;
+}

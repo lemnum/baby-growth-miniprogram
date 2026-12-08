@@ -8,6 +8,7 @@
     "pages/post/post",
     "pages/diary/diary",
     "pages/child-edit/child-edit",
+    "pages/child-list/child-list",
     "pages/recycle/recycle",
     "pages/members/members",
     "pages/invite/invite",

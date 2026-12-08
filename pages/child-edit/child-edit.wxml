@@ -5,6 +5,25 @@
 
     <block wx:else>
         <view class="form">
+            <!-- 头像与背景：从相册里选，和名字一起整包保存 -->
+            <view class="image-head">
+                <view class="image-background">
+                    <image wx:if="{{backgroundUrl}}" class="image-background-img" src="{{backgroundUrl}}" mode="aspectFill" />
+                    <view class="image-background-hint" bindtap="onPickImage" data-target="background">更换背景</view>
+                </view>
+                <view class="image-avatar-row">
+                    <view class="image-avatar" bindtap="onPickImage" data-target="avatar">
+                        <image wx:if="{{avatarUrl}}" class="image-avatar-img" src="{{avatarUrl}}" mode="aspectFill" />
+                        <text wx:else class="image-avatar-text">{{name ? name[0] : '宝'}}</text>
+                    </view>
+                    <view class="image-actions">
+                        <text class="image-action" bindtap="onPickImage" data-target="avatar">更换头像</text>
+                        <text wx:if="{{avatarUrl}}" class="image-action muted" bindtap="onClearImage" data-target="avatar">清除头像</text>
+                        <text wx:if="{{backgroundUrl}}" class="image-action muted" bindtap="onClearImage" data-target="background">清除背景</text>
+                    </view>
+                </view>
+            </view>
+
             <view class="field">
                 <text class="label">姓名 / 小名</text>
                 <input
@@ -127,6 +146,28 @@
                     清除称谓
                 </view>
                 <view class="relation-sheet-cancel" bindtap="onCloseRelationPicker">取消</view>
+            </view>
+        </view>
+    </view>
+
+    <!-- 头像/背景候选：和选家庭封面一样，只列最近 30 张 -->
+    <view wx:if="{{imagePicker}}" class="relation-mask" bindtap="onCloseImagePicker">
+        <view class="relation-sheet" catchtap="noopRelation">
+            <text class="relation-sheet-title">选一张{{imagePicker === 'avatar' ? '头像' : '背景'}}</text>
+            <scroll-view class="image-candidates" scroll-y>
+                <image
+                    wx:for="{{imageCandidates}}"
+                    wx:key="fileId"
+                    class="image-candidate"
+                    src="{{item.src}}"
+                    mode="aspectFill"
+                    data-file-id="{{item.fileId}}"
+                    bindtap="onChooseImage"
+                />
+            </scroll-view>
+            <text wx:if="{{imageCandidates.length === 0}}" class="relation-sheet-hint">相册里还没有照片，先去发一条带图的日记吧</text>
+            <view class="relation-sheet-actions">
+                <view class="relation-sheet-cancel" bindtap="onCloseImagePicker">取消</view>
             </view>
         </view>
     </view>

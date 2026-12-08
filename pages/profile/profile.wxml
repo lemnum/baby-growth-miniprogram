@@ -34,27 +34,16 @@
             <view class="hint">在日记、评论里显示的名字。</view>
         </view>
 
-        <!-- 两条逃生通道 -->
+        <!-- 微信绑定：密码入口不在前台展示（登录页的账号密码登录仍然保留） -->
         <view class="card">
-            <view class="row" bindtap="onOpenPassword">
-                <text class="row-label">密码</text>
-                <text class="row-value {{me.hasPassword ? '' : 'muted'}}">{{me.hasPassword ? '已设置' : '未设置'}}</text>
-                <text class="row-action">{{me.hasPassword ? '修改' : '设置'}}</text>
-            </view>
-
-            <view class="divider" />
-
             <view class="row" bindtap="{{me.wechatBound ? 'onRebindWechat' : 'onBindWechat'}}">
                 <text class="row-label">微信</text>
                 <text class="row-value {{me.wechatBound ? '' : 'muted'}}">{{me.wechatBound ? '已绑定' : '未绑定'}}</text>
                 <text class="row-action">{{me.wechatBound ? '换绑' : '绑定'}}</text>
             </view>
 
-            <view wx:if="{{!me.hasPassword && !me.wechatBound}}" class="warn">
-                这个账号没有密码、也没绑微信，换台设备就进不来了。建议补一个。
-            </view>
-            <view wx:elif="{{me.wechatBound}}" class="hint">
-                这个微信打开小程序会直接进入本账号。换了手机或微信号，用账号密码登进来后可以「换绑」——换绑之后原微信将不能再登录。
+            <view wx:if="{{me.wechatBound}}" class="hint">
+                这个微信打开小程序会直接进入本账号。换了手机或微信号，重新绑定后原微信就不能再登录了。
             </view>
             <view wx:else class="hint">
                 绑了微信之后，这个微信打开小程序会直接进入本账号，不用再输密码。
@@ -105,31 +94,7 @@
                     value="{{draft}}"
                     bindinput="onDraftInput"
                 />
-            </block>
-
-            <!-- 密码 -->
-            <block wx:elif="{{dialog === 'password'}}">
-                <text class="sheet-title">{{me.hasPassword ? '修改密码' : '设置密码'}}</text>
-                <input
-                    wx:if="{{me.hasPassword}}"
-                    class="sheet-input"
-                    password="{{true}}"
-                    maxlength="64"
-                    placeholder="原密码"
-                    placeholder-class="placeholder"
-                    value="{{oldPassword}}"
-                    bindinput="onOldPasswordInput"
-                />
-                <input
-                    class="sheet-input"
-                    password="{{true}}"
-                    maxlength="64"
-                    placeholder="新密码，至少 8 位"
-                    placeholder-class="placeholder"
-                    value="{{newPassword}}"
-                    bindinput="onNewPasswordInput"
-                />
-                <text class="sheet-hint">不能全是数字，也不能和用户名相同。</text>
+                <text class="sheet-hint">昵称会显示在日记和评论里，请用一个合适的名字。</text>
             </block>
 
             <!-- 注销：冷静期到了才能点确认 -->

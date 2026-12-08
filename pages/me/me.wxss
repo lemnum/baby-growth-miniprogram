@@ -237,3 +237,32 @@
     color: #bbbbbb;
     text-align: center;
 }
+
+/* 管理员入口：橙色底醒目提醒，只有管理员看得到 */
+.admin-entry {
+    display: flex;
+    align-items: center;
+    gap: 16rpx;
+    margin: 24rpx 0;
+    padding: 28rpx 24rpx;
+    border-radius: 16rpx;
+    background: #fff3e8;
+    border: 2rpx solid #ff8a4c;
+}
+
+.admin-entry-label {
+    flex: 1;
+    color: #d2691e;
+    font-size: 30rpx;
+    font-weight: 600;
+}
+
+.admin-entry-value {
+    color: #d2691e;
+    font-size: 24rpx;
+}
+
+.admin-entry-chev {
+    color: #d2691e;
+    font-size: 36rpx;
+}

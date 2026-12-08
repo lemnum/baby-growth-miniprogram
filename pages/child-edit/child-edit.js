@@ -67,6 +67,15 @@ Page({
         activeDiaryCount: 0,
         boundAccount: false,
 
+        /** 头像与背景：来自相册已有照片，整包随档案一起提交 */
+        avatarFileId: null,
+        avatarUrl: '',
+        backgroundFileId: null,
+        backgroundUrl: '',
+        /** null 关闭；'avatar' | 'background' 打开对应选图弹层 */
+        imagePicker: null,
+        imageCandidates: [],
+
         /** [{ memberId, name, role, relation, mine, editable }] */
         relations: [],
 
@@ -133,6 +142,10 @@ Page({
             canSetRelation: detail.canSetRelation,
             activeDiaryCount: detail.activeDiaryCount,
             boundAccount: detail.boundAccount,
+            avatarFileId: detail.avatarFileId == null ? null : detail.avatarFileId,
+            avatarUrl: detail.avatarUrl ? api.mediaUrl(detail.avatarUrl) : '',
+            backgroundFileId: detail.backgroundFileId == null ? null : detail.backgroundFileId,
+            backgroundUrl: detail.backgroundUrl ? api.mediaUrl(detail.backgroundUrl) : '',
             relations: (detail.relations || []).map((item) => ({
                 memberId: item.memberId,
                 // 建号时 nickname 是空串，给个兜底称呼；不暴露 userId
@@ -159,6 +172,52 @@ Page({
         this.setData({ birthday: e.detail.value });
     },
 
+    /** 展开相册选图。头像与背景共用一条链路，只记当前在改哪一个。 */
+    async onPickImage(e) {
+        const target = e.currentTarget.dataset.target;
+        if (this.data.imagePicker === target) {
+            this.setData({ imagePicker: null, imageCandidates: [] });
+            return;
+        }
+        this.setData({ imagePicker: target, imageCandidates: [] });
+        try {
+            const page = await api.albumImages(this.data.familyId, { limit: 30 });
+            const images = (page && page.images) || [];
+            this.setData({
+                imageCandidates: images.map((item) => ({
+                    fileId: item.fileId,
+                    src: api.mediaUrl(item.url),
+                })),
+            });
+        } catch (err) {
+            this.setData({ imagePicker: null });
+            wx.showToast({ title: err.message || '相册加载失败', icon: 'none' });
+        }
+    },
+
+    onCloseImagePicker() {
+        this.setData({ imagePicker: null, imageCandidates: [] });
+    },
+
+    onChooseImage(e) {
+        const fileId = Number(e.currentTarget.dataset.fileId);
+        const found = this.data.imageCandidates.find((item) => item.fileId === fileId);
+        if (!found) {
+            return;
+        }
+        const isAvatar = this.data.imagePicker === 'avatar';
+        this.setData(isAvatar
+            ? { avatarFileId: found.fileId, avatarUrl: found.src, imagePicker: null, imageCandidates: [] }
+            : { backgroundFileId: found.fileId, backgroundUrl: found.src, imagePicker: null, imageCandidates: [] });
+    },
+
+    onClearImage(e) {
+        const target = e.currentTarget.dataset.target;
+        this.setData(target === 'avatar'
+            ? { avatarFileId: null, avatarUrl: '' }
+            : { backgroundFileId: null, backgroundUrl: '' });
+    },
+
     async onSubmit() {
         const { familyId, childId, editing, name, birthday, genderIndex, submitting, canEdit } = this.data;
         if (submitting) {
@@ -179,7 +238,14 @@ Page({
             return;
         }
 
-        const payload = { name: trimmed, gender: GENDERS[genderIndex].value, birthday };
+        const payload = {
+            name: trimmed,
+            gender: GENDERS[genderIndex].value,
+            birthday,
+            // 添加模式的图片一定是空（还没选），编辑模式带上当前值——整包语义
+            avatarFileId: this.data.avatarFileId,
+            backgroundFileId: this.data.backgroundFileId,
+        };
 
         this.setData({ submitting: true });
         wx.showLoading({ title: '保存中', mask: true });

@@ -134,8 +134,6 @@ Page({
             await this.saveUsername();
         } else if (dialog === 'nickname') {
             await this.saveNickname();
-        } else if (dialog === 'password') {
-            await this.savePassword();
         }
     },
 
@@ -309,16 +307,13 @@ Page({
      * 永久进不来，而这个项目没有任何找回通道。页面上直接把按钮收起来，不要让人点了才被拒。
      */
     onRebindWechat() {
+        // 前台不再提供设置密码入口，没密码的账号换绑会把自己锁在外面。
+        // 服务端仍会拦 400/1038，这里先把话说清楚，并给出唯一可行的出口。
         if (!this.data.me || !this.data.me.hasPassword) {
             wx.showModal({
-                title: '先设置密码',
-                content: '换绑后旧微信将不能再登录本账号。请先设置密码，否则换台设备就进不来了。',
-                confirmText: '去设置',
-                success: (res) => {
-                    if (res.confirm) {
-                        this.onOpenPassword();
-                    }
-                },
+                title: '暂时无法换绑',
+                content: '这个账号还没有设置密码，换绑后可能再也进不来。请联系管理员协助处理。',
+                showCancel: false,
             });
             return;
         }
@@ -351,8 +346,8 @@ Page({
                     }
                     if (err.code === 1038) {
                         wx.showModal({
-                            title: '先设置密码',
-                            content: err.message,
+                            title: '暂时无法换绑',
+                            content: '请联系管理员协助处理。',
                             showCancel: false,
                         });
                         return;

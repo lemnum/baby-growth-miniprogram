@@ -23,6 +23,14 @@ Page({
 
         babies: [],
         currentBabyIndex: 0,
+        currentBabyName: '',
+        currentBabyAge: '',
+        /** 孩子背景 → 家庭封面 → 空串（画默认底图），由服务端两列做回落 */
+        currentBabyCover: '',
+
+        /** 宝宝列表弹层 / 家庭列表弹层 */
+        babyPickerOpen: false,
+        familyPickerOpen: false,
 
         leftColumn: [],
         rightColumn: [],
@@ -156,6 +164,7 @@ Page({
                     currentRole: family.role,
                     writable: family.writable,
                     babies: [],
+                    ...this.babyHeader(-1, [], family.coverUrl ? api.mediaUrl(family.coverUrl) : ''),
                 });
                 // 家庭在、宝宝还没建档：上下文只记家庭，宝宝留空
                 context.set({
@@ -172,6 +181,8 @@ Page({
                 name: child.name,
                 initial: initial(child.name),
                 ageText: ageText(child.birthday),
+                avatar: child.avatarUrl ? api.mediaUrl(child.avatarUrl) : '',
+                background: child.backgroundUrl ? api.mediaUrl(child.backgroundUrl) : '',
             }));
 
             // 当前宝宝来自共享上下文（首页与相册共用一份），不在这个家庭里就落回第一个。
@@ -193,6 +204,7 @@ Page({
                 writable: family.writable,
                 babies,
                 currentBabyIndex: index,
+                ...this.babyHeader(index, babies, family.coverUrl ? api.mediaUrl(family.coverUrl) : ''),
                 leftColumn: [],
                 rightColumn: [],
                 emptyTimeline: false,
@@ -342,13 +354,40 @@ Page({
         }
     },
 
+    /**
+     * 顶部展示信息的单一来源：孩子背景 → 家庭封面 → 空串。
+     * 切换宝宝、切换家庭、更新档案三条路径都走它，避免某一处漏改让顶部显示上一个孩子。
+     */
+    babyHeader(index, babies, familyCover) {
+        const baby = babies && babies[index];
+        return {
+            currentBabyName: baby ? baby.name : '',
+            currentBabyAge: baby ? baby.ageText : '',
+            currentBabyCover: baby
+                ? (baby.background || familyCover || '')
+                : (familyCover || ''),
+        };
+    },
+
     onSwitchBaby(e) {
         const index = Number(e.currentTarget.dataset.index);
-        if (index === this.data.currentBabyIndex) {
+        this.switchBabyTo(index);
+    },
+
+    /** 宝宝列表弹层里点某一行：先关弹层，再走和横向切换同一条路径 */
+    onPickBaby(e) {
+        this.setData({ babyPickerOpen: false });
+        this.switchBabyTo(Number(e.currentTarget.dataset.index));
+    },
+
+    switchBabyTo(index) {
+        if (!Number.isFinite(index) || index === this.data.currentBabyIndex) {
             return;
         }
+        const familyCover = this.data.currentFamilyCover;
         this.setData({
             currentBabyIndex: index,
+            ...this.babyHeader(index, this.data.babies, familyCover),
             leftColumn: [],
             rightColumn: [],
             emptyTimeline: false,
@@ -368,50 +407,78 @@ Page({
         this.loadTimeline(true);
     },
 
-    onSwitchFamily() {
-        const { families } = this.data;
-        if (families.length < 2) {
+    /** 弹层内容区阻止冒泡：catchtap 必须指向具名方法，空串挡不住点击 */
+    noop() {},
+
+    onOpenBabyPicker() {
+        if (!this.data.babies.length) {
             return;
         }
-        wx.showActionSheet({
-            itemList: families.map((item) => (item.writable ? item.name : `${item.name}（只读）`)),
-            success: (res) => {
-                const picked = families[res.tapIndex];
-                if (picked.familyId === this.data.currentFamilyId) {
-                    return;
-                }
-                const babies = (picked.children || []).map((child) => ({
-                    id: child.id,
-                    name: child.name,
-                    initial: initial(child.name),
-                    ageText: ageText(child.birthday),
-                }));
-                this.setData({
-                    currentFamilyId: picked.familyId,
-                    currentFamilyName: picked.name,
-                    currentFamilyCover: picked.coverUrl ? api.mediaUrl(picked.coverUrl) : '',
-                    currentRole: picked.role,
-                    writable: picked.writable,
-                    babies,
-                    currentBabyIndex: 0,
-                    leftColumn: [],
-                    rightColumn: [],
-                    emptyTimeline: false,
-                    hasMore: true,
-                    state: babies.length === 0 ? 'noChild' : 'ready',
-                });
-                context.set({
-                    familyId: picked.familyId,
-                    familyName: picked.name,
-                    childId: babies.length > 0 ? babies[0].id : null,
-                    childName: babies.length > 0 ? babies[0].name : '',
-                });
-                this.cursor = { time: null, id: null };
-                if (babies.length > 0) {
-                    this.loadTimeline(true);
-                }
-            },
+        this.setData({ babyPickerOpen: true });
+    },
+
+    onCloseBabyPicker() {
+        this.setData({ babyPickerOpen: false });
+    },
+
+    onOpenFamilyPicker() {
+        this.setData({ babyPickerOpen: false, familyPickerOpen: true });
+    },
+
+    onCloseFamilyPicker() {
+        this.setData({ familyPickerOpen: false });
+    },
+
+    /** 家庭弹窗里点某一行：先关弹层，再复用原来的切换逻辑体 */
+    onPickFamily(e) {
+        const index = Number(e.currentTarget.dataset.index);
+        this.setData({ familyPickerOpen: false });
+        this.applyFamily(index);
+    },
+
+    onSwitchFamily() {
+        this.setData({ babyPickerOpen: false, familyPickerOpen: true });
+    },
+
+    applyFamily(index) {
+        const picked = this.data.families[index];
+        if (!picked || picked.familyId === this.data.currentFamilyId) {
+            return;
+        }
+        const familyCover = picked.coverUrl ? api.mediaUrl(picked.coverUrl) : '';
+        const babies = (picked.children || []).map((child) => ({
+            id: child.id,
+            name: child.name,
+            initial: initial(child.name),
+            ageText: ageText(child.birthday),
+            avatar: child.avatarUrl ? api.mediaUrl(child.avatarUrl) : '',
+            background: child.backgroundUrl ? api.mediaUrl(child.backgroundUrl) : '',
+        }));
+        this.setData({
+            currentFamilyId: picked.familyId,
+            currentFamilyName: picked.name,
+            currentFamilyCover: familyCover,
+            currentRole: picked.role,
+            writable: picked.writable,
+            babies,
+            currentBabyIndex: 0,
+            ...this.babyHeader(0, babies, familyCover),
+            leftColumn: [],
+            rightColumn: [],
+            emptyTimeline: false,
+            hasMore: true,
+            state: babies.length === 0 ? 'noChild' : 'ready',
         });
+        context.set({
+            familyId: picked.familyId,
+            familyName: picked.name,
+            childId: babies.length > 0 ? babies[0].id : null,
+            childName: babies.length > 0 ? babies[0].name : '',
+        });
+        this.cursor = { time: null, id: null };
+        if (babies.length > 0) {
+            this.loadTimeline(true);
+        }
     },
 
     /**
@@ -464,15 +531,9 @@ Page({
         wx.navigateTo({ url: `/pages/child-edit/child-edit?familyId=${this.data.currentFamilyId}` });
     },
 
-    /** 当前宝宝的档案页：编辑资料、改家人称谓、删档案都在那一屏 */
+    /** 宝宝档案先进列表：拖动排序、点某一行才到那一屏详情 */
     onOpenChildProfile() {
-        const baby = this.data.babies[this.data.currentBabyIndex];
-        if (!baby) {
-            return;
-        }
-        wx.navigateTo({
-            url: `/pages/child-edit/child-edit?familyId=${this.data.currentFamilyId}&childId=${baby.id}`,
-        });
+        wx.navigateTo({ url: `/pages/child-list/child-list?familyId=${this.data.currentFamilyId}` });
     },
 
     onRetry() {
