@@ -482,6 +482,12 @@
     box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.2);
 }
 
+/* 没有 diary.post：置灰而不是隐藏，否则家人以为小程序坏了 */
+.hero-publish-off {
+    background: rgba(255, 255, 255, 0.35);
+    box-shadow: none;
+}
+
 .hero-publish-icon {
     display: block;
     color: #ffffff;
@@ -574,12 +580,26 @@
     font-size: 24rpx;
 }
 
-.hero-age {
-    display: block;
+/* 年龄与「生长记录」同一行：入口跟着宝宝走，不该另开一个 tab */
+.hero-age-row {
+    display: flex;
+    align-items: center;
     margin-top: 6rpx;
+}
+
+.hero-age {
     color: rgba(255, 255, 255, 0.9);
     font-size: 26rpx;
     text-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.4);
+}
+
+.hero-growth {
+    margin-left: 16rpx;
+    padding: 2rpx 14rpx;
+    border: 1rpx solid rgba(255, 255, 255, 0.5);
+    border-radius: 999rpx;
+    font-size: 22rpx;
+    color: rgba(255, 255, 255, 0.92);
 }
 
 .hero-family {

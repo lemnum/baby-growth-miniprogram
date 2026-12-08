@@ -102,7 +102,7 @@
                 >
                     <view class="relation-who">
                         <text class="relation-name">{{item.name}}</text>
-                        <text class="relation-role">{{item.roleText}}</text>
+                        <text wx:if="{{item.roleText}}" class="relation-role">{{item.roleText}}</text>
                     </view>
                     <view class="relation-value">
                         <text class="{{item.relation ? '' : 'relation-unset'}}">{{item.relation || '家庭成员'}}</text>

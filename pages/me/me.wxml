@@ -35,7 +35,7 @@
                 <text class="card-title">{{current.name}}</text>
                 <text class="card-action {{familyCreate.disabled ? 'disabled' : ''}}" bindtap="onCreateFamily">{{familyCreate.newLabel}}</text>
             </view>
-            <text class="card-meta">{{current.memberCount}} 位家人 · {{current.childCount}} 个宝宝{{current.role === 'owner' ? ' · 你是创建者' : ''}}</text>
+            <text class="card-meta">{{current.memberCount}} 位家人 · {{current.childCount}} 个宝宝{{current.isOwner ? ' · 你是创建者' : ''}}</text>
 
             <block wx:if="{{families.length > 1}}">
                 <view class="divider family-divider" />
@@ -81,7 +81,7 @@
                 <text class="row-value">{{current.memberCount}} 人</text>
                 <text class="chev">›</text>
             </view>
-            <block wx:if="{{current.role === 'owner'}}">
+            <block wx:if="{{current.isOwner}}">
                 <view class="divider" />
                 <view class="row" bindtap="onOpenFamilySettings">
                     <text class="row-label">家庭设置</text>

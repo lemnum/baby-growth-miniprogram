@@ -52,7 +52,12 @@
             <image wx:if="{{currentBabyCover}}" class="hero-bg" src="{{currentBabyCover}}" mode="aspectFill" />
             <view class="hero-shade" />
             <!-- 右上：发布日记 -->
-            <view wx:if="{{writable && !currentBabyPending}}" class="hero-publish" bindtap="onCreatePost">
+            <!-- 冻结家庭：整块隐藏（用户改不了）；没有 diary.post：置灰（家人可以给你开） -->
+            <view
+                wx:if="{{writable && !currentBabyPending}}"
+                class="hero-publish {{canPost ? '' : 'hero-publish-off'}}"
+                bindtap="onCreatePost"
+            >
                 <text class="hero-publish-icon">＋</text>
             </view>
             <!-- 头像 + 名字 + 切换箭头：整块可点，弹出宝宝列表 -->
@@ -69,7 +74,11 @@
                         <text class="hero-name">{{currentBabyName}}</text>
                         <text class="hero-switch">▾</text>
                     </view>
-                    <text class="hero-age">{{currentBabyAge}}</text>
+                    <view class="hero-age-row">
+                        <text class="hero-age">{{currentBabyAge}}</text>
+                        <!-- catchtap：别让它冒泡到整块头像区域的「切换宝宝」 -->
+                        <text class="hero-growth" catchtap="onOpenGrowth">生长记录 ›</text>
+                    </view>
                 </view>
             </view>
             <view class="hero-family" bindtap="onOpenFamilyPicker">{{currentFamilyName}}</view>
@@ -84,7 +93,7 @@
         <!-- 冷静期横幅：全员可见（社交兜底），但只有创建者能去处理 -->
         <view wx:if="{{!writable}}" class="readonly-tip">
             <text class="readonly-text">该家庭已申请删除，仅可查看</text>
-            <text wx:if="{{currentRole === 'owner'}}" class="readonly-action" bindtap="onOpenFamilySettings">去处理</text>
+            <text wx:if="{{currentIsOwner}}" class="readonly-action" bindtap="onOpenFamilySettings">去处理</text>
         </view>
 
         <!-- 时间轴空态：直接给按钮，不再让人找右下角 -->

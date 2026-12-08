@@ -956,7 +956,13 @@ Page({
      */
     async onToggleLike() {
         const { familyId, diaryId, diary, liked, likeCount, liking } = this.data;
-        if (!diary || !diary.canLike || liking) {
+        if (!diary || liking) {
+            return;
+        }
+        // 开关只约束"再点赞"，不约束"撤销"：已经点过的人必须撤得掉，
+        // 否则开关一关，那颗红心就成了一颗关不掉的钉子。
+        if (!liked && !diary.canLike) {
+            wx.showToast({ title: '点赞已被家庭创建者关闭', icon: 'none' });
             return;
         }
         const next = !liked;

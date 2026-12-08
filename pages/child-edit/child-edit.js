@@ -49,6 +49,19 @@ function purgeDateText(timestamp) {
  * - 删除按钮在有活跃日记时**不隐藏而是置灰**，旁边写清原因：
  *   藏起来会让用户找不到入口，以为功能没做
  */
+/**
+ * 角色档位的中文名。
+ *
+ * 只有创建者看得到别人的 `role`（服务端对普通成员置 null），所以这张表只服务于
+ * "创建者看自己家的称谓列表"这一个场景。角色名固定不可改（家庭只能改权限，不能改名字），
+ * 所以这里可以写死；成员页那边是从 `family_role` 拿的，两处口径不冲突。
+ */
+const ROLE_TEXTS = {
+    parent: '家长',
+    relative: '亲友',
+    kid: '小孩',
+};
+
 Page({
     data: {
         /** false = 添加，true = 编辑 */
@@ -177,8 +190,9 @@ Page({
                 relation: item.relation || '',
                 mine: item.mine,
                 editable: item.editable,
-                roleText: item.role === 'owner' ? '创建者'
-                    : (item.role === 'kid' ? '小孩' : '家长'),
+                // 创建者那一行看 isOwner；其余按 roleCode 翻中文。
+                // role 对非创建者是 null（服务端只回给创建者），这时不画标签。
+                roleText: item.isOwner ? '创建者' : ROLE_TEXTS[item.role] || '',
             })),
         });
     },

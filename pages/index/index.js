@@ -18,7 +18,7 @@ Page({
         /** 封面绝对地址（没有就是空串，模板据此决定要不要铺图） */
         currentFamilyCover: '',
         /** owner|parent|kid：只有创建者能撤销删除/转让，横幅上的「去处理」据此渲染 */
-        currentRole: '',
+        currentIsOwner: false,
         writable: true,
 
         babies: [],
@@ -168,7 +168,7 @@ Page({
                     currentFamilyId: family.familyId,
                     currentFamilyName: family.name,
                     currentFamilyCover: family.coverUrl ? api.mediaUrl(family.coverUrl) : '',
-                    currentRole: family.role,
+                    currentIsOwner: Boolean(family.isOwner),
                     writable: family.writable,
                     babies: [],
                     ...this.babyHeader(-1, [], family.coverUrl ? api.mediaUrl(family.coverUrl) : ''),
@@ -210,7 +210,9 @@ Page({
                 currentFamilyId: family.familyId,
                 currentFamilyName: family.name,
                 currentFamilyCover: family.coverUrl ? api.mediaUrl(family.coverUrl) : '',
-                currentRole: family.role,
+                currentIsOwner: Boolean(family.isOwner),
+                // 能力集：false 时「＋」置灰而不是消失（他不是没登录，是家人没给这个权限）
+                canPost: Boolean(family.capabilities && family.capabilities.canPost),
                 writable: family.writable,
                 babies,
                 currentBabyIndex: index,
@@ -471,7 +473,7 @@ Page({
             currentFamilyId: picked.familyId,
             currentFamilyName: picked.name,
             currentFamilyCover: familyCover,
-            currentRole: picked.role,
+            currentIsOwner: Boolean(picked.isOwner),
             writable: picked.writable,
             babies,
             currentBabyIndex: 0,
@@ -608,9 +610,25 @@ Page({
         });
     },
 
+    /** 生长记录：从宝宝栏进，不占 tab（tab 只有三个，多一个会挤掉相册） */
+    onOpenGrowth() {
+        const baby = this.data.babies[this.data.currentBabyIndex];
+        if (!baby) {
+            return;
+        }
+        wx.navigateTo({
+            url: `/pages/growth/growth?familyId=${this.data.currentFamilyId}&childId=${baby.id}`,
+        });
+    },
+
     onCreatePost() {
         if (!this.data.writable) {
             wx.showToast({ title: '该家庭已申请删除，仅可查看', icon: 'none' });
+            return;
+        }
+        // 能力集由服务端算好：亲友/小孩没有 diary.post 时按钮是灰的，点了要说清该找谁
+        if (this.data.canPost === false) {
+            wx.showToast({ title: '你没有发布权限，请联系家庭创建者', icon: 'none' });
             return;
         }
         const baby = this.data.babies[this.data.currentBabyIndex];

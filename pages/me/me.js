@@ -64,6 +64,8 @@ Page({
             const families = (data.families || []).map((family) => ({
                 familyId: family.familyId,
                 name: family.name,
+                // 创建者身份与权限档位分开：role 里已经没有 owner 这个值了
+                isOwner: Boolean(family.isOwner),
                 role: family.role,
                 writable: family.writable,
                 memberCount: family.memberCount || 0,

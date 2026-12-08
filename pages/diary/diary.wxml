@@ -181,7 +181,7 @@
             <view class="interact">
                 <view class="like-row">
                     <view
-                        class="like-btn {{liked ? 'like-on' : ''}} {{diary.canLike ? '' : 'like-disabled'}}"
+                        class="like-btn {{liked ? 'like-on' : ''}} {{!liked && !diary.canLike ? 'like-disabled' : ''}}"
                         bindtap="onToggleLike"
                     >
                         <text class="like-icon">{{liked ? '♥' : '♡'}}</text>

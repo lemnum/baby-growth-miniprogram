@@ -8,7 +8,7 @@
  *   2. 只能看**没到期**的（后端已经过滤），所以这里不需要自己判过期；
  *      但 1019 仍然要处理：列表可能是几分钟前拉的，刚好跨过到期时刻。
  *   3. `remainingDays` 只说"几天后删"，不说"永久"——删除还能救回来。
- *   4. **「清空」只有创建者能点**（`role === 'owner'` 且家庭可写）。它一次永久删掉全家删过的东西，
+ *   4. **「清空」只有创建者能点**（`isOwner` 且家庭可写）。它一次永久删掉全家删过的东西，
  *      包括别人删的——那不在「能删自己的日记」这个开关的授权范围里。按钮不渲染，而不是点了 403。
  */
 const api = require('../../utils/api');
@@ -65,7 +65,8 @@ Page({
             const data = await api.myFamilies();
             const family = (data.families || []).find((item) => item.familyId === this.data.familyId);
             this.setData({
-                canEmpty: Boolean(family && family.role === 'owner' && family.writable),
+                // 判据是 isOwner：role 只是权限档位，创建者也是 parent
+                canEmpty: Boolean(family && family.isOwner && family.writable),
             });
         } catch (err) {
             this.setData({ canEmpty: false });
