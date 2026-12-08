@@ -16,6 +16,19 @@
  */
 const api = require('../../utils/api');
 
+/**
+ * 三种可邀请的身份。
+ *
+ * **没有 owner**：创建者只能有一个，换人走「转让」，不能靠发邀请发出来。
+ * 也不要在这里写死成两个（家长/小孩）——亲友是这次新增的独立档位，
+ * 它和小孩的默认权限不一样，用"非家长即小孩"的二元折叠分不出它。
+ */
+const ROLES = [
+    { value: 'parent', label: '家长' },
+    { value: 'relative', label: '亲友' },
+    { value: 'kid', label: '小孩' },
+];
+
 const TYPES = [
     { value: 'phone', label: '手机号', hint: '对方还没注册也可以先邀请' },
     { value: 'username', label: '用户名', hint: '必须是已注册的账号' },
@@ -41,7 +54,8 @@ Page({
         typeIndex: 0,
         typeHint: TYPES[0].hint,
         value: '',
-        role: 'parent',
+        roles: ROLES,
+        role: ROLES[0].value,
 
         children: [],
         childIndex: 0,
@@ -90,7 +104,7 @@ Page({
                 id: item.id,
                 value: item.inviteeValue,
                 typeLabel: typeLabel(item.inviteeType),
-                roleText: item.presetRole === 'kid' ? '小孩' : '家长',
+                roleText: roleLabel(item.presetRole),
                 childName: item.childName || '',
                 outcome: item.outcome,
                 outcomeText: OUTCOME_TEXT[item.outcome] || item.outcome,
@@ -202,6 +216,12 @@ Page({
         });
     },
 });
+
+/** 角色码 → 中文。查不到就原样返回，别默认成"家长"（那会把新角色说成旧角色） */
+function roleLabel(role) {
+    const found = ROLES.find((item) => item.value === role);
+    return found ? found.label : (role || '');
+}
 
 function typeLabel(type) {
     const found = TYPES.find((item) => item.value === type);

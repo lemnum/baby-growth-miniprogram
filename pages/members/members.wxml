@@ -12,12 +12,12 @@
 
     <block wx:else>
         <view class="tip">
-            <text class="tip-text">这个家的所有成员都能看到日记，权限由创建者分配</text>
+            <text class="tip-text">这个家的所有成员都能看到日记，谁能做什么由创建者分配</text>
         </view>
 
         <view class="list">
             <view wx:for="{{members}}" wx:key="memberId" class="row">
-                <view class="avatar {{item.role === 'owner' ? 'avatar-owner' : ''}}">
+                <view class="avatar {{item.isOwner ? 'avatar-owner' : ''}}">
                     {{item.displayName[0]}}
                 </view>
 
@@ -25,19 +25,28 @@
                     <view class="row-name-line">
                         <text class="row-name">{{item.displayName}}</text>
                         <text wx:if="{{item.mine}}" class="badge badge-me">我</text>
-                        <text class="badge badge-role {{item.role === 'owner' ? 'badge-owner' : ''}}">{{item.roleText}}</text>
+                        <!-- 角色标签：创建者那一行恒显示「创建者」；其余行只有创建者看得到 -->
+                        <text wx:if="{{item.roleText}}" class="badge {{item.isOwner ? 'badge-owner' : 'badge-role'}}">{{item.roleText}}</text>
                     </view>
                     <text wx:if="{{item.relationText}}" class="row-relation">{{item.relationText}}</text>
                 </view>
 
-                <!-- canRemove=false 的条目不画按钮：点了必然 403/3010 -->
-                <view
-                    wx:if="{{item.canRemove}}"
-                    class="row-action"
-                    data-member-id="{{item.memberId}}"
-                    data-name="{{item.displayName}}"
-                    bindtap="onRemove"
-                >移除</view>
+                <!-- 按钮只在 canRemove / canChangeRole 为真时画：false 的点下去必然 403 -->
+                <view wx:if="{{item.canChangeRole || item.canRemove}}" class="row-actions">
+                    <text
+                        wx:if="{{item.canChangeRole}}"
+                        class="row-action"
+                        data-member-id="{{item.memberId}}"
+                        bindtap="onChangeRole"
+                    >改角色</text>
+                    <text
+                        wx:if="{{item.canRemove}}"
+                        class="row-action row-action-danger"
+                        data-member-id="{{item.memberId}}"
+                        data-name="{{item.displayName}}"
+                        bindtap="onRemove"
+                    >移除</text>
+                </view>
             </view>
         </view>
 
@@ -47,9 +56,9 @@
                 <text class="action-title">邀请家人</text>
                 <text class="action-hint">对方登录后会在「待处理邀请」里看到，没有推送通知</text>
             </view>
-            <view class="action-card" bindtap="onOpenSwitches">
+            <view class="action-card" bindtap="onOpenPermissions">
                 <text class="action-title">权限设置</text>
-                <text class="action-hint">配置家长和小孩能做哪些事</text>
+                <text class="action-hint">按角色配置：家长、亲友、小孩分别能做哪些事</text>
             </view>
             <view class="action-card" bindtap="onOpenSettings">
                 <text class="action-title">家庭管理</text>

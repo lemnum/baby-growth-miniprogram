@@ -34,16 +34,14 @@
                 <text class="field-label">加入后的身份</text>
                 <view class="role-group">
                     <view
-                        class="role-chip {{role === 'parent' ? 'active' : ''}}"
-                        data-role="parent"
+                        wx:for="{{roles}}"
+                        wx:key="value"
+                        class="role-chip {{role === item.value ? 'active' : ''}}"
+                        data-role="{{item.value}}"
                         bindtap="onPickRole"
-                    >家长</view>
-                    <view
-                        class="role-chip {{role === 'kid' ? 'active' : ''}}"
-                        data-role="kid"
-                        bindtap="onPickRole"
-                    >小孩</view>
+                    >{{item.label}}</view>
                 </view>
+                <text wx:if="{{role === 'relative'}}" class="field-hint">亲友默认只能看、能评论和点赞，别的权限要创建者给</text>
             </view>
 
             <!-- 只有小孩邀请要选宝宝：小孩账号会绑定到具体档案上 -->

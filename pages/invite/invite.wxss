@@ -86,12 +86,16 @@
 }
 
 .role-chip {
-    margin-left: 16rpx;
+    margin-left: 12rpx;
     padding: 10rpx 28rpx;
     border: 1rpx solid #eeeeee;
     border-radius: 999rpx;
     font-size: 24rpx;
     color: #888888;
+}
+
+.role-chip:first-child {
+    margin-left: 0;
 }
 
 .role-chip.active {
