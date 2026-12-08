@@ -19,12 +19,14 @@ pages/child-edit/               宝宝档案（新建 / 编辑 / 删除 / 家人
 pages/recycle/                  最近删除（恢复 / 到期时间）
 pages/members/                  家庭成员（角色、移除、退出）
 pages/invite/ pages/invites/    发起邀请 / 待处理邀请
-pages/switches/                 家庭权限开关
+pages/role-permissions/         角色 × 权限矩阵（角色 Tab + 7 行，仅创建者）
+pages/growth/                   生长记录（列表 + 身高/体重/头围曲线 + 表单）
 pages/family-settings/          家庭设置（转让创建者、申请删除、撤销）
 pages/admin/                    管理员专区首页（概览 4 个数 + 四个入口）
 pages/admin-users/              管理·用户列表（搜索 / 状态筛选 / 触底分页）
 pages/admin-user/               管理·用户详情（启停 / 角色分配 / 所属家庭）
 pages/admin-config/             管理·系统配置（13 项白名单，bool/list/int 三种编辑态）
+pages/admin-role-defaults/      管理·新建家庭默认权限（只影响此后新建的家庭）
 pages/admin-invites/            管理·注册邀请（邀请码 / 手机号 / 列表 / 撤销）
 pages/admin-audit/              管理·操作记录（变更审计，按页读）
 utils/                          request / api / auth / context / format / emoji
@@ -40,7 +42,7 @@ docs/dev-qa.md                  联调步骤与走查清单（含每条链路的
 ## 现状
 
 - **没有 mock 数据**，所有页面都打真实接口（`../baby-growth/server`）。后端起不来时首页是错误态，不会假装有内容
-- 已实现：登录、登出、家庭、成员/邀请/开关、宝宝档案（编辑/删除/家人称谓）、日记发布/详情/编辑/删除/回收站、点赞、评论、相册、微信绑定与换绑、**管理员专区（概览 / 用户与角色 / 系统配置 / 注册邀请 / 操作记录）**
+- 已实现：登录、登出、家庭、成员/邀请/**角色权限矩阵**、宝宝档案（编辑/删除/家人称谓）、日记发布/详情/编辑/删除/回收站、点赞、评论、相册、**生长记录（列表 + 身高/体重/头围曲线 + 表单）**、微信绑定与换绑、**管理员专区（概览 / 用户与角色 / 系统配置 / 家庭角色默认权限 / 注册邀请 / 操作记录）**
 - 导航：**3 个 tab**（首页 / 相册 / 我的），tabBar 有图标（`assets/tabbar/`）。家庭与宝宝是**共享上下文**（`utils/context.js`），
   首页切的宝宝，相册与「我的」跟着变；tab 之间不能用 query 传参
 - **换绑微信后旧设备立刻掉线**：服务端把 `token_version + 1`，旧 token 下一个请求就 401/2003。
