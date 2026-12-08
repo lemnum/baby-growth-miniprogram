@@ -12,7 +12,7 @@
     <view wx:elif="{{items.length === 0}}" class="state-box">
         <view class="state-icon">📮</view>
         <text class="state-title">没有待处理的邀请</text>
-        <text class="state-hint">家人邀请你时会出现在这里。V1 没有消息推送，需要你主动进来看看</text>
+        <text class="state-hint">家人邀请你时会出现在这里。小程序暂时不会推送通知，需要你主动进来看看</text>
     </view>
 
     <block wx:else>

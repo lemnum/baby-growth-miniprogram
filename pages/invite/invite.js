@@ -54,7 +54,7 @@ Page({
     onLoad(query) {
         const familyId = Number(query.familyId);
         if (!familyId) {
-            this.setData({ state: 'error', errorText: '页面参数不对，请返回重进' });
+            this.setData({ state: 'error', errorText: '页面打开方式不对，请返回重试' });
             return;
         }
         this.setData({ familyId });
@@ -166,7 +166,7 @@ Page({
             // 说清"对方看不到通知"——没有推送，这是产品上明写的缺口
             wx.showModal({
                 title: '邀请已发出',
-                content: '对方登录后会在「待处理邀请」里看到，7 天内有效。V1 没有消息推送，麻烦线下告知一声。',
+                content: '对方登录后会在「待处理邀请」里看到，7 天内有效。小程序暂时不会推送通知，麻烦线下告知一声。',
                 showCancel: false,
                 confirmText: '知道了',
             });

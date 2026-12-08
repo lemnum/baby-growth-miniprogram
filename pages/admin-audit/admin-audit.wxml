@@ -32,7 +32,7 @@
                         <text class="log-time">{{item.timeText}}</text>
                     </view>
                     <text class="log-change">{{item.changeText}}</text>
-                    <text class="log-meta">{{item.operatorText}} · {{item.targetText}}{{item.targetId ? ' #' + item.targetId : ''}}</text>
+                    <text class="log-meta">{{item.operatorText}} · {{item.targetText}}</text>
                 </view>
             </block>
         </view>

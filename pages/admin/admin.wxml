@@ -55,7 +55,7 @@
             <view class="divider" />
             <view class="row" bindtap="onOpenConfig">
                 <text class="row-label">系统配置</text>
-                <text class="row-value">配额 · 保留天数 · 频控</text>
+                <text class="row-value">可建家庭数 · 保留天数 · 发送频率限制</text>
                 <text class="chev">›</text>
             </view>
             <view class="divider" />

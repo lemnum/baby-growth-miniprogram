@@ -55,13 +55,13 @@
                 bindtap="onToggleStatus"
             >{{togglingStatus ? '处理中…' : user.statusAction.label}}</view>
             <text wx:if="{{user.statusAction.blocked}}" class="blocked">{{user.statusAction.blockedReason}}</text>
-            <text wx:else class="hint">停用会立刻作废他的登录态；恢复后他也需要重新登录，旧登录态不会复活。</text>
+            <text wx:else class="hint">停用后他会立刻退出登录；恢复后需要重新登录。</text>
         </view>
 
         <!-- 角色 -->
         <view class="card">
             <text class="card-title">角色</text>
-            <text class="card-note">勾选后一次提交整个集合。角色是权限的唯一来源，不按用户名或手机号猜。</text>
+            <text class="card-note">角色决定他能做什么。请一次勾选好，保存后按这里的选择生效。</text>
 
             <view
                 wx:for="{{roles}}"

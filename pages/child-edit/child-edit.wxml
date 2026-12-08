@@ -38,7 +38,7 @@
                         <text class="picker-arrow">▾</text>
                     </view>
                 </picker>
-                <text class="hint">年龄按生日实时计算，不落库；生日决定"这条记录时孩子多大"，请填准确</text>
+                <text class="hint">年龄会根据生日自动计算，生日用来显示记录时孩子多大，请填准确。</text>
             </view>
 
             <view wx:if="{{editing && !canEdit}}" class="readonly-note">
@@ -53,7 +53,7 @@
             <block wx:if="{{editing}}">
                 <view class="section-head">
                     <text class="section-title">家人怎么称呼{{name}}</text>
-                    <text class="section-hint">创建者可改所有人，其他人只能改自己</text>
+                    <text class="section-hint">从常见称呼里选，选不到就选「其他」。创建者可改所有人，其他人只能改自己</text>
                 </view>
 
                 <view wx:if="{{relations.length === 0}}" class="relation-empty">还没有家人</view>
@@ -107,4 +107,27 @@
             </view>
         </view>
     </block>
+
+    <!-- 称谓候选弹层：11 项，showActionSheet 最多 6 项，只能自绘 -->
+    <view wx:if="{{relationPicker}}" class="relation-mask" bindtap="onCloseRelationPicker">
+        <view class="relation-sheet" catchtap="noopRelation">
+            <text class="relation-sheet-title">{{relationPicker.name}}是宝宝的</text>
+            <view class="relation-options">
+                <view
+                    wx:for="{{relationChoices}}"
+                    wx:key="*this"
+                    class="relation-option {{item === relationPicker.value ? 'relation-option-active' : ''}}"
+                    data-value="{{item}}"
+                    bindtap="onPickRelation"
+                >{{item}}</view>
+            </view>
+            <text class="relation-sheet-hint">没有合适的称呼就选「其他」，会显示为"家人"</text>
+            <view class="relation-sheet-actions">
+                <view wx:if="{{relationPicker.value}}" class="relation-sheet-clear" bindtap="onClearRelation">
+                    清除称谓
+                </view>
+                <view class="relation-sheet-cancel" bindtap="onCloseRelationPicker">取消</view>
+            </view>
+        </view>
+    </view>
 </view>

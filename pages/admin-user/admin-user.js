@@ -35,7 +35,7 @@ Page({
 
     async load() {
         if (!this.userId) {
-            this.setData({ state: 'error', errorText: '缺少用户 id' });
+            this.setData({ state: 'error', errorText: '页面打开方式不对，请返回重试' });
             return;
         }
         try {
@@ -76,8 +76,8 @@ Page({
         wx.showModal({
             title: disabling ? '停用这个账号？' : '恢复这个账号？',
             content: disabling
-                ? '停用后他下次请求就会被拒，且需要重新登录才能恢复使用（旧登录态不会自动复活）。'
-                : '恢复后他能正常登录，但之前的登录态已经作废，需要重新登录。',
+                ? '停用后他会立刻退出登录，不能再使用。恢复后需要重新登录。'
+                : '恢复后他能正常登录，但之前已经退出，需要重新登录。',
             confirmText: disabling ? '停用' : '恢复',
             confirmColor: disabling ? '#e05a5a' : '#ff8a4c',
             success: async (res) => {

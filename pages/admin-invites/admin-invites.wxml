@@ -58,7 +58,7 @@
             >撤销</view>
         </view>
 
-        <view class="footer-note">邀请是一次性的：一个码（或一个号码）只能进一个人。念不清的字母（0 O 1 I L）服务端已经排掉了。</view>
+        <view class="footer-note">邀请是一次性的：一个码（或一个号码）只能进一个人。容易看错的字母和数字（0 O 1 I L）已经自动排除了。</view>
     </block>
 
     <!-- 生成选项：catchtap 必须是**有名字的处理器**。写 catchtap="" 挡不住冒泡，

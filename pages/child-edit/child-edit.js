@@ -6,6 +6,14 @@ const GENDERS = [
     { label: '暂不填写', value: 'unknown' },
 ];
 
+/**
+ * 家人称谓候选。与服务端 ChildProfileService.RELATION_CHOICES 对齐（"本人"由系统写，不给选）。
+ * "其他"不等于自由输入：落库成"家人"，避免满屏千奇百怪的称谓。
+ */
+const RELATION_CHOICES = [
+    '爸爸', '妈妈', '爷爷', '奶奶', '外公', '外婆', '哥哥', '姐姐', '弟弟', '妹妹', '其他',
+];
+
 function pad(n) {
     return n < 10 ? `0${n}` : `${n}`;
 }
@@ -61,6 +69,11 @@ Page({
 
         /** [{ memberId, name, role, relation, mine, editable }] */
         relations: [],
+
+        /** 称谓候选弹层：null 关闭；{ memberId, name, value } 打开 */
+        relationChoices: RELATION_CHOICES,
+        relationPicker: null,
+        relationSubmitting: false,
 
         submitting: false,
         deleting: false,
@@ -303,10 +316,8 @@ Page({
     },
 
     /**
-     * 改称谓。用 showModal 的 editable 而不是自建弹层：
-     * 一个输入框加两个按钮，系统弹窗在键盘、焦点、确认语义上都比自绘的稳。
-     *
-     * 提交空 = 清除称谓（服务端归一成 null，显示"家庭成员"）。
+     * 改称谓：候选里选，不再允许自由输入。
+     * 用自建弹层而不是 wx.showActionSheet——后者最多 6 项，放不下 11 个候选。
      */
     onEditRelation(e) {
         const { memberId, editable, name, relation } = e.currentTarget.dataset;
@@ -314,33 +325,63 @@ Page({
             wx.showToast({ title: '只能改自己的称谓', icon: 'none' });
             return;
         }
-
-        wx.showModal({
-            title: `${name}是宝宝的`,
-            editable: true,
-            placeholderText: '如：妈妈、姥姥、干妈',
-            content: relation || '',
-            success: async (res) => {
-                if (!res.confirm) {
-                    return;
-                }
-                const value = (res.content || '').trim();
-                if (value.length > 10) {
-                    wx.showToast({ title: '称谓最多 10 个字', icon: 'none' });
-                    return;
-                }
-                try {
-                    const detail = await api.setChildRelation(
-                        this.data.familyId, this.data.childId, memberId, value || null);
-                    this.apply(detail);
-                } catch (err) {
-                    if (err.code === 3007) {
-                        wx.showModal({ title: '无法修改', content: err.message, showCancel: false });
-                    } else {
-                        wx.showToast({ title: err.message || '保存失败', icon: 'none' });
-                    }
-                }
-            },
+        this.setData({
+            relationPicker: { memberId: Number(memberId), name, value: relation || '' },
         });
+    },
+
+    onCloseRelationPicker() {
+        if (this.data.relationSubmitting) {
+            return;
+        }
+        this.setData({ relationPicker: null });
+    },
+
+    /** 接住弹层内部的点击，不让冒泡到遮罩把弹层关掉 */
+    noopRelation() {
+    },
+
+    async onPickRelation(e) {
+        const picker = this.data.relationPicker;
+        if (!picker || this.data.relationSubmitting) {
+            return;
+        }
+        const picked = e.currentTarget.dataset.value;
+        // "其他"是候选按钮，不是自由文本框：落库统一成"家人"
+        const value = picked === '其他' ? '家人' : picked;
+        this.setData({ relationSubmitting: true });
+        try {
+            const detail = await api.setChildRelation(
+                this.data.familyId, this.data.childId, picker.memberId, value);
+            this.apply(detail);
+            this.setData({ relationPicker: null });
+        } catch (err) {
+            if (err.code === 3007) {
+                wx.showModal({ title: '无法修改', content: err.message, showCancel: false });
+            } else {
+                wx.showToast({ title: err.message || '保存失败', icon: 'none' });
+            }
+        } finally {
+            this.setData({ relationSubmitting: false });
+        }
+    },
+
+    /** 清除称谓：传 null，服务端归一成 NULL（显示"家庭成员"） */
+    async onClearRelation() {
+        const picker = this.data.relationPicker;
+        if (!picker || this.data.relationSubmitting) {
+            return;
+        }
+        this.setData({ relationSubmitting: true });
+        try {
+            const detail = await api.setChildRelation(
+                this.data.familyId, this.data.childId, picker.memberId, null);
+            this.apply(detail);
+            this.setData({ relationPicker: null });
+        } catch (err) {
+            wx.showToast({ title: err.message || '保存失败', icon: 'none' });
+        } finally {
+            this.setData({ relationSubmitting: false });
+        }
     },
 });

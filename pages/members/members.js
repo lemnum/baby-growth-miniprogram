@@ -31,7 +31,7 @@ Page({
     onLoad(query) {
         const familyId = Number(query.familyId);
         if (!familyId) {
-            this.setData({ state: 'error', errorText: '页面参数不对，请返回重进' });
+            this.setData({ state: 'error', errorText: '页面打开方式不对，请返回重试' });
             return;
         }
         this.setData({ familyId, familyName: query.familyName || '' });

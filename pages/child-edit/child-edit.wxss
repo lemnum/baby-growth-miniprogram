@@ -231,3 +231,91 @@
     color: #999999;
     text-align: center;
 }
+
+/* ---------------------------------------------------------------- 称谓候选弹层 */
+
+.relation-mask {
+    position: fixed;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.4);
+    display: flex;
+    align-items: flex-end;
+    z-index: 100;
+}
+
+.relation-sheet {
+    width: 100%;
+    padding: 40rpx 40rpx 56rpx;
+    border-radius: 32rpx 32rpx 0 0;
+    background: #ffffff;
+    box-sizing: border-box;
+}
+
+.relation-sheet-title {
+    display: block;
+    margin-bottom: 28rpx;
+    font-size: 32rpx;
+    font-weight: 600;
+    color: #333333;
+}
+
+.relation-options {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+.relation-option {
+    min-width: 150rpx;
+    height: 72rpx;
+    margin: 0 16rpx 16rpx 0;
+    padding: 0 20rpx;
+    border-radius: 36rpx;
+    background: #f7f7f7;
+    font-size: 28rpx;
+    line-height: 72rpx;
+    text-align: center;
+    color: #444444;
+}
+
+.relation-option-active {
+    background: #fff0ee;
+    color: #e54d42;
+}
+
+.relation-sheet-hint {
+    display: block;
+    margin-top: 8rpx;
+    font-size: 22rpx;
+    line-height: 1.6;
+    color: #999999;
+}
+
+.relation-sheet-actions {
+    display: flex;
+    margin-top: 32rpx;
+}
+
+.relation-sheet-clear,
+.relation-sheet-cancel {
+    flex: 1;
+    height: 80rpx;
+    margin-right: 16rpx;
+    border-radius: 40rpx;
+    font-size: 28rpx;
+    line-height: 80rpx;
+    text-align: center;
+}
+
+.relation-sheet-clear {
+    background: #fff6f5;
+    color: #e54d42;
+}
+
+.relation-sheet-cancel {
+    margin-right: 0;
+    background: #f7f7f7;
+    color: #666666;
+}

@@ -92,6 +92,27 @@ const STATUS_TEXT = { active: '正常', disabled: '已停用', pending: '待激�
 const ROLE_TEXT = { ROLE_ADMIN: '管理员', ROLE_MEMBER: '会员', ROLE_NORMAL: '普通用户' };
 const TARGET_TEXT = { user: '账号', config: '配置', role: '角色', family: '家庭' };
 
+/**
+ * 配置项中文名。审计记录里存的是原始 key（给程序看的），展示时翻成人话。
+ * 未收录的新 key 原样显示——总比整条记录消失好。
+ */
+const CONFIG_TEXT = {
+    registration_open: '微信直接进入时自动建号',
+    registration_invite_channels: '邀请方式',
+    registration_invite_ttl_hours: '邀请默认有效期',
+    registration_invite_max_uses: '邀请默认可用次数',
+    default_family_limit_normal: '普通用户可建家庭数',
+    default_family_limit_member: '会员可建家庭数',
+    max_family_members: '家庭人数上限',
+    file_retention_days: '回收站保留天数',
+    family_purge_delay_days: '家庭删除冷静期',
+    sms_interval_seconds: '同号发送间隔',
+    sms_daily_per_phone: '同号每日上限',
+    sms_hourly_per_ip: '同 IP 每小时上限',
+    sms_daily_total_alert: '全站发送告警线',
+    family_name_banned_words: '家庭名称敏感词',
+};
+
 function decorate(row) {
     const before = parseJson(row.beforeJson);
     const after = parseJson(row.afterJson);
@@ -134,9 +155,10 @@ function changeText(action, before, after) {
         }
         if (action === 'config.write') {
             const key = (after && after.key) || (before && before.key) || '';
+            const label = CONFIG_TEXT[key] || key || '某项设置';
             const from = before && before.value !== undefined && before.value !== null ? before.value : '未设置';
             const to = after && after.value !== undefined ? after.value : '';
-            return `${key}：${from} → ${to}`;
+            return `${label}：${from} → ${to}`;
         }
     } catch (e) {
         return '';

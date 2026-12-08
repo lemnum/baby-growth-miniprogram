@@ -136,7 +136,7 @@
             <block wx:else>
                 <text class="sheet-title">申请注销账号</text>
                 <view class="danger-body">
-                    <text class="danger-line">注销后这个微信和密码都不能再登录，所有接口立即失效。</text>
+                    <text class="danger-line">注销后这个微信和密码都不能再登录，账号也不能再使用。</text>
                     <text class="danger-line">账号资料将在 15 个工作日内清除；你写过的日记仍留在家庭里，家人还能看到。</text>
                     <text class="danger-line strong">注销不能自己撤销。</text>
                 </view>

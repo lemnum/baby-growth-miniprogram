@@ -16,7 +16,7 @@
     <block wx:else>
         <view class="notice">
             <text class="notice-title">改动立即生效，不需要重启</text>
-            <text class="notice-line">配置是每次请求现读的。改完这一秒的下一个请求就用新值。</text>
+            <text class="notice-line">保存后马上生效，下一次使用就会按新设置来。</text>
         </view>
 
         <view class="group">
@@ -26,7 +26,7 @@
                     <view class="row-main">
                         <text class="row-label">{{item.label}}</text>
                         <text class="row-hint">{{item.hint}}</text>
-                        <text class="row-meta">{{item.key}} · {{item.updatedText}}</text>
+                        <text class="row-meta">{{item.updatedText}}</text>
                     </view>
                     <text class="row-value">{{item.valueText}}</text>
                     <text class="chev">›</text>
@@ -35,8 +35,7 @@
         </view>
 
         <view class="footer-note">
-            只开放了这些能在线改的项。其余配置改代码或走迁移——<br/>
-            放开的每一项都带类型与值域，越界会被拒绝而不是"尽力保存"。
+            这里只列出可以在线修改的设置。数字超出范围会被拦下，不会悄悄按别的值保存。
         </view>
     </block>
 
@@ -51,11 +50,11 @@
             <block wx:if="{{editing.valueType === 'bool'}}">
                 <view class="opt {{editValue === 'true' ? 'on' : ''}}" data-value="true" bindtap="onPickBool">
                     <text class="opt-label">开</text>
-                    <text class="opt-desc">true</text>
+                    <text class="opt-desc">允许</text>
                 </view>
                 <view class="opt {{editValue === 'false' ? 'on' : ''}}" data-value="false" bindtap="onPickBool">
                     <text class="opt-label">关</text>
-                    <text class="opt-desc">false</text>
+                    <text class="opt-desc">不允许</text>
                 </view>
             </block>
 
