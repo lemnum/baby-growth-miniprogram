@@ -1,0 +1,139 @@
+<view class="page">
+    <view wx:if="{{state === 'loading'}}" class="state-box">
+        <view class="state-icon">· · ·</view>
+        <text class="state-title">正在读取生长记录</text>
+    </view>
+
+    <view wx:elif="{{state === 'error'}}" class="state-box">
+        <view class="state-icon">!</view>
+        <text class="state-title">{{errorText}}</text>
+        <view class="state-button" bindtap="bootstrap">重试</view>
+    </view>
+
+    <block wx:else>
+        <view class="head">
+            <text class="head-name">{{childName}}</text>
+            <text class="head-birth">生日 {{birthday}}</text>
+        </view>
+
+        <!-- 曲线卡：三个指标各一条，Tab 在卡片内部 -->
+        <view class="card">
+            <view class="metric-tabs">
+                <view
+                    wx:for="{{metrics}}"
+                    wx:key="code"
+                    class="metric {{metric === item.code ? 'metric-active' : ''}}"
+                    data-code="{{item.code}}"
+                    bindtap="onSwitchMetric"
+                >{{item.label}}</view>
+            </view>
+
+            <canvas type="2d" id="chart" class="chart"></canvas>
+
+            <!-- 说明写在画布外：画布里的字号会随 dpr 与尺寸变，这种一句话的提示不该跟着抖 -->
+            <text wx:if="{{chartHint}}" class="chart-hint">{{chartHint}}</text>
+            <text wx:else class="chart-hint">浅色线是同龄参考值（第 3 / 50 / 97 百分位）</text>
+        </view>
+
+        <view class="section-head">
+            <text class="section-title">记录</text>
+            <!-- 置灰而不是隐藏：看不到按钮的人会以为功能坏了 -->
+            <view class="add {{canEdit ? '' : 'add-off'}}" bindtap="onOpenCreate">＋ 增加记录</view>
+        </view>
+
+        <view wx:if="{{records.length === 0}}" class="empty-box">
+            <text class="empty-title">还没有记录</text>
+            <text class="empty-hint">量了身高、体重或头围，就在这儿记一笔</text>
+        </view>
+
+        <view wx:else class="list">
+            <view
+                wx:for="{{records}}"
+                wx:key="id"
+                class="row"
+                data-id="{{item.id}}"
+                bindtap="onOpenRecord"
+            >
+                <view class="row-main">
+                    <view class="row-date-line">
+                        <text class="row-day">{{item.measuredOn}}</text>
+                        <text class="row-age">{{item.ageText}}</text>
+                    </view>
+                    <text wx:if="{{item.recordedByName}}" class="row-by">{{item.recordedByName}}记录</text>
+                </view>
+                <view class="row-values">
+                    <text class="value">{{item.heightText}}</text>
+                    <text class="value">{{item.weightText}}</text>
+                    <text class="value">{{item.headText}}</text>
+                </view>
+            </view>
+        </view>
+
+        <view wx:if="{{hasMore}}" class="more">{{loadingMore ? '正在加载…' : '上滑加载更多'}}</view>
+    </block>
+
+    <!-- 表单：底部弹层。日期与三项数值一起提交，一天一条 -->
+    <view wx:if="{{form.visible}}" class="mask" bindtap="onCloseForm">
+        <view class="sheet" catchtap="noop">
+            <view class="sheet-head">
+                <text class="sheet-title">{{form.mode === 'edit' ? '改这条记录' : '记一次'}}</text>
+                <text class="sheet-sub">一天只记一条，同一天再记就是改这一条</text>
+            </view>
+
+            <picker mode="date" value="{{form.date}}" end="{{today}}" bindchange="onDateChange">
+                <view class="sheet-row">
+                    <text class="sheet-label">日期</text>
+                    <text class="sheet-value">{{form.date}}</text>
+                    <text class="chev">›</text>
+                </view>
+            </picker>
+
+            <view class="sheet-row">
+                <text class="sheet-label">身高</text>
+                <input
+                    class="sheet-input"
+                    type="digit"
+                    value="{{form.height}}"
+                    bindinput="onHeightInput"
+                    placeholder="没量就留空"
+                    placeholder-class="sheet-placeholder"
+                />
+                <text class="sheet-unit">cm</text>
+            </view>
+
+            <view class="sheet-row">
+                <text class="sheet-label">体重</text>
+                <input
+                    class="sheet-input"
+                    type="digit"
+                    value="{{form.weight}}"
+                    bindinput="onWeightInput"
+                    placeholder="没量就留空"
+                    placeholder-class="sheet-placeholder"
+                />
+                <text class="sheet-unit">kg</text>
+            </view>
+
+            <view class="sheet-row">
+                <text class="sheet-label">头围</text>
+                <input
+                    class="sheet-input"
+                    type="digit"
+                    value="{{form.head}}"
+                    bindinput="onHeadInput"
+                    placeholder="没量就留空"
+                    placeholder-class="sheet-placeholder"
+                />
+                <text class="sheet-unit">cm</text>
+            </view>
+
+            <text class="sheet-tip">三项至少填一项。数值超出常理会被服务端拦下，不会悄悄存成别的值。</text>
+
+            <view class="sheet-save {{form.saving ? 'disabled' : ''}}" bindtap="onSubmit">
+                {{form.saving ? '保存中…' : '保存'}}
+            </view>
+            <view wx:if="{{form.mode === 'edit'}}" class="sheet-delete" bindtap="onDelete">删除这条</view>
+            <view class="sheet-cancel" bindtap="onCloseForm">取消</view>
+        </view>
+    </view>
+</view>

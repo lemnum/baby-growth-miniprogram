@@ -1,0 +1,344 @@
+.page {
+    min-height: 100vh;
+    padding-bottom: 60rpx;
+    background: #f7f7f7;
+}
+
+.state-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+    padding: 0 64rpx;
+    box-sizing: border-box;
+}
+
+.state-icon {
+    margin-bottom: 24rpx;
+    font-size: 64rpx;
+    line-height: 1.2;
+    color: #ffb27d;
+}
+
+.state-title {
+    font-size: 30rpx;
+    font-weight: 600;
+    color: #333333;
+    text-align: center;
+}
+
+.state-button {
+    margin-top: 40rpx;
+    padding: 18rpx 56rpx;
+    border-radius: 999rpx;
+    background: #ff8a4c;
+    font-size: 28rpx;
+    color: #ffffff;
+}
+
+/* ------------------------------------------------------------------ 头部 */
+
+.head {
+    display: flex;
+    align-items: baseline;
+    padding: 28rpx 32rpx 8rpx;
+}
+
+.head-name {
+    margin-right: 16rpx;
+    font-size: 34rpx;
+    font-weight: 600;
+    color: #333333;
+}
+
+.head-birth {
+    font-size: 24rpx;
+    color: #aaaaaa;
+}
+
+/* ------------------------------------------------------------------ 曲线 */
+
+.card {
+    margin: 12rpx 24rpx 0;
+    padding: 12rpx 16rpx 16rpx;
+    border-radius: 20rpx;
+    background: #ffffff;
+}
+
+.metric-tabs {
+    display: flex;
+    padding: 8rpx 8rpx 4rpx;
+}
+
+.metric {
+    margin-right: 12rpx;
+    padding: 10rpx 24rpx;
+    border-radius: 999rpx;
+    background: #f7f7f7;
+    font-size: 24rpx;
+    color: #888888;
+}
+
+.metric-active {
+    background: #fff1e8;
+    font-weight: 600;
+    color: #ff8a4c;
+}
+
+/* 画布必须有确定的尺寸：size 拿到 0 会画不出来，也不会报错 */
+.chart {
+    width: 100%;
+    height: 460rpx;
+}
+
+.chart-hint {
+    display: block;
+    padding: 4rpx 8rpx 0;
+    font-size: 22rpx;
+    line-height: 1.6;
+    color: #bbbbbb;
+}
+
+/* ------------------------------------------------------------------ 列表 */
+
+.section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 28rpx 32rpx 12rpx;
+}
+
+.section-title {
+    font-size: 28rpx;
+    font-weight: 600;
+    color: #333333;
+}
+
+.add {
+    padding: 8rpx 24rpx;
+    border-radius: 999rpx;
+    background: #ff8a4c;
+    font-size: 24rpx;
+    color: #ffffff;
+}
+
+.add-off {
+    background: #f0d6c5;
+}
+
+.empty-box {
+    margin: 0 24rpx;
+    padding: 64rpx 0;
+    border-radius: 20rpx;
+    background: #ffffff;
+    text-align: center;
+}
+
+.empty-title {
+    display: block;
+    font-size: 28rpx;
+    color: #333333;
+}
+
+.empty-hint {
+    display: block;
+    margin-top: 12rpx;
+    font-size: 24rpx;
+    color: #aaaaaa;
+}
+
+.list {
+    margin: 0 24rpx;
+    border-radius: 20rpx;
+    background: #ffffff;
+    overflow: hidden;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24rpx;
+    border-bottom: 1rpx solid #f7f7f7;
+}
+
+.row:last-child {
+    border-bottom: none;
+}
+
+.row-main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.row-date-line {
+    display: flex;
+    align-items: baseline;
+}
+
+.row-day {
+    font-size: 28rpx;
+    color: #333333;
+}
+
+.row-age {
+    margin-left: 12rpx;
+    font-size: 22rpx;
+    color: #ff8a4c;
+}
+
+.row-by {
+    margin-top: 6rpx;
+    font-size: 20rpx;
+    color: #bbbbbb;
+}
+
+.row-values {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+.value {
+    font-size: 22rpx;
+    line-height: 1.6;
+    color: #888888;
+}
+
+.more {
+    padding: 28rpx 0 8rpx;
+    font-size: 22rpx;
+    color: #bbbbbb;
+    text-align: center;
+}
+
+/* ------------------------------------------------------------------ 弹层 */
+
+.mask {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 20;
+    display: flex;
+    align-items: flex-end;
+    background: rgba(0, 0, 0, 0.4);
+}
+
+.sheet {
+    width: 100%;
+    padding: 32rpx 32rpx 40rpx;
+    box-sizing: border-box;
+    border-radius: 28rpx 28rpx 0 0;
+    background: #ffffff;
+}
+
+.sheet-head {
+    padding-bottom: 16rpx;
+}
+
+.sheet-title {
+    display: block;
+    font-size: 32rpx;
+    font-weight: 600;
+    color: #333333;
+}
+
+.sheet-sub {
+    display: block;
+    margin-top: 8rpx;
+    font-size: 22rpx;
+    color: #aaaaaa;
+}
+
+.sheet-row {
+    display: flex;
+    align-items: center;
+    padding: 22rpx 0;
+    border-bottom: 1rpx solid #f5f5f5;
+}
+
+.sheet-label {
+    flex: none;
+    width: 120rpx;
+    font-size: 28rpx;
+    color: #333333;
+}
+
+.sheet-value {
+    flex: 1;
+    font-size: 28rpx;
+    color: #666666;
+    text-align: right;
+}
+
+.sheet-input {
+    flex: 1;
+    height: 44rpx;
+    font-size: 28rpx;
+    color: #333333;
+    text-align: right;
+}
+
+.sheet-placeholder {
+    font-size: 26rpx;
+    color: #cccccc;
+}
+
+.sheet-unit {
+    flex: none;
+    width: 60rpx;
+    font-size: 24rpx;
+    color: #aaaaaa;
+    text-align: right;
+}
+
+.sheet-tip {
+    display: block;
+    padding: 20rpx 0 0;
+    font-size: 22rpx;
+    line-height: 1.6;
+    color: #bbbbbb;
+}
+
+.sheet-save {
+    margin-top: 28rpx;
+    padding: 24rpx;
+    border-radius: 999rpx;
+    background: #ff8a4c;
+    font-size: 30rpx;
+    color: #ffffff;
+    text-align: center;
+}
+
+.sheet-save.disabled {
+    background: #f0d6c5;
+}
+
+.sheet-delete {
+    margin-top: 16rpx;
+    padding: 18rpx;
+    border-radius: 999rpx;
+    font-size: 26rpx;
+    color: #e05a5a;
+    text-align: center;
+}
+
+.sheet-cancel {
+    margin-top: 8rpx;
+    padding: 18rpx;
+    font-size: 26rpx;
+    color: #999999;
+    text-align: center;
+}
+
+.chev {
+    flex: none;
+    margin-left: 8rpx;
+    font-size: 28rpx;
+    color: #cccccc;
+}
