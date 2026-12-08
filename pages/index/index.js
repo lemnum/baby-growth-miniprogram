@@ -2,7 +2,7 @@ const api = require('../../utils/api');
 const auth = require('../../utils/auth');
 const context = require('../../utils/context');
 const { ageText, formatDay, initial } = require('../../utils/format');
-const { createState } = require('../../utils/family');
+const { createState, pendingText } = require('../../utils/family');
 
 const PAGE_SIZE = 10;
 
@@ -43,6 +43,8 @@ Page({
 
         /** 待处理邀请条数。没有推送，这是唯一能让人想起去看一眼的地方 */
         pendingCount: 0,
+        /** 空态里那句"你有一条邀请待处理"，条数由 pendingCount 算，不在模板里拼字符串 */
+        pendingText: '',
 
         /** 当前账号是不是管理员：「无家庭」空态里据此决定要不要给专区入口 */
         isAdmin: false,
@@ -152,6 +154,9 @@ Page({
                 // 管理员的号往往本来就没有家庭，空态里给他一个专区入口，否则这个号
                 // 第一次进来只是个"什么都没有的空账号"。只在空态发，不在热路径上加请求。
                 this.loadAdminFlag();
+                // 被邀请人**通常**就是"还没有家庭"这个状态：不在这里拉一次，空态永远
+                // 不知道有邀请待处理，用户也就没有任何地方能点进去接受。
+                this.loadPendingCount();
                 return;
             }
 
@@ -175,6 +180,8 @@ Page({
                     childId: null,
                     childName: '',
                 });
+                // 这个空态也可能有"别家发来的邀请"，同样要能看见
+                this.loadPendingCount();
                 return;
             }
 
@@ -550,9 +557,10 @@ Page({
     async loadPendingCount() {
         try {
             const list = await api.pendingInvites();
-            this.setData({ pendingCount: (list || []).length });
+            const pendingCount = (list || []).length;
+            this.setData({ pendingCount, pendingText: pendingText(pendingCount) });
         } catch (err) {
-            this.setData({ pendingCount: 0 });
+            this.setData({ pendingCount: 0, pendingText: '' });
         }
     },
 

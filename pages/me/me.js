@@ -2,7 +2,7 @@ const api = require('../../utils/api');
 const auth = require('../../utils/auth');
 const context = require('../../utils/context');
 const { initial } = require('../../utils/format');
-const { createState } = require('../../utils/family');
+const { createState, pendingText } = require('../../utils/family');
 
 /**
  * 「我的」Tab：账号 → 当前家庭 → 家庭组 → 内容组 → 其他。
@@ -29,6 +29,8 @@ Page({
 
         /** 收到的待处理邀请条数（红点） */
         pendingCount: 0,
+        /** 同一条数对应的提示语，见 utils/family.js pendingText */
+        pendingText: '',
         /** 创建家庭入口状态：join / full / create，见 utils/family.js */
         familyCreate: { mode: 'create', label: '创建家庭', newLabel: '+ 新建', hint: '', disabled: false },
     },
@@ -70,6 +72,7 @@ Page({
             }));
 
             const current = this.pickFamily(families);
+            const pendingCount = (pending || []).length;
 
             this.setData({
                 state: 'ready',
@@ -77,7 +80,8 @@ Page({
                 initial: initial(me.nickname || me.username || '我'),
                 families,
                 current,
-                pendingCount: (pending || []).length,
+                pendingCount,
+                pendingText: pendingText(pendingCount),
                 familyCreate: createState(data.quotaLimit, data.quotaUsed),
             });
 

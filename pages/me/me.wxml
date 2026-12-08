@@ -60,8 +60,12 @@
             <view class="card-head">
                 <text class="card-title">还没有家庭</text>
             </view>
-            <text class="card-meta">{{familyCreate.hint || '创建一个，或者让家人用你的用户名邀请你'}}</text>
-            <view class="card-cta" bindtap="onCreateFamily">{{familyCreate.label}}</view>
+            <!-- 有邀请时先说"你有邀请"：这时再说"让家庭创建者邀请你"会让人以为邀请没发到 -->
+            <text class="card-meta">{{pendingCount > 0 ? pendingText : (familyCreate.hint || '创建一个，或者让家庭创建者邀请你加入')}}</text>
+            <view wx:if="{{pendingCount > 0}}" class="card-cta" bindtap="onOpenInvites">查看邀请</view>
+            <view wx:else class="card-cta" bindtap="onCreateFamily">{{familyCreate.label}}</view>
+            <!-- 有配额的人被邀请后仍可能想自己建一个，别把这条路堵掉 -->
+            <view wx:if="{{pendingCount > 0 && familyCreate.mode === 'create'}}" class="card-sub-link" bindtap="onCreateFamily">或者自己创建一个家庭</view>
         </view>
 
         <!-- 家庭组 -->
@@ -87,7 +91,8 @@
             </block>
         </view>
 
-        <!-- 内容组 -->
+        <!-- 内容组。注意「待处理邀请」只在这儿出现：没有家庭时它由上面那张卡片的
+             "你有一条邀请待处理 / 查看邀请"承担，两处同时露就是同一件事说两遍 -->
         <view wx:if="{{current}}" class="group">
             <view class="row" bindtap="onOpenInvites">
                 <text class="row-label">待处理邀请</text>

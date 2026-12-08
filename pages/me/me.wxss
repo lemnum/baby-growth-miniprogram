@@ -139,6 +139,14 @@
     text-align: center;
 }
 
+/* 主按钮换成"查看邀请"之后的次级出口：别让有配额的人以为只能加入 */
+.card-sub-link {
+    margin-top: 20rpx;
+    font-size: 26rpx;
+    color: #999999;
+    text-align: center;
+}
+
 /* ------------------------------------------------------------------ 分组行 */
 
 .group {

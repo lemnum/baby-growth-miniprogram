@@ -23,8 +23,13 @@
     <view wx:elif="{{state === 'noFamily'}}" class="state-box">
         <view class="state-icon">🏠</view>
         <text class="state-title">还没有加入任何家庭</text>
-        <text class="state-hint">{{familyCreate.hint || '创建一个家庭就可以开始记录；也可以让家人用你的用户名邀请你加入'}}</text>
-        <view class="state-button" bindtap="onCreateFamily">{{familyCreate.label}}</view>
+        <!-- 已经有邀请时就不再让他"去找人邀请"：那句提示会让人以为邀请没发到 -->
+        <text class="state-hint">{{pendingCount > 0 ? pendingText : (familyCreate.hint || '创建一个家庭就可以开始记录；也可以让家庭创建者邀请你加入')}}</text>
+        <!-- 有邀请时主按钮直接去处理；没有才走原来的建/加入 -->
+        <view wx:if="{{pendingCount > 0}}" class="state-button" bindtap="onOpenInvites">查看邀请</view>
+        <view wx:else class="state-button" bindtap="onCreateFamily">{{familyCreate.label}}</view>
+        <!-- 有配额的人被邀请后仍可能想自己建一个，别把这条路堵掉 -->
+        <view wx:if="{{pendingCount > 0 && familyCreate.mode === 'create'}}" class="state-link" bindtap="onCreateFamily">或者自己创建一个家庭</view>
         <!-- 管理员本来就可能没有家庭，不给入口这个号看起来就只是个空账号 -->
         <view wx:if="{{isAdmin}}" class="state-link" bindtap="onOpenAdmin">管理员专区</view>
     </view>
@@ -34,6 +39,11 @@
         <text class="state-title">{{currentFamilyName}} 还没有宝宝档案</text>
         <text class="state-hint">添加宝宝后就能发布第一条日记</text>
         <view class="state-button" bindtap="onAddChild">添加宝宝</view>
+        <!-- 别家发来的邀请也在这里露一条：这个空态原本没有任何邀请入口 -->
+        <view wx:if="{{pendingCount > 0}}" class="invite-note" bindtap="onOpenInvites">
+            <text class="invite-note-text">{{pendingText}}</text>
+            <text class="invite-note-arrow">›</text>
+        </view>
     </view>
 
     <block wx:else>

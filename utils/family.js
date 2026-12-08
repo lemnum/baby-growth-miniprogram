@@ -17,7 +17,9 @@ function createState(quotaLimit, quotaUsed) {
             mode: 'join',
             label: '加入家庭',
             newLabel: '加入家庭',
-            hint: '请联系家人邀请你加入：把你的用户名发给家庭创建者，由他发邀请',
+            // 只说"让对方来邀请你"：具体用什么标识（用户名/手机号/邮箱）是邀请方的选择，
+            // 写在被邀请人这边只会让他去找一个自己也不确定该不该给的东西。
+            hint: '请联系家庭创建者邀请你加入',
             disabled: false,
         };
     }
@@ -39,4 +41,18 @@ function createState(quotaLimit, quotaUsed) {
     };
 }
 
-module.exports = { createState };
+/**
+ * 待处理邀请的提示语（首页空态与「我的」页共用一句，别各写一份）。
+ *
+ * 单条用"一条"而不是"1 条"：这是给人看的提示，不是计数日志。
+ * 0 条返回空串，调用方据此决定要不要渲染这一行。
+ */
+function pendingText(count) {
+    const n = Number(count) || 0;
+    if (n <= 0) {
+        return '';
+    }
+    return n === 1 ? '你有一条邀请待处理' : `你有 ${n} 条邀请待处理`;
+}
+
+module.exports = { createState, pendingText };

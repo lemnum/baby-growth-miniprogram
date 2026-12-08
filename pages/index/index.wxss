@@ -204,6 +204,28 @@
     color: #999999;
 }
 
+/* 空态里的邀请提示：橙色，因为它是这一屏唯一"别人已经替你做好了"的动作 */
+.invite-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 8rpx;
+    margin-top: 32rpx;
+    padding: 14rpx 28rpx;
+    border-radius: 999rpx;
+    background: #fff3e8;
+    border: 2rpx solid #ff8a4c;
+}
+
+.invite-note-text {
+    font-size: 26rpx;
+    color: #d2691e;
+}
+
+.invite-note-arrow {
+    font-size: 30rpx;
+    color: #d2691e;
+}
+
 .readonly-tip {
     display: flex;
     align-items: center;
