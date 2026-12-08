@@ -1,0 +1,169 @@
+.page {
+    min-height: 100vh;
+    padding-bottom: 80rpx;
+    background: #f7f7f7;
+}
+
+.state-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+    padding: 0 64rpx;
+    box-sizing: border-box;
+}
+
+.state-icon {
+    margin-bottom: 24rpx;
+    font-size: 64rpx;
+    line-height: 1.2;
+    color: #ffb27d;
+}
+
+.state-title {
+    font-size: 30rpx;
+    font-weight: 600;
+    color: #333333;
+    text-align: center;
+}
+
+.state-button {
+    margin-top: 40rpx;
+    padding: 18rpx 56rpx;
+    border-radius: 999rpx;
+    background: #ff8a4c;
+    font-size: 28rpx;
+    color: #ffffff;
+}
+
+/* 角色 Tab：横向排，数量不固定，所以用 flex 平分而不是写死宽度 */
+.tabs {
+    display: flex;
+    margin: 24rpx 24rpx 0;
+    padding: 8rpx;
+    border-radius: 999rpx;
+    background: #ffffff;
+}
+
+.tab {
+    flex: 1;
+    padding: 18rpx 0;
+    border-radius: 999rpx;
+    font-size: 28rpx;
+    color: #888888;
+    text-align: center;
+}
+
+.tab-active {
+    background: #ff8a4c;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.tip {
+    padding: 16rpx 32rpx 0;
+}
+
+.tip-text {
+    font-size: 24rpx;
+    line-height: 1.6;
+    color: #999999;
+}
+
+.card {
+    margin: 16rpx 24rpx 0;
+    padding: 8rpx 24rpx 12rpx;
+    border-radius: 20rpx;
+    background: #ffffff;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    padding: 24rpx 0;
+    border-bottom: 1rpx solid #f9f9f9;
+}
+
+.row-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.row-title {
+    font-size: 28rpx;
+    color: #333333;
+}
+
+.row-hint {
+    margin-top: 6rpx;
+    font-size: 22rpx;
+    color: #999999;
+}
+
+.toggle {
+    display: flex;
+    flex: none;
+    justify-content: center;
+    width: 120rpx;
+}
+
+/* switch 默认带外边距，会把右边挤歪 */
+.toggle switch {
+    transform: scale(0.8);
+}
+
+.save {
+    margin: 48rpx 24rpx 0;
+    padding: 24rpx;
+    border-radius: 999rpx;
+    background: #ff8a4c;
+    font-size: 30rpx;
+    color: #ffffff;
+    text-align: center;
+}
+
+.save.disabled {
+    background: #f0d6c5;
+}
+
+.save-hint {
+    margin-top: 16rpx;
+    font-size: 22rpx;
+    color: #bbbbbb;
+    text-align: center;
+}
+
+.foot-note {
+    padding: 40rpx 40rpx 0;
+}
+
+.foot-text {
+    font-size: 22rpx;
+    line-height: 1.7;
+    color: #bbbbbb;
+}
+
+/* 顶部告知：这一页改的是模板，不是现有家庭。与 admin-config 的 notice 同一套配色 */
+.notice {
+    margin: 24rpx 24rpx 0;
+    padding: 24rpx 28rpx;
+    border-radius: 20rpx;
+    background: #fff8f3;
+}
+
+.notice-title {
+    display: block;
+    font-size: 26rpx;
+    color: #d4763c;
+}
+
+.notice-line {
+    display: block;
+    margin-top: 8rpx;
+    font-size: 23rpx;
+    line-height: 1.6;
+    color: #b98357;
+}

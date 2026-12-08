@@ -133,6 +133,10 @@ Page({
         }
     },
 
+    onOpenRoleDefaults() {
+        wx.navigateTo({ url: '/pages/admin-role-defaults/admin-role-defaults' });
+    },
+
     onRetry() {
         this.setData({ state: 'loading' });
         this.load();

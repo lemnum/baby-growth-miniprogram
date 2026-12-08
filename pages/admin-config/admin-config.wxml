@@ -19,6 +19,18 @@
             <text class="notice-line">保存后马上生效，下一次使用就会按新设置来。</text>
         </view>
 
+        <!-- 角色默认权限不是"一项配置"：它是一张表，塞进弹层只会挤成一团，所以单独一个二级页 -->
+        <view class="group">
+            <view class="row" bindtap="onOpenRoleDefaults">
+                <view class="row-main">
+                    <text class="row-label">新建家庭默认权限</text>
+                    <text class="row-hint">家长、亲友、小孩各自默认能做哪些事</text>
+                    <text class="row-meta">只影响此后新建的家庭</text>
+                </view>
+                <text class="chev">›</text>
+            </view>
+        </view>
+
         <view class="group">
             <block wx:for="{{items}}" wx:key="key">
                 <view wx:if="{{index > 0}}" class="divider" />

@@ -1,0 +1,56 @@
+<view class="page">
+    <view wx:if="{{state === 'loading'}}" class="state-box">
+        <view class="state-icon">· · ·</view>
+        <text class="state-title">正在读取默认权限</text>
+    </view>
+
+    <view wx:elif="{{state === 'forbidden'}}" class="state-box">
+        <view class="state-icon">!</view>
+        <text class="state-title">没有管理员权限</text>
+        <view class="state-button" bindtap="onBack">返回</view>
+    </view>
+
+    <view wx:elif="{{state === 'error'}}" class="state-box">
+        <view class="state-icon">!</view>
+        <text class="state-title">{{errorText}}</text>
+        <view class="state-button" bindtap="load">重试</view>
+    </view>
+
+    <block wx:else>
+        <!-- 这句话不能省：管理员最自然的误解就是"我在改现有家庭" -->
+        <view class="notice">
+            <text class="notice-title">只影响此后新建的家庭</text>
+            <text class="notice-line">已经建好的家庭用的是建家庭那一刻的副本，改这里不会追溯过去。真要修正老家庭，只能逐个家庭去改。</text>
+        </view>
+
+        <view class="tabs">
+            <view
+                wx:for="{{roles}}"
+                wx:key="roleCode"
+                class="tab {{item.roleCode === activeRole ? 'tab-active' : ''}}"
+                data-role="{{item.roleCode}}"
+                bindtap="onSwitchRole"
+            >{{item.roleName}}</view>
+        </view>
+
+        <view class="card">
+            <view wx:for="{{rows}}" wx:key="permCode" class="row">
+                <view class="row-body">
+                    <text class="row-title">{{item.title}}</text>
+                    <text wx:if="{{item.hint}}" class="row-hint">{{item.hint}}</text>
+                </view>
+                <view class="toggle">
+                    <switch
+                        checked="{{item.allow}}"
+                        color="#ff8a4c"
+                        data-perm="{{item.permCode}}"
+                        bindchange="onToggle"
+                    />
+                </view>
+            </view>
+        </view>
+
+        <view class="save {{dirty ? '' : 'disabled'}}" bindtap="onSave">保存</view>
+        <view wx:if="{{dirty}}" class="save-hint">有未保存的修改</view>
+    </block>
+</view>
