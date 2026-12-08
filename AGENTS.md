@@ -162,3 +162,74 @@ miniprogram/
 - `bootRun` 的工作目录是 `server/bootstrap`，SQLite 文件在 `server/bootstrap/data/` 下
 - 准入只由邀请控制：新手机号没被邀请必得 `403/3003`，先跑 `server/scripts/dev-grant-invite.py`
 - mock 模式下 `wx.login` 的 code 每次都不同 → 每次都是新用户，必须用 `devOpenid`
+
+## 7. 提交与签名（SSH 签名 + 推送）
+
+本仓库的提交**必须用 SSH 签名**，作者与提交者统一为 `lemnum <lemnum@outlook.com>`
+（已写进 `.git/config`，只对本仓库生效，不要去改全局）。
+
+### 7.1 密钥与身份
+
+- 认证/推送密钥：`~/.ssh/<auth-key>`（无口令）
+- **签名密钥：`~/.ssh/<sign-key>`（有口令；口令明文在 `$SIGN_PASSPHRASE_FILE`）**
+- GitHub 上两者必须分开登记：前者 Authentication Key，后者 Signing Key。
+  同一把 key 不能既认证又签名，会加不上。
+- 私钥口令**绝不读进上下文或日志**，只用下面的 askpass 方式让 `ssh-keygen` 自己去取。
+
+### 7.2 一次性配置（本机已配好，换机器时照做）
+
+```bash
+git config user.name  lemnum
+git config user.email lemnum@outlook.com
+git config gpg.format ssh
+git config user.signingkey "C:/Users/<user>/.ssh/<sign-key>.pub"
+git config commit.gpgsign true
+git config tag.gpgsign true
+
+# 本地验签用，否则 --show-signature 只报 "No signature"
+git config --global gpg.ssh.allowedSignersFile "C:/Users/<user>/.ssh/allowed_signers"
+```
+
+`allowed_signers` 一行即可：`lemnum@outlook.com ssh-ed25519 <签名公钥正文>`
+
+### 7.3 提交（口令经 askpass 注入）
+
+```bash
+ASK=/tmp/.lm_ask.sh
+printf '#!/bin/sh\ncat "$SIGN_PASSPHRASE_FILE"\n' > "$ASK" && chmod 700 "$ASK"
+export DISPLAY=:0 SSH_ASKPASS="$ASK" SSH_ASKPASS_REQUIRE=force
+
+git add -A && git commit -m "feat(xxx): ..."
+```
+
+`commit.gpgsign=true` 已默认开启，`git commit` 自动签，不必手写 `-S`。
+密码文件是 CRLF，`ssh-keygen` 自己会吃掉尾部 `\r`，不用预处理。
+
+### 7.4 校验
+
+```bash
+git log -1 --show-signature      # 期望 Good "git" signature for lemnum@outlook.com
+git log --format='%G?' -3        # 期望每行 G
+```
+
+`%G?` 每条都要起一次 `ssh-keygen` 验签（1~2 秒/条），几十条全量校验会跑几分钟，抽样就够。
+
+### 7.5 推送
+
+```bash
+git push origin main          # 常规
+git push --force origin main  # 仅重写历史后
+```
+
+- remote 用 **`github-lemnum`** 别名（`~/.ssh/config` 里绑定了本账号认证密钥），
+  形如 `git@github-lemnum:lemnum/baby-growth-miniprogram.git`。不要用 `git@github.com:`，
+  本机有多套账号密钥，会撞到别人的 key。
+- **本仓库是 SHA-256 对象格式**。在别处重新 `git init` 时必须
+  `git init --object-format=sha256`，否则推上去报
+  `mismatched algorithms: client sha1; server sha256`。`git clone` 出来的不用管。
+
+### 7.6 不要把真密钥写进仓库
+
+GitHub 开着 push protection：历史里只要有一处匹配规则的凭据，整条推送被拒（GH013），
+连历史提交一起拦。测试需要固定样例时用编译期拼接或环境变量，例如
+`"AKID" + "..."` 而不是完整字面量；真实凭据一律走环境变量。
