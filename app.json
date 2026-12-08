@@ -13,14 +13,16 @@
     "pages/members/members",
     "pages/invite/invite",
     "pages/invites/invites",
-    "pages/switches/switches",
+    "pages/role-permissions/role-permissions",
     "pages/family-settings/family-settings",
     "pages/admin/admin",
     "pages/admin-users/admin-users",
     "pages/admin-user/admin-user",
     "pages/admin-config/admin-config",
+    "pages/admin-role-defaults/admin-role-defaults",
     "pages/admin-invites/admin-invites",
-    "pages/admin-audit/admin-audit"
+    "pages/admin-audit/admin-audit",
+    "pages/growth/growth"
   ],
   "window": {
     "backgroundTextStyle": "light",

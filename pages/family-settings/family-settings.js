@@ -110,8 +110,10 @@ Page({
 
             const list = members || [];
             const me = list.find((item) => item.mine);
-            const isOwner = Boolean(me && me.role === 'owner');
-            // 转让候选：parent 且不是自己。kid 与 owner 都不进来——服务端也会再挡一次
+            // 创建者身份看 isOwner：role 现在只是权限档位（创建者是 parent），
+            // 用 role === 'owner' 会恒为 false，整页管理入口会静默消失
+            const isOwner = Boolean(me && me.isOwner);
+            // 转让候选：parent 且不是自己。亲友与小孩都不进来——服务端也会再挡一次（3011）
             const candidates = list
                 .filter((item) => item.role === 'parent' && !item.mine)
                 .map((item) => ({
@@ -501,7 +503,7 @@ Page({
     },
 
     onOpenSwitches() {
-        wx.navigateTo({ url: `/pages/switches/switches?familyId=${this.data.familyId}` });
+        wx.navigateTo({ url: `/pages/role-permissions/role-permissions?familyId=${this.data.familyId}` });
     },
 });
 

@@ -28,8 +28,41 @@
     text-align: center;
 }
 
+.state-button {
+    margin-top: 40rpx;
+    padding: 18rpx 56rpx;
+    border-radius: 999rpx;
+    background: #ff8a4c;
+    font-size: 28rpx;
+    color: #ffffff;
+}
+
+/* 角色 Tab：横向排，数量不固定，所以用 flex 平分而不是写死宽度 */
+.tabs {
+    display: flex;
+    margin: 24rpx 24rpx 0;
+    padding: 8rpx;
+    border-radius: 999rpx;
+    background: #ffffff;
+}
+
+.tab {
+    flex: 1;
+    padding: 18rpx 0;
+    border-radius: 999rpx;
+    font-size: 28rpx;
+    color: #888888;
+    text-align: center;
+}
+
+.tab-active {
+    background: #ff8a4c;
+    font-weight: 600;
+    color: #ffffff;
+}
+
 .tip {
-    padding: 20rpx 32rpx;
+    padding: 16rpx 32rpx 0;
 }
 
 .tip-text {
@@ -39,32 +72,10 @@
 }
 
 .card {
-    margin: 0 24rpx;
+    margin: 16rpx 24rpx 0;
     padding: 8rpx 24rpx 12rpx;
     border-radius: 20rpx;
     background: #ffffff;
-}
-
-.head-row {
-    display: flex;
-    align-items: center;
-    padding: 20rpx 0 8rpx;
-    border-bottom: 1rpx solid #f5f5f5;
-}
-
-.head-title {
-    flex: 1;
-    font-size: 22rpx;
-    color: #bbbbbb;
-}
-
-/* 两列开关固定宽度：标题长短不同也要对齐，否则整列会歪 */
-.head-col {
-    flex: none;
-    width: 120rpx;
-    font-size: 22rpx;
-    color: #bbbbbb;
-    text-align: center;
 }
 
 .row {
@@ -99,7 +110,7 @@
     width: 120rpx;
 }
 
-/* switch 默认带外边距，会把两列挤歪 */
+/* switch 默认带外边距，会把右边挤歪 */
 .toggle switch {
     transform: scale(0.8);
 }
@@ -123,4 +134,14 @@
     font-size: 22rpx;
     color: #bbbbbb;
     text-align: center;
+}
+
+.foot-note {
+    padding: 40rpx 40rpx 0;
+}
+
+.foot-text {
+    font-size: 22rpx;
+    line-height: 1.7;
+    color: #bbbbbb;
 }

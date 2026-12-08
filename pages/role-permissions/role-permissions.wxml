@@ -1,0 +1,53 @@
+<view class="page">
+    <view wx:if="{{state === 'loading'}}" class="state-box">
+        <view class="state-icon">· · ·</view>
+        <text class="state-title">正在读取权限设置</text>
+    </view>
+
+    <view wx:elif="{{state === 'error'}}" class="state-box">
+        <view class="state-icon">!</view>
+        <text class="state-title">{{errorText}}</text>
+        <view class="state-button" bindtap="load">重试</view>
+    </view>
+
+    <block wx:else>
+        <!-- 角色 Tab：数量与名字都来自服务端，不写死三个 -->
+        <view class="tabs">
+            <view
+                wx:for="{{roles}}"
+                wx:key="roleCode"
+                class="tab {{item.roleCode === activeRole ? 'tab-active' : ''}}"
+                data-role="{{item.roleCode}}"
+                bindtap="onSwitchRole"
+            >{{item.roleName}}</view>
+        </view>
+
+        <view wx:if="{{tabHint}}" class="tip">
+            <text class="tip-text">{{tabHint}}</text>
+        </view>
+
+        <view class="card">
+            <view wx:for="{{rows}}" wx:key="permCode" class="row">
+                <view class="row-body">
+                    <text class="row-title">{{item.title}}</text>
+                    <text wx:if="{{item.hint}}" class="row-hint">{{item.hint}}</text>
+                </view>
+                <view class="toggle">
+                    <switch
+                        checked="{{item.allow}}"
+                        color="#ff8a4c"
+                        data-perm="{{item.permCode}}"
+                        bindchange="onToggle"
+                    />
+                </view>
+            </view>
+        </view>
+
+        <view class="save {{dirty ? '' : 'disabled'}}" bindtap="onSave">保存</view>
+        <view wx:if="{{dirty}}" class="save-hint">改动会保存在一起，切到别的角色也不会丢</view>
+
+        <view class="foot-note">
+            <text class="foot-text">这里的每一项都是"能不能做"，不是"做得好不好"。关掉之后按钮会置灰，不会消失——点了会告诉你去找创建者。</text>
+        </view>
+    </block>
+</view>
