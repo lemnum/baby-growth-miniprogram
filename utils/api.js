@@ -146,9 +146,22 @@ function unbindChildAccount(familyId, childId) {
     });
 }
 
-/** 删除宝宝档案（仅创建者；名下有活跃日记会 403/3015） */
+/**
+ * 申请删除宝宝档案（仅创建者）→ 最新 ChildDetail。
+ *
+ * 第一下点击不是真删：档案进入 7 天待删除，期间全家可读、谁都不能写，
+ * 创建者可以撤销。名下有活跃日记仍是 403/3015；重复申请是 409/5016。
+ */
 function deleteChild(familyId, childId) {
     return call({ url: `/families/${familyId}/children/${childId}`, method: 'DELETE' });
+}
+
+/** 撤销删除（仅创建者）→ 最新 ChildDetail。当前不在删除中时 409/5017。 */
+function cancelChildDelete(familyId, childId) {
+    return call({
+        url: `/families/${familyId}/children/${childId}/cancel-delete`,
+        method: 'POST',
+    });
 }
 
 /**
@@ -777,6 +790,7 @@ module.exports = {
     updateChild,
     reorderChildren,
     deleteChild,
+    cancelChildDelete,
     unbindChildAccount,
     setChildRelation,
     timeline,
