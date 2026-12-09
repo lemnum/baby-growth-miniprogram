@@ -7,14 +7,14 @@
  * 所有页面 getApp() 都是 undefined，报错是一句看不出根因的 "reading 'globalData'"。
  *
  * 再套一层兜底：配置模块本身出问题也不该让整个小程序起不来，
- * 最差退回线上地址（体验版/正式版本来就用它）。
+ * 只把地址留空并明确报错——**不回退到任何硬编码域名**（域名不进仓库）。
  */
 let config;
 try {
     config = require('./config/index.js');
 } catch (err) {
-    console.error('[app] 配置加载失败，回退到线上地址', err);
-    config = { apiBaseUrl: 'https://REDACTED_DOMAIN/api', devOpenid: '' };
+    console.error('[app] 配置加载失败（config/index.js 无法 require）', err);
+    config = { apiBaseUrl: '', devOpenid: '' };
 }
 
 App({
@@ -23,7 +23,7 @@ App({
 
         /**
          * 后端基地址。**全项目唯一一处**（见 AGENTS.md §3），页面里禁止硬编码。
-         *   线上（体验版 / 正式版）：https://REDACTED_DOMAIN/api
+         *   线上（体验版 / 正式版）：取 config/prod.js 的线上地址（该文件已 gitignore）
          *   本机开发：写 config/local.js 的 apiBaseUrl（该文件已 gitignore），
          *     并在「详情 → 本地设置」勾选「不校验合法域名、web-view、TLS 版本以及 HTTPS 证书」。
          *   真机预览本地后端：必须换成电脑的**局域网 IP**（如 http://192.168.1.7:8080/api）；

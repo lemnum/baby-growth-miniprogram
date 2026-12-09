@@ -1,0 +1,51 @@
+﻿# 提交前敏感信息扫描规则
+#
+# 格式（TAB 分隔，共 5 列）：
+#   严重级别 <TAB> 规则名 <TAB> 检查对象 <TAB> grep 标志 <TAB> ERE 正则
+#
+# 严重级别：block = 拦截提交；warn = 仅提示
+# 检查对象：content = 文件内容（git grep）；path = 暂存区文件路径
+# grep 标志：i = 忽略大小写；- = 区分大小写
+# 正则：POSIX ERE（grep -E），不要写 PCRE 的 \b / (?i) / 后行断言
+# 空白一律用 [[:space:]]：带 i 标志的规则会在 bash nocasematch 下执行，
+# GNU 扩展 \s 在该模式会静默失配，等于整条规则漏检（2026-12-08 实测）。
+#
+# 新增规则时：先在本地跑 `bash scripts/git-hooks/pre-commit --all` 看全仓误报，
+# 再决定是调正则还是往 allow.txt 加豁免。
+#
+# 所有数字类规则都必须用 (^|[^0-9A-Za-z]) 包住边界：十六进制串（如 gradle sha256）
+# 里能凑出 11 位数字，不锚定边界必然误报。
+
+# ---------- 私钥内容 ----------
+block	private-key		content	-	-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----
+block	putty-private-key	content	-	PuTTY-User-Key-File-2
+
+# ---------- 云厂商 / 平台令牌 ----------
+block	aws-access-key-id	content	-	(^|[^0-9A-Za-z])(AKIA|ASIA|AGPA|AIDA|AROA)[0-9A-Z]{16}([^0-9A-Za-z]|$)
+block	aws-secret-assignment	content	i	aws_?secret_?access_?key[^=:]{0,10}[:=][ \t]*["']?[A-Za-z0-9/+]{32,}
+block	github-token		content	-	(^|[^0-9A-Za-z])gh[pousr]_[A-Za-z0-9]{30,}
+block	github-fine-grained	content	-	(^|[^0-9A-Za-z])github_pat_[A-Za-z0-9_]{20,}
+block	gitlab-token		content	-	(^|[^0-9A-Za-z])glpat-[A-Za-z0-9_-]{20,}
+block	slack-token		content	-	(^|[^0-9A-Za-z])xox[abprs]-[A-Za-z0-9-]{10,}
+block	google-api-key		content	-	(^|[^0-9A-Za-z])AIza[0-9A-Za-z_-]{35}
+block	openai-anthropic-key	content	-	(^|[^0-9A-Za-z])sk-[A-Za-z0-9_-]{20,}
+block	stripe-live-key		content	-	(^|[^0-9A-Za-z])sk_live_[0-9A-Za-z]{16,}
+block	jwt-token		content	-	(^|[^0-9A-Za-z])eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}
+block	cloud-secret-id		content	i	secret_?id[^=:]{0,10}[:=][ \t]*["']?[A-Za-z0-9]{32,}
+
+# ---------- AppID / AppSecret（微信、支付宝、第三方开放平台）----------
+block	wechat-appid		content	-	(^|[^0-9A-Za-z])wx[0-9a-f]{16}([^0-9A-Za-z]|$)
+block	appid-assignment	content	i	(app_?id|appid|app_?key|app_?secret|appsecret|mch_?id|mch_?key)[^=:]{0,10}[:=][ \t]*["']?[A-Za-z0-9]{12,}
+
+# ---------- 通用密钥赋值 ----------
+block	secret-assignment-quoted	content	i	(password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|client[_-]?secret|auth[_-]?token)[^=:]{0,10}[:=][[:space:]]*["'][^"'[:space:]]{8,}["']
+block	secret-assignment-yaml		content	i	(password|passwd|secret|token|api[_-]?key|access[_-]?key|client[_-]?secret)[ \t]*:[ \t]*[A-Za-z0-9/+_.-]{12,}[ \t]*$
+
+# ---------- 个人信息 ----------
+block	cn-mobile		content	-	(^|[^0-9A-Za-z])1[3-9][0-9]{9}([^0-9A-Za-z]|$)
+block	cn-id-card		content	-	(^|[^0-9A-Za-z])[1-9][0-9]{5}(19|20)[0-9]{2}(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01])[0-9]{3}[0-9Xx]([^0-9A-Za-z]|$)
+block	bank-card		content	-	(^|[^0-9A-Za-z])(62[0-9]{14,17}|4[0-9]{15}|5[1-5][0-9]{14})([^0-9]|$)
+block	email			content	i	(^|[^A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+\.)+(com|cn|net|org|io|edu|gov|me|co|dev|app|xyz|top|info|biz|tech|site|cloud|work|us|uk|jp|hk|tw|de|fr|ru)([^A-Za-z0-9.-]|$)
+
+# ---------- 疑似密钥文件名 ----------
+block	sensitive-filename	path	-	(^|/)(id_rsa|id_ed25519|id_ecdsa|\.env(\.[A-Za-z0-9_-]+)?|[^/]*\.(pem|p12|pfx|jks|keystore|ppk))$
