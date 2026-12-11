@@ -50,6 +50,11 @@ Page({
         isAdmin: false,
         /** 创建家庭入口状态：join / full / create，见 utils/family.js */
         familyCreate: { mode: 'create', label: '创建家庭', hint: '', disabled: false },
+
+        /** 逾期未接种的剂数：>0 时「疫苗接种」入口后带数字 */
+        vaccineBadge: 0,
+        /** 一行提醒（逾期优先，其次下次接种）；为空则整条不渲染 */
+        vaccineBanner: '',
     },
 
     /** 游标：只放实例上，不进 data（setData 传输无意义） */
@@ -230,8 +235,9 @@ Page({
             this.cursor = { time: null, id: null };
             this.setData({ hasMore: true });
             await this.loadTimeline(true);
-            // 不 await：首页首屏不该等这个第二请求，失败了也只是没有红点
+            // 不 await：首页首屏不该等这两个第二请求，失败了也只是没有红点 / 没有提醒条
             this.loadPendingCount();
+            this.loadVaccineTip();
 
             if (!family.writable) {
                 wx.showToast({ title: '该家庭已申请删除，仅可查看', icon: 'none' });
@@ -419,6 +425,8 @@ Page({
         }
         this.cursor = { time: null, id: null };
         this.loadTimeline(true);
+        // 疫苗提醒跟着宝宝走：换了宝宝还留着上一个的下次接种日期，是最容易被当成 bug 的那种错
+        this.loadVaccineTip();
     },
 
     /** 弹层内容区阻止冒泡：catchtap 必须指向具名方法，空串挡不住点击 */
@@ -567,6 +575,37 @@ Page({
     },
 
     /**
+     * 疫苗提醒：逾期数 + 一行"下次该打什么"。
+     *
+     * 用 `/summary` 轻接口，不拉整张接种表——首页只需要两个数字和一句文案，
+     * 为它把 20–80 行搬下来不值得。失败静默：没有提醒条，入口照旧能点。
+     *
+     * 文案优先级照设计稿：逾期 > 下次接种。**`skipped` 既不进逾期也不算"下次"**，
+     * 但算"已处理"，否则把剩余几针全标了不接种的宝宝，首页会永远写"还有 3 剂未安排"。
+     */
+    async loadVaccineTip() {
+        const baby = this.data.babies[this.data.currentBabyIndex];
+        if (!baby || !this.data.currentFamilyId) {
+            this.setData({ vaccineBadge: 0, vaccineBanner: '' });
+            return;
+        }
+        try {
+            const summary = await api.vaccinationSummary(this.data.currentFamilyId, baby.id);
+            const overdue = (summary && summary.overdue) || 0;
+            const next = summary && summary.next;
+            let banner = '';
+            if (overdue > 0) {
+                banner = `有 ${overdue} 剂疫苗逾期未接种，尽快补种`;
+            } else if (next) {
+                banner = `下次接种：${next.title} ${next.doseLabel} · ${shortDate(next.plannedOn)}`;
+            }
+            this.setData({ vaccineBadge: overdue, vaccineBanner: banner });
+        } catch (err) {
+            this.setData({ vaccineBadge: 0, vaccineBanner: '' });
+        }
+    },
+
+    /**
      * 无家庭空态里补一个管理员入口。
      *
      * 只在这个状态发，不放进 `bootstrap` 的主路径：正常用户每次 onShow 都多打一次
@@ -618,6 +657,21 @@ Page({
         }
         wx.navigateTo({
             url: `/pages/growth/growth?familyId=${this.data.currentFamilyId}&childId=${baby.id}`,
+        });
+    },
+
+    /**
+     * 疫苗接种：同一条宝宝栏里的第二个入口。
+     *
+     * 待删除的宝宝也能进——里面只读，接种史还要给家长核对；真要写会被服务端挡。
+     */
+    onOpenVaccine() {
+        const baby = this.data.babies[this.data.currentBabyIndex];
+        if (!baby) {
+            return;
+        }
+        wx.navigateTo({
+            url: `/pages/vaccine/vaccine?familyId=${this.data.currentFamilyId}&childId=${baby.id}`,
         });
     },
 
@@ -687,4 +741,21 @@ function distribute(cards, columns) {
 
 function sumHeight(list) {
     return list.reduce((total, item) => total + (item.height || 0), 0);
+}
+
+/**
+ * 'YYYY-MM-DD' → '1月30日'。
+ *
+ * 首页一行只有一句位置，写完整年月是本末倒置——接种计划都在一年内，跨年那一针
+ * 也能从"已过期/还剩 N 天"读出来。**不在这里做逾期判断**：那是服务端的 `overdue`。
+ */
+function shortDate(date) {
+    if (!date || typeof date !== 'string') {
+        return '';
+    }
+    const parts = date.split('-');
+    if (parts.length !== 3) {
+        return date;
+    }
+    return `${Number(parts[1])}月${Number(parts[2])}日`;
 }

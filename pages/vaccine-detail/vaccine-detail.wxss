@@ -1,0 +1,292 @@
+.page {
+    min-height: 100vh;
+    padding-bottom: 180rpx;
+    background: #f7f7f7;
+}
+
+.state-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+    padding: 0 64rpx;
+    box-sizing: border-box;
+}
+
+.state-icon {
+    margin-bottom: 24rpx;
+    font-size: 64rpx;
+    line-height: 1.2;
+    color: #ffb27d;
+}
+
+.state-title {
+    font-size: 30rpx;
+    font-weight: 600;
+    color: #333333;
+    text-align: center;
+}
+
+.state-button {
+    margin-top: 40rpx;
+    padding: 18rpx 56rpx;
+    border-radius: 999rpx;
+    background: #ff8a4c;
+    font-size: 28rpx;
+    color: #ffffff;
+}
+
+/* ------------------------------------------------------------------ 头部 */
+
+.head {
+    padding: 28rpx 32rpx 8rpx;
+}
+
+.head-line {
+    display: flex;
+    align-items: center;
+}
+
+.head-name {
+    max-width: 440rpx;
+    overflow: hidden;
+    margin-right: 12rpx;
+    font-size: 38rpx;
+    font-weight: 600;
+    color: #333333;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.tag {
+    padding: 2rpx 12rpx;
+    border: 1rpx solid #e5e5e5;
+    border-radius: 999rpx;
+    font-size: 20rpx;
+    color: #888888;
+}
+
+.tag-free {
+    border-color: #cfe9d8;
+    background: #eef8f1;
+    color: #1f8a4c;
+}
+
+.tag-self {
+    border-color: #f6ddc9;
+    background: #fff5ec;
+    color: #d9822b;
+}
+
+/* ------------------------------------------------------------------ 卡片 */
+
+.card {
+    margin: 16rpx 24rpx 0;
+    padding: 24rpx;
+    border-radius: 20rpx;
+    background: #ffffff;
+}
+
+.card-title {
+    display: block;
+    font-size: 28rpx;
+    font-weight: 600;
+    color: #333333;
+}
+
+.card-tip {
+    display: block;
+    margin-top: 16rpx;
+    font-size: 22rpx;
+    line-height: 1.6;
+    color: #bbbbbb;
+}
+
+.card-text {
+    display: block;
+    margin-top: 12rpx;
+    font-size: 24rpx;
+    line-height: 1.7;
+    color: #666666;
+}
+
+/* ------------------------------------------------------------------ 方案与剂次 */
+
+.schemes {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 16rpx;
+}
+
+.scheme {
+    margin: 0 12rpx 12rpx 0;
+    padding: 10rpx 24rpx;
+    border-radius: 999rpx;
+    background: #f7f7f7;
+    font-size: 24rpx;
+    color: #888888;
+}
+
+.scheme-active {
+    background: #fff1e8;
+    font-weight: 600;
+    color: #ff8a4c;
+}
+
+.scheme-desc {
+    margin-top: 4rpx;
+    font-size: 22rpx;
+    line-height: 1.6;
+    color: #aaaaaa;
+}
+
+.starts {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 20rpx;
+}
+
+.start {
+    display: flex;
+    align-items: center;
+    width: 50%;
+    padding: 12rpx 0;
+    box-sizing: border-box;
+}
+
+.start-dot {
+    flex: none;
+    width: 28rpx;
+    height: 28rpx;
+    margin-right: 12rpx;
+    border: 2rpx solid #dddddd;
+    border-radius: 50%;
+    box-sizing: border-box;
+}
+
+.start-active .start-dot {
+    border: 8rpx solid #ff8a4c;
+}
+
+.start-label {
+    font-size: 26rpx;
+    color: #666666;
+}
+
+.start-active .start-label {
+    color: #ff8a4c;
+}
+
+.doses {
+    margin-top: 20rpx;
+    border-top: 1rpx solid #f5f5f5;
+}
+
+.dose {
+    display: flex;
+    align-items: center;
+    padding: 16rpx 0;
+    border-bottom: 1rpx solid #f7f7f7;
+}
+
+.dose:last-child {
+    border-bottom: none;
+}
+
+.dose-no {
+    flex: 1;
+    font-size: 24rpx;
+    color: #666666;
+}
+
+.dose-age {
+    flex: none;
+    margin-right: 16rpx;
+    font-size: 22rpx;
+    color: #bbbbbb;
+}
+
+.dose-fee {
+    flex: none;
+    font-size: 22rpx;
+    color: #aaaaaa;
+}
+
+/* ------------------------------------------------------------------ 已在计划中 */
+
+.group-row {
+    display: flex;
+    align-items: center;
+    padding: 14rpx 0;
+    border-bottom: 1rpx solid #f7f7f7;
+}
+
+.group-row:last-child {
+    border-bottom: none;
+}
+
+.group-title {
+    flex: 1;
+    font-size: 24rpx;
+    color: #666666;
+}
+
+.group-sub {
+    flex: none;
+    font-size: 22rpx;
+    color: #bbbbbb;
+}
+
+.kv {
+    display: flex;
+    margin-top: 14rpx;
+}
+
+.kv-k {
+    flex: none;
+    width: 150rpx;
+    font-size: 24rpx;
+    color: #999999;
+}
+
+.kv-v {
+    flex: 1;
+    font-size: 24rpx;
+    line-height: 1.6;
+    color: #666666;
+}
+
+.foot-note {
+    display: block;
+    padding: 28rpx 40rpx 0;
+    font-size: 20rpx;
+    line-height: 1.6;
+    color: #c0c0c0;
+    text-align: center;
+}
+
+/* ------------------------------------------------------------------ 底部固定 */
+
+.bottom-bar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    padding: 20rpx 24rpx 28rpx;
+    background: #ffffff;
+    box-shadow: 0 -2rpx 12rpx rgba(0, 0, 0, 0.04);
+}
+
+.bottom-button {
+    padding: 24rpx;
+    border-radius: 999rpx;
+    background: #ff8a4c;
+    font-size: 28rpx;
+    color: #ffffff;
+    text-align: center;
+}
+
+.bottom-button.disabled {
+    background: #f0d6c5;
+}

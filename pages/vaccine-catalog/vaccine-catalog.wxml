@@ -1,0 +1,70 @@
+<view class="page">
+    <view wx:if="{{state === 'loading'}}" class="state-box">
+        <view class="state-icon">· · ·</view>
+        <text class="state-title">正在读取疫苗库</text>
+    </view>
+
+    <view wx:elif="{{state === 'error'}}" class="state-box">
+        <view class="state-icon">!</view>
+        <text class="state-title">{{errorText}}</text>
+        <view class="state-button" bindtap="bootstrap">重试</view>
+    </view>
+
+    <block wx:else>
+        <view class="tabs">
+            <view
+                class="tab {{tab === 'optional' ? 'tab-active' : ''}}"
+                data-tab="optional"
+                bindtap="onSwitchTab"
+            >非免疫规划</view>
+            <view
+                class="tab {{tab === 'nepi' ? 'tab-active' : ''}}"
+                data-tab="nepi"
+                bindtap="onSwitchTab"
+            >免疫规划</view>
+        </view>
+
+        <view class="search">
+            <text class="search-icon">🔍</text>
+            <input
+                class="search-input"
+                value="{{keyword}}"
+                confirm-type="search"
+                bindinput="onKeyword"
+                placeholder="搜索疫苗名称或预防疾病"
+                placeholder-class="search-placeholder"
+            />
+            <text wx:if="{{keyword}}" class="search-clear" bindtap="onClearKeyword">✕</text>
+        </view>
+
+        <view wx:if="{{list.length === 0}}" class="empty-box">
+            <text class="empty-title">{{keyword ? '没有找到匹配的疫苗' : '这个分类暂时没有品种'}}</text>
+            <text class="empty-hint">{{keyword ? '换个词试试，或者直接自定义添加' : '目录里没有的疫苗可以直接自定义添加'}}</text>
+        </view>
+
+        <view wx:else class="list">
+            <view
+                wx:for="{{list}}"
+                wx:key="vaccineId"
+                class="row"
+                data-id="{{item.vaccineId}}"
+                bindtap="onOpenVaccine"
+            >
+                <view class="row-main">
+                    <text class="row-name">{{item.name}}</text>
+                    <text class="row-sub">{{item.reminder}}</text>
+                    <text wx:if="{{item.groupsText}}" class="row-groups">{{item.groupsText}}</text>
+                </view>
+                <text wx:if="{{item.groupCount > 0}}" class="row-added">已添加 {{item.groupCount}} 组</text>
+                <text class="chev">›</text>
+            </view>
+        </view>
+
+        <view class="custom-entry" bindtap="onOpenCustom">
+            <text class="custom-title">没有找到？自定义添加</text>
+            <text class="custom-hint">目录里没有的疫苗，按接种证上的名称记一笔</text>
+        </view>
+
+        <text class="foot-note">接种程序仅供参考，请以接种门诊安排和接种证为准</text>
+    </block>
+</view>

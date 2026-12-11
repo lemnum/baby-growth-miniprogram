@@ -1,0 +1,214 @@
+.page {
+    min-height: 100vh;
+    padding-bottom: 60rpx;
+    background: #f7f7f7;
+}
+
+.state-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+    padding: 0 64rpx;
+    box-sizing: border-box;
+}
+
+.state-icon {
+    margin-bottom: 24rpx;
+    font-size: 64rpx;
+    line-height: 1.2;
+    color: #ffb27d;
+}
+
+.state-title {
+    font-size: 30rpx;
+    font-weight: 600;
+    color: #333333;
+    text-align: center;
+}
+
+.state-button {
+    margin-top: 40rpx;
+    padding: 18rpx 56rpx;
+    border-radius: 999rpx;
+    background: #ff8a4c;
+    font-size: 28rpx;
+    color: #ffffff;
+}
+
+/* ------------------------------------------------------------------ Tab 与搜索 */
+
+.tabs {
+    display: flex;
+    background: #ffffff;
+}
+
+.tab {
+    flex: 1;
+    padding: 26rpx 0 22rpx;
+    border-bottom: 4rpx solid transparent;
+    font-size: 28rpx;
+    color: #888888;
+    text-align: center;
+}
+
+.tab-active {
+    border-bottom-color: #ff8a4c;
+    font-weight: 600;
+    color: #ff8a4c;
+}
+
+.search {
+    display: flex;
+    align-items: center;
+    margin: 20rpx 24rpx 0;
+    padding: 16rpx 24rpx;
+    border-radius: 999rpx;
+    background: #ffffff;
+}
+
+.search-icon {
+    flex: none;
+    margin-right: 12rpx;
+    font-size: 24rpx;
+    color: #bbbbbb;
+}
+
+.search-input {
+    flex: 1;
+    height: 44rpx;
+    font-size: 26rpx;
+    color: #333333;
+}
+
+.search-placeholder {
+    font-size: 26rpx;
+    color: #cccccc;
+}
+
+.search-clear {
+    flex: none;
+    padding: 0 8rpx;
+    font-size: 24rpx;
+    color: #cccccc;
+}
+
+/* ------------------------------------------------------------------ 列表 */
+
+.list {
+    margin: 20rpx 24rpx 0;
+    border-radius: 20rpx;
+    background: #ffffff;
+    overflow: hidden;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    padding: 24rpx;
+    border-bottom: 1rpx solid #f7f7f7;
+}
+
+.row:last-child {
+    border-bottom: none;
+}
+
+.row-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.row-name {
+    font-size: 30rpx;
+    font-weight: 500;
+    color: #333333;
+}
+
+/* 副标题单行省略：价格文案可能是一整句，换行会把列表撑成一条条段落 */
+.row-sub {
+    margin-top: 6rpx;
+    overflow: hidden;
+    font-size: 24rpx;
+    color: #999999;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.row-groups {
+    margin-top: 6rpx;
+    overflow: hidden;
+    font-size: 22rpx;
+    color: #bbbbbb;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.row-added {
+    flex: none;
+    margin-left: 12rpx;
+    font-size: 22rpx;
+    color: #ff8a4c;
+}
+
+.chev {
+    flex: none;
+    margin-left: 8rpx;
+    font-size: 28rpx;
+    color: #cccccc;
+}
+
+.empty-box {
+    margin: 20rpx 24rpx 0;
+    padding: 64rpx 0;
+    border-radius: 20rpx;
+    background: #ffffff;
+    text-align: center;
+}
+
+.empty-title {
+    display: block;
+    font-size: 28rpx;
+    color: #333333;
+}
+
+.empty-hint {
+    display: block;
+    margin: 12rpx 40rpx 0;
+    font-size: 24rpx;
+    line-height: 1.6;
+    color: #aaaaaa;
+}
+
+/* ------------------------------------------------------------------ 自定义入口 */
+
+.custom-entry {
+    margin: 28rpx 24rpx 0;
+    padding: 30rpx 24rpx;
+    border-top: 1rpx solid #ececec;
+    text-align: center;
+}
+
+.custom-title {
+    display: block;
+    font-size: 28rpx;
+    color: #ff8a4c;
+}
+
+.custom-hint {
+    display: block;
+    margin-top: 8rpx;
+    font-size: 22rpx;
+    color: #bbbbbb;
+}
+
+.foot-note {
+    display: block;
+    padding: 32rpx 40rpx 0;
+    font-size: 20rpx;
+    line-height: 1.6;
+    color: #c0c0c0;
+    text-align: center;
+}

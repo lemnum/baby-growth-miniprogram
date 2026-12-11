@@ -78,6 +78,10 @@
                         <text class="hero-age">{{currentBabyAge}}</text>
                         <!-- catchtap：别让它冒泡到整块头像区域的「切换宝宝」 -->
                         <text class="hero-growth" catchtap="onOpenGrowth">生长记录 ›</text>
+                        <!-- 疫苗入口紧挨着生长记录：两者都是"跟着宝宝走"的工具，不占 tab -->
+                        <text class="hero-vaccine" catchtap="onOpenVaccine">
+                            疫苗接种<text wx:if="{{vaccineBadge > 0}}" class="hero-vaccine-badge">{{vaccineBadge}}</text> ›
+                        </text>
                     </view>
                 </view>
             </view>
@@ -87,6 +91,13 @@
         <!-- 待处理邀请：没有推送，只能靠这个入口让人想起来去看 -->
         <view wx:if="{{pendingCount > 0}}" class="invite-banner" bindtap="onOpenInvites">
             <text class="invite-text">你有 {{pendingCount}} 条家庭邀请待处理</text>
+            <text class="invite-arrow">›</text>
+        </view>
+
+        <!-- 疫苗提醒：只在"逾期"或"有下次接种"时出现。
+             首页要回答的是"这周去不去门诊"，而入口本身回答不了这件事 -->
+        <view wx:if="{{vaccineBanner}}" class="vaccine-banner" bindtap="onOpenVaccine">
+            <text class="vaccine-banner-text">{{vaccineBanner}}</text>
             <text class="invite-arrow">›</text>
         </view>
 

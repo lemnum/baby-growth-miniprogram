@@ -1,0 +1,58 @@
+<view class="page">
+    <view class="card">
+        <view class="row">
+            <text class="label">疫苗名称 <text class="required">*</text></text>
+            <input
+                class="input"
+                value="{{name}}"
+                maxlength="20"
+                bindinput="onName"
+                placeholder="照接种证填写"
+                placeholder-class="placeholder"
+            />
+        </view>
+        <text class="counter">{{name.length}}/20</text>
+
+        <view class="row">
+            <text class="label">第几剂 <text class="required">*</text></text>
+            <input
+                class="input"
+                type="number"
+                value="{{doseNo}}"
+                bindinput="onDoseNo"
+                placeholder="如 2"
+                placeholder-class="placeholder"
+            />
+            <text class="unit">共</text>
+            <input
+                class="input input-total"
+                type="number"
+                value="{{doseTotal}}"
+                bindinput="onDoseTotal"
+                placeholder="选填"
+                placeholder-class="placeholder"
+            />
+            <text class="unit">剂</text>
+        </view>
+
+        <picker mode="date" value="{{plannedOn}}" bindchange="onPlannedOn">
+            <view class="row">
+                <text class="label">计划日期</text>
+                <text class="value">{{plannedOn || '选填，不填就是还没定日子'}}</text>
+                <text class="chev">›</text>
+            </view>
+        </picker>
+
+        <view wx:if="{{plannedOn}}" class="row row-clear" bindtap="onClearPlannedOn">
+            <text class="clear">清除日期</text>
+        </view>
+    </view>
+
+    <text class="tip">目录里没有的疫苗可以这样记录；名称请照接种证填写，方便日后核对。</text>
+    <text class="tip">一次只加一剂：连着打了两针，就加完第一针再点一次「添加疫苗」。</text>
+    <text wx:if="{{errorText}}" class="error">{{errorText}}</text>
+
+    <view class="save {{saving ? 'disabled' : ''}}" bindtap="onSubmit">
+        {{saving ? '添加中…' : '添加到接种表'}}
+    </view>
+</view>

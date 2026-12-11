@@ -22,7 +22,13 @@
     "pages/admin-role-defaults/admin-role-defaults",
     "pages/admin-invites/admin-invites",
     "pages/admin-audit/admin-audit",
-    "pages/growth/growth"
+    "pages/moderation/moderation",
+    "pages/moderation-detail/moderation-detail",
+    "pages/growth/growth",
+    "pages/vaccine/vaccine",
+    "pages/vaccine-catalog/vaccine-catalog",
+    "pages/vaccine-detail/vaccine-detail",
+    "pages/vaccine-custom/vaccine-custom"
   ],
   "window": {
     "backgroundTextStyle": "light",

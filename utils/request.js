@@ -18,14 +18,23 @@ function currentApp() {
 }
 
 /**
- * @typedef {Error & { code:number, httpStatus:number, isAuth:boolean, isNetwork:boolean }} ApiError
+ * @typedef {Error & { code:number, httpStatus:number, isAuth:boolean, isNetwork:boolean,
+ *                    data:(object|null) }} ApiError
  */
 
-function makeError(httpStatus, code, message) {
+/**
+ * @param {object|null} [data] 业务错误体里的 `data`。**只给"错误也需要结构化载荷"的码用**，
+ *   目前只有疫苗接种的两处：
+ *   - `409/5021`（重复添加，是提醒不是拒绝）→ `{duplicates[], willCreate}`
+ *   - `400/1057`（前序剂次没处理）→ `{firstGap:{itemId, doseNo, title}}`
+ *   其余错误该字段为 `null`，页面按 `err.code` 分支即可，不要拿 `data` 判断成败。
+ */
+function makeError(httpStatus, code, message, data) {
     const err = new Error(message);
     err.name = 'ApiError';
     err.httpStatus = httpStatus;
     err.code = code;
+    err.data = data == null ? null : data;
     // 401 与业务码 2001 是同一件事（token 缺失/过期/用户被删），统一成一个标记
     err.isAuth = httpStatus === 401 || code === 2001;
     err.isNetwork = httpStatus === 0;
@@ -66,6 +75,7 @@ function request(options) {
                         res.statusCode,
                         typeof body.code === 'number' ? body.code : 9000,
                         body.message || `请求失败（HTTP ${res.statusCode}）`,
+                        body.data,
                     ));
                 },
                 fail(err) {

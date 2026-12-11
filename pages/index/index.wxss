@@ -164,6 +164,27 @@
     color: #d97a3c;
 }
 
+/* 疫苗提醒：与邀请条同一套形态，但用冷色——它来自"接种门诊"，不是家庭社交
+   危险态（逾期）才换红：平时这条只是提个醒，不该天天红着 */
+.vaccine-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 12rpx 24rpx 0;
+    padding: 20rpx 24rpx;
+    border-radius: 16rpx;
+    background: #eef4fb;
+}
+
+.vaccine-banner-text {
+    flex: 1;
+    overflow: hidden;
+    font-size: 26rpx;
+    color: #3f6f9e;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
 /* 相册入口：与"成员"同为内容入口，用同一个主色，和灰色的回收站区分开 */
 .family-album {
     margin-left: 16rpx;
@@ -600,6 +621,27 @@
     border-radius: 999rpx;
     font-size: 22rpx;
     color: rgba(255, 255, 255, 0.92);
+}
+
+/* 疫苗接种：与「生长记录」同规格的小 pill，紧挨在它右边。
+   两者是同一层级的工具入口，样式必须一致——一个描边一个实心会让人以为一个是主功能 */
+.hero-vaccine {
+    margin-left: 10rpx;
+    padding: 2rpx 14rpx;
+    border: 1rpx solid rgba(255, 255, 255, 0.5);
+    border-radius: 999rpx;
+    font-size: 22rpx;
+    color: rgba(255, 255, 255, 0.92);
+}
+
+/* 逾期数：白底红字小圆点。它是个数，不是"消息"，所以不给角标红底那种夸张样式 */
+.hero-vaccine-badge {
+    margin: 0 2rpx 0 4rpx;
+    padding: 0 6rpx;
+    border-radius: 999rpx;
+    background: #e05a5a;
+    font-size: 18rpx;
+    color: #ffffff;
 }
 
 .hero-family {

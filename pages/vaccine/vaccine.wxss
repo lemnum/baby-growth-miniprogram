@@ -1,0 +1,647 @@
+.page {
+    min-height: 100vh;
+    padding-bottom: 60rpx;
+    background: #f7f7f7;
+}
+
+.state-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+    padding: 0 64rpx;
+    box-sizing: border-box;
+}
+
+.state-icon {
+    margin-bottom: 24rpx;
+    font-size: 64rpx;
+    line-height: 1.2;
+    color: #ffb27d;
+}
+
+.state-title {
+    font-size: 30rpx;
+    font-weight: 600;
+    color: #333333;
+    text-align: center;
+}
+
+.state-button {
+    margin-top: 40rpx;
+    padding: 18rpx 56rpx;
+    border-radius: 999rpx;
+    background: #ff8a4c;
+    font-size: 28rpx;
+    color: #ffffff;
+}
+
+/* ------------------------------------------------------------------ 头部 */
+
+.head {
+    display: flex;
+    align-items: center;
+    padding: 28rpx 32rpx 16rpx;
+}
+
+.head-main {
+    display: flex;
+    flex: 1;
+    align-items: baseline;
+    min-width: 0;
+}
+
+.head-name {
+    margin-right: 16rpx;
+    font-size: 34rpx;
+    font-weight: 600;
+    color: #333333;
+}
+
+.head-birth {
+    font-size: 24rpx;
+    color: #aaaaaa;
+}
+
+.head-add {
+    flex: none;
+    padding: 10rpx 24rpx;
+    border-radius: 999rpx;
+    background: #ff8a4c;
+    font-size: 24rpx;
+    color: #ffffff;
+}
+
+.head-add-off {
+    background: #f0d6c5;
+}
+
+/* ------------------------------------------------------------------ 概览卡 */
+
+.overview {
+    display: flex;
+    align-items: stretch;
+    margin: 0 24rpx;
+    padding: 24rpx;
+    border-radius: 20rpx;
+    background: #fff1e8;
+}
+
+.overview-left {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    padding-right: 20rpx;
+}
+
+.overview-count {
+    display: flex;
+    align-items: baseline;
+}
+
+.overview-num {
+    font-size: 32rpx;
+    font-weight: 600;
+    color: #333333;
+}
+
+.overview-total {
+    margin-left: 6rpx;
+    font-size: 24rpx;
+    color: #9a8477;
+}
+
+.bar {
+    height: 8rpx;
+    margin-top: 14rpx;
+    border-radius: 999rpx;
+    background: rgba(255, 138, 76, 0.2);
+    overflow: hidden;
+}
+
+.bar-fill {
+    height: 100%;
+    border-radius: 999rpx;
+    background: #ff8a4c;
+}
+
+.overview-overdue {
+    margin-top: 10rpx;
+    font-size: 22rpx;
+    color: #e05a5a;
+}
+
+.overview-right {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    max-width: 300rpx;
+    padding-left: 20rpx;
+    border-left: 1rpx solid rgba(255, 138, 76, 0.18);
+}
+
+.overview-label {
+    font-size: 20rpx;
+    color: #9a8477;
+}
+
+.overview-next {
+    margin-top: 6rpx;
+    font-size: 26rpx;
+    font-weight: 600;
+    color: #333333;
+    text-align: right;
+}
+
+.overview-date {
+    margin-top: 4rpx;
+    font-size: 22rpx;
+    color: #9a8477;
+}
+
+/* ------------------------------------------------------------------ 隐藏开关 */
+
+.toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18rpx 40rpx 0;
+}
+
+.toggle-text {
+    font-size: 24rpx;
+    color: #999999;
+}
+
+.toggle {
+    position: relative;
+    width: 76rpx;
+    height: 40rpx;
+    border-radius: 999rpx;
+    background: #e0e0e0;
+    transition: background 0.2s;
+}
+
+.toggle-on {
+    background: #ff8a4c;
+}
+
+.toggle-knob {
+    position: absolute;
+    top: 4rpx;
+    left: 4rpx;
+    width: 32rpx;
+    height: 32rpx;
+    border-radius: 50%;
+    background: #ffffff;
+    transition: left 0.2s;
+}
+
+.toggle-on .toggle-knob {
+    left: 40rpx;
+}
+
+/* ------------------------------------------------------------------ 时间轴 */
+
+.timeline {
+    padding-top: 8rpx;
+}
+
+.stage {
+    position: relative;
+    padding-left: 40rpx;
+}
+
+/* 竖线：用伪元素而不是真节点，少一层事件冒泡 */
+.stage::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 20rpx;
+    width: 1rpx;
+    background: #ececec;
+}
+
+.stage:last-child::before {
+    bottom: 40rpx;
+}
+
+.stage-head {
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: 20rpx 0 8rpx;
+}
+
+.stage-node {
+    position: absolute;
+    left: -27rpx;
+    width: 14rpx;
+    height: 14rpx;
+    border: 3rpx solid #ff8a4c;
+    border-radius: 50%;
+    background: #f7f7f7;
+}
+
+.stage-label {
+    font-size: 26rpx;
+    font-weight: 600;
+    color: #666666;
+}
+
+.stage-body {
+    padding-right: 24rpx;
+}
+
+.card {
+    margin-bottom: 16rpx;
+    padding: 24rpx;
+    border-radius: 20rpx;
+    background: #ffffff;
+}
+
+.card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+}
+
+.card-title-line {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-width: 0;
+    padding-right: 12rpx;
+}
+
+.card-title {
+    overflow: hidden;
+    font-size: 32rpx;
+    font-weight: 600;
+    color: #333333;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 12rpx;
+}
+
+.tag {
+    margin-right: 10rpx;
+    padding: 2rpx 12rpx;
+    border: 1rpx solid #e5e5e5;
+    border-radius: 999rpx;
+    font-size: 20rpx;
+    color: #888888;
+}
+
+.tag-free {
+    border-color: #cfe9d8;
+    background: #eef8f1;
+    color: #1f8a4c;
+}
+
+.tag-self {
+    border-color: #f6ddc9;
+    background: #fff5ec;
+    color: #d9822b;
+}
+
+.tag-custom {
+    border-color: transparent;
+    background: #f2f2f2;
+    color: #999999;
+}
+
+.tag-group {
+    border-color: transparent;
+    background: #f2f2f2;
+    color: #999999;
+}
+
+.tag-skip {
+    border-color: transparent;
+    background: #f2f2f2;
+    color: #999999;
+    font-style: italic;
+}
+
+.card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 12rpx;
+}
+
+.card-date {
+    font-size: 24rpx;
+    color: #999999;
+}
+
+.card-date-overdue {
+    color: #e05a5a;
+}
+
+.card-hint {
+    flex: none;
+    margin-left: 12rpx;
+    font-size: 22rpx;
+    color: #bbbbbb;
+}
+
+/* 六态按钮：描边色与字色成对，避免出现"灰底橙字"这种看不出状态的组合 */
+.status {
+    flex: none;
+    min-width: 128rpx;
+    padding: 8rpx 0;
+    border: 1rpx solid #dddddd;
+    border-radius: 999rpx;
+    font-size: 22rpx;
+    color: #666666;
+    text-align: center;
+}
+
+.status-due {
+    border-color: #ff8a4c;
+    color: #ff8a4c;
+}
+
+.status-overdue {
+    border-color: #e05a5a;
+    color: #e05a5a;
+}
+
+.status-done {
+    border-color: #cfe9d8;
+    background: #eef8f1;
+    color: #1f8a4c;
+}
+
+.status-skip {
+    border-color: #e5e5e5;
+    color: #999999;
+    font-style: italic;
+}
+
+/* 前序没处理：置灰但可点。完全不可点会让人以为这行坏了 */
+.status-blocked {
+    border-color: #f0f0f0;
+    color: #cccccc;
+}
+
+.foot-note {
+    display: block;
+    padding: 24rpx 40rpx 0;
+    font-size: 20rpx;
+    line-height: 1.6;
+    color: #c0c0c0;
+    text-align: center;
+}
+
+/* ------------------------------------------------------------------ 空态 */
+
+.empty-box {
+    margin: 24rpx 24rpx 0;
+    padding: 64rpx 0;
+    border-radius: 20rpx;
+    background: #ffffff;
+    text-align: center;
+}
+
+.empty-title {
+    display: block;
+    font-size: 28rpx;
+    color: #333333;
+}
+
+.empty-hint {
+    display: block;
+    margin: 12rpx 40rpx 0;
+    font-size: 24rpx;
+    line-height: 1.6;
+    color: #aaaaaa;
+}
+
+.empty-button {
+    display: inline-block;
+    margin: 32rpx auto 0;
+    padding: 18rpx 56rpx;
+    border-radius: 999rpx;
+    background: #ff8a4c;
+    font-size: 28rpx;
+    color: #ffffff;
+}
+
+/* ------------------------------------------------------------------ 弹层 */
+
+.mask {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 20;
+    display: flex;
+    align-items: flex-end;
+    background: rgba(0, 0, 0, 0.4);
+}
+
+.sheet {
+    width: 100%;
+    padding: 32rpx 32rpx 40rpx;
+    box-sizing: border-box;
+    border-radius: 28rpx 28rpx 0 0;
+    background: #ffffff;
+}
+
+.sheet-head {
+    padding-bottom: 16rpx;
+}
+
+.sheet-title {
+    display: block;
+    font-size: 32rpx;
+    font-weight: 600;
+    color: #333333;
+}
+
+.sheet-sub {
+    display: block;
+    margin-top: 8rpx;
+    font-size: 22rpx;
+    color: #aaaaaa;
+}
+
+.sheet-item {
+    padding: 26rpx 0;
+    border-top: 1rpx solid #f5f5f5;
+    font-size: 28rpx;
+    color: #333333;
+    text-align: center;
+}
+
+.sheet-item-danger {
+    color: #e05a5a;
+}
+
+.sheet-row {
+    display: flex;
+    align-items: center;
+    padding: 22rpx 0;
+    border-bottom: 1rpx solid #f5f5f5;
+}
+
+.sheet-label {
+    flex: none;
+    width: 140rpx;
+    font-size: 28rpx;
+    color: #333333;
+}
+
+.sheet-value {
+    flex: 1;
+    font-size: 28rpx;
+    color: #666666;
+    text-align: right;
+}
+
+.sheet-input {
+    flex: 1;
+    height: 44rpx;
+    font-size: 28rpx;
+    color: #333333;
+    text-align: right;
+}
+
+.sheet-placeholder {
+    font-size: 26rpx;
+    color: #cccccc;
+}
+
+.sheet-tip {
+    display: block;
+    padding: 20rpx 0 0;
+    font-size: 22rpx;
+    line-height: 1.6;
+    color: #bbbbbb;
+}
+
+.sheet-error {
+    display: block;
+    padding: 16rpx 0 0;
+    font-size: 22rpx;
+    color: #e05a5a;
+}
+
+.sheet-check {
+    display: flex;
+    align-items: center;
+    padding: 24rpx 0 0;
+}
+
+.check {
+    flex: none;
+    width: 34rpx;
+    height: 34rpx;
+    margin-right: 14rpx;
+    border: 2rpx solid #dddddd;
+    border-radius: 8rpx;
+    font-size: 24rpx;
+    line-height: 32rpx;
+    color: #ffffff;
+    text-align: center;
+}
+
+.check-on {
+    border-color: #ff8a4c;
+    background: #ff8a4c;
+}
+
+.check-label {
+    flex: 1;
+    font-size: 24rpx;
+    line-height: 1.5;
+    color: #666666;
+}
+
+.sheet-save {
+    margin-top: 28rpx;
+    padding: 24rpx;
+    border-radius: 999rpx;
+    background: #ff8a4c;
+    font-size: 30rpx;
+    color: #ffffff;
+    text-align: center;
+}
+
+.sheet-save.disabled {
+    background: #f0d6c5;
+}
+
+.sheet-cancel {
+    margin-top: 8rpx;
+    padding: 18rpx;
+    font-size: 26rpx;
+    color: #999999;
+    text-align: center;
+}
+
+.chev {
+    flex: none;
+    margin-left: 8rpx;
+    font-size: 28rpx;
+    color: #cccccc;
+}
+
+/* 顺序引导用居中对话框：它是一次"必须先做另一件事"的阻断，不像弹层那样是并列选择 */
+.dialog {
+    align-self: center;
+    width: 560rpx;
+    margin: 0 auto;
+    padding: 40rpx 36rpx 32rpx;
+    border-radius: 24rpx;
+    background: #ffffff;
+}
+
+.dialog-title {
+    display: block;
+    font-size: 32rpx;
+    font-weight: 600;
+    color: #333333;
+}
+
+.dialog-text {
+    display: block;
+    margin-top: 16rpx;
+    font-size: 26rpx;
+    line-height: 1.6;
+    color: #666666;
+}
+
+.dialog-primary {
+    margin-top: 32rpx;
+    padding: 22rpx;
+    border-radius: 999rpx;
+    background: #ff8a4c;
+    font-size: 28rpx;
+    color: #ffffff;
+    text-align: center;
+}
+
+.dialog-cancel {
+    margin-top: 16rpx;
+    padding: 16rpx;
+    font-size: 26rpx;
+    color: #999999;
+    text-align: center;
+}

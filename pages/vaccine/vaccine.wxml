@@ -1,0 +1,247 @@
+<view class="page">
+    <view wx:if="{{state === 'loading'}}" class="state-box">
+        <view class="state-icon">· · ·</view>
+        <text class="state-title">正在读取接种表</text>
+    </view>
+
+    <view wx:elif="{{state === 'error'}}" class="state-box">
+        <view class="state-icon">!</view>
+        <text class="state-title">{{errorText}}</text>
+        <view class="state-button" bindtap="bootstrap">重试</view>
+    </view>
+
+    <block wx:else>
+        <view class="head">
+            <view class="head-main">
+                <text class="head-name">{{childName}}</text>
+                <text class="head-birth">生日 {{birthday}}</text>
+            </view>
+            <view class="head-add {{canEdit ? '' : 'head-add-off'}}" bindtap="onOpenCatalog">＋ 添加疫苗</view>
+        </view>
+
+        <!-- 概览：已接种进度 + 下次接种。计数按全量算，不随隐藏开关变。
+             一行都没有计划时不渲染这张卡——否则"已接种 0/0 + 已全部完成"会像个假成功 -->
+        <view wx:if="{{summary && summary.total > 0}}" class="overview">
+            <view class="overview-left">
+                <view class="overview-count">
+                    <text class="overview-num">已接种 {{summary.done}}</text>
+                    <text class="overview-total">/ {{summary.total}}</text>
+                </view>
+                <view class="bar"><view class="bar-fill" style="width: {{progress}}%"></view></view>
+                <text wx:if="{{summary.overdue > 0}}" class="overview-overdue">{{overdueText}}，尽快补种</text>
+            </view>
+            <view class="overview-right">
+                <text class="overview-label">下次接种</text>
+                <text wx:if="{{nextTitle}}" class="overview-next">{{nextTitle}}</text>
+                <text wx:if="{{nextTitle}}" class="overview-date">{{nextDateText}}</text>
+                <text wx:else class="overview-next">{{nextFallback}}</text>
+            </view>
+        </view>
+
+        <!-- 有被隐藏的不接种项、或开关是开着的：这一行才渲染。hiddenSkipped=0 时不留空行 -->
+        <view wx:if="{{showToggle && summary}}" class="toggle-row">
+            <text class="toggle-text">
+                {{includeSkipped ? '正在显示全部项' : '已隐藏 ' + summary.hiddenSkipped + ' 项不接种'}}
+            </text>
+            <view class="toggle {{includeSkipped ? 'toggle-on' : ''}}" bindtap="onToggleSkipped">
+                <view class="toggle-knob"></view>
+            </view>
+        </view>
+
+        <view wx:if="{{groups.length === 0}}" class="empty-box">
+            <text class="empty-title">还没有接种计划</text>
+            <text class="empty-hint">免疫规划疫苗会在添加宝宝时自动加入；目录里没有的可以自定义</text>
+            <view wx:if="{{canEdit}}" class="empty-button" bindtap="onOpenCatalog">添加疫苗</view>
+        </view>
+
+        <view wx:else class="timeline">
+            <view wx:for="{{groups}}" wx:key="stageLabel" wx:for-item="stage" class="stage">
+                <view class="stage-head">
+                    <view class="stage-node"></view>
+                    <text class="stage-label">{{stage.stageLabel}}</text>
+                </view>
+                <view class="stage-body">
+                    <view
+                        wx:for="{{stage.items}}"
+                        wx:key="id"
+                        wx:for-item="item"
+                        class="card"
+                        data-id="{{item.id}}"
+                        bindtap="onOpenActions"
+                    >
+                        <view class="card-top">
+                            <view class="card-title-line">
+                                <text class="card-title">{{item.title}}</text>
+                                <text wx:if="{{item.groupTag}}" class="tag tag-group">{{item.groupTag}}</text>
+                            </view>
+                            <view class="status status-{{item.statusClass}}">{{item.statusText}}</view>
+                        </view>
+
+                        <view class="card-tags">
+                            <text class="tag">{{item.doseLabel}}</text>
+                            <text wx:if="{{item.isFree === true}}" class="tag tag-free">免费</text>
+                            <text wx:elif="{{item.isFree === false}}" class="tag tag-self">自费</text>
+                            <text wx:if="{{item.custom}}" class="tag tag-custom">自定义</text>
+                            <text wx:if="{{item.status === 'skipped'}}" class="tag tag-skip">不接种</text>
+                        </view>
+
+                        <view class="card-foot">
+                            <text class="card-date {{item.overdueText ? 'card-date-overdue' : ''}}">
+                                {{item.dateText}}{{item.overdueText ? ' · ' + item.overdueText : ''}}
+                            </text>
+                            <text wx:if="{{item.hintText}}" class="card-hint">ⓘ {{item.hintText}}</text>
+                        </view>
+                    </view>
+                </view>
+            </view>
+        </view>
+
+        <text class="foot-note">接种程序仅供参考，请以接种门诊安排和接种证为准</text>
+    </block>
+
+    <!-- 操作单：按 can* 动态出现，最多 5 项 + 取消 -->
+    <view wx:if="{{sheet.visible}}" class="mask" bindtap="onCloseSheet">
+        <view class="sheet" catchtap="noop">
+            <view class="sheet-head">
+                <text class="sheet-title">{{sheet.item.title}}</text>
+                <text class="sheet-sub">{{sheet.item.doseLabel}}{{sheet.item.groupTag ? ' · ' + sheet.item.groupTag : ''}}</text>
+            </view>
+            <view
+                wx:for="{{sheet.actions}}"
+                wx:key="key"
+                class="sheet-item {{item.danger ? 'sheet-item-danger' : ''}}"
+                data-key="{{item.key}}"
+                bindtap="onSheetAction"
+            >{{item.label}}</view>
+            <view class="sheet-cancel" bindtap="onCloseSheet">取消</view>
+        </view>
+    </view>
+
+    <!-- 记录已接种 -->
+    <view wx:if="{{recordForm.visible}}" class="mask" bindtap="onCloseRecord">
+        <view class="sheet" catchtap="noop">
+            <view class="sheet-head">
+                <text class="sheet-title">记录接种</text>
+                <text class="sheet-sub">{{recordForm.item.title}}{{recordForm.item.doseLabel}}{{recordForm.item.groupTag ? ' · ' + recordForm.item.groupTag : ''}}</text>
+            </view>
+
+            <picker mode="date" value="{{recordForm.date}}" end="{{today}}" bindchange="onRecordDate">
+                <view class="sheet-row">
+                    <text class="sheet-label">接种日期</text>
+                    <text class="sheet-value">{{recordForm.date}}</text>
+                    <text class="chev">›</text>
+                </view>
+            </picker>
+
+            <view class="sheet-row">
+                <text class="sheet-label">接种地点</text>
+                <input
+                    class="sheet-input"
+                    value="{{recordForm.place}}"
+                    maxlength="30"
+                    bindinput="onRecordPlace"
+                    placeholder="选填，如社区卫生服务中心"
+                    placeholder-class="sheet-placeholder"
+                />
+            </view>
+
+            <view class="sheet-row">
+                <text class="sheet-label">备注</text>
+                <input
+                    class="sheet-input"
+                    value="{{recordForm.note}}"
+                    maxlength="50"
+                    bindinput="onRecordNote"
+                    placeholder="选填，如第几针、批号"
+                    placeholder-class="sheet-placeholder"
+                />
+            </view>
+
+            <view class="sheet-save {{recordForm.saving ? 'disabled' : ''}}" bindtap="onSubmitRecord">
+                {{recordForm.saving ? '保存中…' : '标记已接种'}}
+            </view>
+            <view class="sheet-cancel" bindtap="onCloseRecord">取消</view>
+        </view>
+    </view>
+
+    <!-- 改计划日期：差值实时算，顺延只影响同组后续未接种剂次 -->
+    <view wx:if="{{shiftForm.visible}}" class="mask" bindtap="onCloseShift">
+        <view class="sheet" catchtap="noop">
+            <view class="sheet-head">
+                <text class="sheet-title">调整计划日期</text>
+                <text class="sheet-sub">{{shiftForm.item.title}}{{shiftForm.item.doseLabel}}{{shiftForm.item.groupTag ? ' · ' + shiftForm.item.groupTag : ''}}</text>
+            </view>
+
+            <picker
+                mode="date"
+                value="{{shiftForm.date}}"
+                start="{{shiftForm.minDate}}"
+                end="{{shiftForm.maxDate}}"
+                bindchange="onShiftDate"
+            >
+                <view class="sheet-row">
+                    <text class="sheet-label">计划日期</text>
+                    <text class="sheet-value">{{shiftForm.date}}</text>
+                    <text class="chev">›</text>
+                </view>
+            </picker>
+
+            <text class="sheet-tip">{{shiftForm.diffText}}</text>
+
+            <view wx:if="{{shiftForm.followers.length > 0}}" class="sheet-check" bindtap="onToggleFollow">
+                <view class="check {{shiftForm.follow ? 'check-on' : ''}}">{{shiftForm.follow ? '✓' : ''}}</view>
+                <text class="check-label">同时顺延后续 {{shiftForm.followers.length}} 剂（{{shiftForm.followersText}}）</text>
+            </view>
+
+            <text wx:if="{{shiftForm.errorText}}" class="sheet-error">{{shiftForm.errorText}}</text>
+
+            <view
+                class="sheet-save {{shiftForm.saving || !shiftForm.changed ? 'disabled' : ''}}"
+                bindtap="onSubmitShift"
+            >{{shiftForm.saving ? '保存中…' : '保存'}}</view>
+            <view class="sheet-cancel" bindtap="onCloseShift">取消</view>
+        </view>
+    </view>
+
+    <!-- 标记不接种 -->
+    <view wx:if="{{skipForm.visible}}" class="mask" bindtap="onCloseSkip">
+        <view class="sheet" catchtap="noop">
+            <view class="sheet-head">
+                <text class="sheet-title">标记不接种</text>
+                <text class="sheet-sub">{{skipForm.item.title}}{{skipForm.item.doseLabel}}</text>
+            </view>
+
+            <view class="sheet-row">
+                <text class="sheet-label">原因</text>
+                <input
+                    class="sheet-input"
+                    value="{{skipForm.reason}}"
+                    maxlength="30"
+                    bindinput="onSkipReason"
+                    placeholder="选填，如发热暂缓、医生建议"
+                    placeholder-class="sheet-placeholder"
+                />
+            </view>
+
+            <!-- 这一行默认会被隐藏，必须提前说清它去哪了，否则家长以为数据丢了 -->
+            <text class="sheet-tip">标记后会从列表里隐藏，点上面的「显示全部」就能看到，也可以随时取消不接种。</text>
+
+            <view class="sheet-save {{skipForm.saving ? 'disabled' : ''}}" bindtap="onSubmitSkip">
+                {{skipForm.saving ? '保存中…' : '标记不接种'}}
+            </view>
+            <view class="sheet-cancel" bindtap="onCloseSkip">取消</view>
+        </view>
+    </view>
+
+    <!-- 顺序引导：不用 toast，因为"该补哪一针"是一次跳转 -->
+    <view wx:if="{{guide.visible}}" class="mask" bindtap="onCloseGuide">
+        <view class="dialog" catchtap="noop">
+            <text class="dialog-title">先记录前面的剂次</text>
+            <text class="dialog-text">{{guide.text}}</text>
+            <view wx:if="{{guide.gap}}" class="dialog-primary" bindtap="onGuideConfirm">
+                标记第 {{guide.gap.doseNo}} 剂已接种
+            </view>
+            <view class="dialog-cancel" bindtap="onCloseGuide">先不记了</view>
+        </view>
+    </view>
+</view>

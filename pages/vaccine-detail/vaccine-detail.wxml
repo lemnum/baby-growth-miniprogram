@@ -1,0 +1,100 @@
+<view class="page">
+    <view wx:if="{{state === 'loading'}}" class="state-box">
+        <view class="state-icon">· · ·</view>
+        <text class="state-title">正在读取疫苗详情</text>
+    </view>
+
+    <view wx:elif="{{state === 'error'}}" class="state-box">
+        <view class="state-icon">!</view>
+        <text class="state-title">{{errorText}}</text>
+        <view class="state-button" bindtap="bootstrap">重试</view>
+    </view>
+
+    <block wx:else>
+        <view class="head">
+            <view class="head-line">
+                <text class="head-name">{{detail.name}}</text>
+                <text wx:if="{{detail.allFree}}" class="tag tag-free">免费</text>
+                <text wx:else class="tag tag-self">自费</text>
+            </view>
+        </view>
+
+        <!-- 方案与起始剂次：宝宝在外院打过前几针时，从下一剂开始选 -->
+        <view class="card">
+            <text class="card-title">选择剂次</text>
+
+            <view wx:if="{{schemes.length > 1}}" class="schemes">
+                <view
+                    wx:for="{{schemes}}"
+                    wx:key="schemeId"
+                    class="scheme {{schemeIndex === index ? 'scheme-active' : ''}}"
+                    data-index="{{index}}"
+                    bindtap="onSwitchScheme"
+                >{{item.name}}</view>
+            </view>
+
+            <view wx:if="{{scheme && scheme.descText}}" class="scheme-desc">{{scheme.descText}}</view>
+
+            <view class="starts">
+                <view
+                    wx:for="{{starts}}"
+                    wx:key="value"
+                    class="start {{startIndex === index ? 'start-active' : ''}}"
+                    data-index="{{index}}"
+                    bindtap="onPickStart"
+                >
+                    <view class="start-dot"></view>
+                    <text class="start-label">{{item.label}}</text>
+                </view>
+            </view>
+
+            <text class="card-tip">宝宝已在外院打过前几剂时，从下一剂开始选；没加进来的那几剂不算「未接种」。</text>
+
+            <view class="doses">
+                <view
+                    wx:for="{{scheme.doses}}"
+                    wx:key="doseNo"
+                    class="dose"
+                    data-index="{{index}}"
+                    bindtap="onPreviewDose"
+                >
+                    <text class="dose-no">第{{item.doseNo}}剂</text>
+                    <text class="dose-age">{{item.ageMonth}} 月龄</text>
+                    <text class="dose-fee">{{item.isFree ? '免费' : '自费'}}</text>
+                </view>
+            </view>
+        </view>
+
+        <!-- 已在计划中的组：没有这块，用户不知道点「添加」会变成第几组 -->
+        <view wx:if="{{scheme && scheme.groupCount > 0}}" class="card">
+            <text class="card-title">已在计划中：{{scheme.groupCount}} 组</text>
+            <view wx:for="{{scheme.groups}}" wx:key="groupKey" class="group-row">
+                <text class="group-title">第{{item.groupIndex}}组 · {{item.doseCount}} 剂</text>
+                <text class="group-sub">已接种 {{item.doneCount}} · 待接种 {{item.pendingCount}}</text>
+            </view>
+        </view>
+
+        <view class="card">
+            <text class="card-title">疫苗简介</text>
+            <view class="kv"><text class="kv-k">预防疾病</text><text class="kv-v">{{detail.preventDiseases || '—'}}</text></view>
+            <view class="kv"><text class="kv-k">接种对象</text><text class="kv-v">{{detail.targetGroup || '—'}}</text></view>
+            <view class="kv"><text class="kv-k">接种途径</text><text class="kv-v">{{detail.routeText || '—'}}</text></view>
+            <view class="kv"><text class="kv-k">疫苗费用</text><text class="kv-v">{{detail.priceText || '—'}}</text></view>
+            <text wx:if="{{detail.introText}}" class="card-text">{{detail.introText}}</text>
+        </view>
+
+        <view wx:if="{{detail.contraText}}" class="card">
+            <text class="card-title">注意事项</text>
+            <text class="card-text">{{detail.contraText}}</text>
+        </view>
+
+        <text class="foot-note">{{detail.disclaimer}}</text>
+
+        <!-- 底部固定：文案必须带"新增几剂 · 第几组"，只写"添加"会让人以为覆盖原计划 -->
+        <view class="bottom-bar">
+            <view class="bottom-button {{saving || count === 0 ? 'disabled' : ''}}" bindtap="onAdd">
+                {{saving ? '添加中…' : '添加到接种表（将新增 ' + count + ' 剂 · 第' + nextGroupIndex + '组）'}}
+            </view>
+        </view>
+    </block>
+</view>
