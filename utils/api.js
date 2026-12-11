@@ -264,19 +264,27 @@ function postDiary(familyId, diary) {
 /**
  * 上传一张图 → `{ fileId, url, width, height, size, mime }`
  *
+ * **用途必须显式传**：`diary`（默认）上传不审、发日记时才审；`profile`（头像/背景/封面）
+ * 上传时同步审核，不通过接口直接报错、服务端连盘都不落——拿到 fileId 就等于图已过审。
+ * 发日记走默认即可；档案与封面的选图入口必须传 `profile`，否则会绕过审核。
+ *
  * 一次一张：`wx.uploadFile` 本来就一次一个文件，批量接口只会让"第 3 张失败"变成整批重传。
  * 401 与普通请求一样重登重试一次——上传途中 token 过期是真实场景（用户选图选了两分钟）。
  */
-async function uploadImage(familyId, filePath) {
-    const url = `/families/${familyId}/files/images`;
+async function uploadImage(familyId, filePath, purpose) {
+    const options = {
+        url: `/families/${familyId}/files/images`,
+        filePath,
+        formData: purpose ? { purpose } : {},
+    };
     try {
-        return await upload({ url, filePath });
+        return await upload(options);
     } catch (err) {
         if (!err.isAuth) {
             throw err;
         }
         await auth.relogin();
-        return upload({ url, filePath });
+        return upload(options);
     }
 }
 
@@ -530,6 +538,114 @@ function growthSeries(familyId, childId, metric) {
     });
 }
 
+// ---------------------------------------------------------------- 疫苗接种
+
+/**
+ * 接种表整页 → `{childId, birthday, today, includeSkipped, summary, groups[]}`。
+ *
+ * `includeSkipped` 缺省 false：不接种项默认隐藏。**`summary` 的计数永远按全量算**，
+ * 所以打开开关后"已接种 3/27"不会跳成"3/25"——前端不要自己重算分母。
+ *
+ * `today` 由服务端给：逾期判断两边必须同一天，不能拿本机时钟去比。
+ */
+function vaccinationTimeline(familyId, childId, includeSkipped) {
+    return call({
+        url: vaccinePath(familyId, childId) + `?includeSkipped=${includeSkipped ? 'true' : 'false'}`,
+    });
+}
+
+/**
+ * 首页入口卡的轻接口 → `{total, done, pending, skipped, hiddenSkipped, overdue, next}`。
+ *
+ * 只回概览，不拉全表：首页不该为一个角标把 20–80 行都搬下来。失败就当没有入口数据，别拦首屏。
+ */
+function vaccinationSummary(familyId, childId) {
+    return call({ url: vaccinePath(familyId, childId) + '/summary' });
+}
+
+/**
+ * 疫苗库 → 数组，每项 `{vaccineId, name, category, doseTotal, allFree, priceHint, groupCount, groups[], ...}`。
+ *
+ * **`category` 不传时服务端默认 `optional`（非免疫规划），不是"全部"**：这是刻意的，
+ * 疫苗库默认就停在自费苗那一屏。要拿全量必须两个分类各调一次——目录只有二十几个品种，
+ * 一次取两个分类再本地过滤，比"每个按键打一次接口"稳：同 IP 频控会先被打满。
+ */
+function vaccinationCatalog(familyId, childId, options) {
+    const { category = '', keyword = '' } = options || {};
+    const query = [];
+    if (category) {
+        query.push(`category=${encodeURIComponent(category)}`);
+    }
+    if (keyword) {
+        query.push(`keyword=${encodeURIComponent(keyword)}`);
+    }
+    return call({
+        url: vaccinePath(familyId, childId) + '/catalog' + (query.length ? `?${query.join('&')}` : ''),
+    });
+}
+
+/** 疫苗详情 → `{name, schemes[], preventDiseases, routeText, priceText, introText, contraText, disclaimer, ...}` */
+function vaccinationDetail(familyId, childId, vaccineId) {
+    return call({ url: vaccinePath(familyId, childId) + `/catalog/${vaccineId}` });
+}
+
+/**
+ * 添加目录疫苗 → `{groupKey, groupIndex, created[], skippedDoses}`。
+ *
+ * `{vaccineId, schemeId, startDoseNo, doseCount, plannedOn, confirm}`。
+ * 重复添加返回 `409/5021`（`err.data.duplicates` + `err.data.willCreate`）——**那是提醒不是拒绝**，
+ * 弹窗确认后把 `confirm` 置 true 重发同一个请求，必定成功。
+ */
+function addVaccinePlan(familyId, childId, payload) {
+    return call({ url: vaccinePath(familyId, childId), method: 'POST', data: payload });
+}
+
+/** 添加自定义疫苗 → 同上。`{name, doseNo, doseTotal, plannedOn, confirm}`，一次只加一剂。 */
+function addCustomVaccine(familyId, childId, payload) {
+    return call({ url: vaccinePath(familyId, childId) + '/custom', method: 'POST', data: payload });
+}
+
+/**
+ * 状态机：记录 / 撤销 / 改计划日 / 标记不接种 / 取消不接种，全走这一个接口。
+ *
+ * `PUT {itemId}`，`{status, plannedOn, shiftFollowing, vaccinatedOn, place, note, skipReason}`：
+ *   - 记录已接种 `status='done'` + `vaccinatedOn`（顺序不对回 `400/1057`，`err.data.firstGap` 点名缺哪一剂）
+ *   - 撤销 `status='pending'`（后面已接种的剂次会拦：`1057`）
+ *   - 改计划日 `status='pending'` + `plannedOn` + `shiftFollowing`（同组后续按相同天数一起挪）
+ *   - 标记不接种 `status='skipped'` + `skipReason`
+ *
+ * **`status` 必须显式传**：服务端不猜"传了日期就自动变成已接种"。
+ */
+function updateVaccination(familyId, childId, itemId, payload) {
+    return call({
+        url: vaccinePath(familyId, childId) + `/${itemId}`,
+        method: 'PUT',
+        data: payload,
+    });
+}
+
+/** 单条移除。免疫规划（`source='auto'`）单条不可移，会回 `400/1054`——整组可以。 */
+function removeVaccinationItem(familyId, childId, itemId) {
+    return call({ url: vaccinePath(familyId, childId) + `/${itemId}`, method: 'DELETE' });
+}
+
+/**
+ * 整组移除 → `{deletedCount, deletedDoses[], skippedRemoved}`。
+ *
+ * `groupKey` 必须编码：它形如 `grp_12` / `grp_12_2`，本身不含斜杠，但将来加分组后缀时不会有惊喜。
+ * 组内有已接种的剂次回 `400/1059`，要先撤销再删。
+ */
+function removeVaccinationGroup(familyId, childId, groupKey) {
+    return call({
+        url: vaccinePath(familyId, childId) + `/groups/${encodeURIComponent(groupKey)}`,
+        method: 'DELETE',
+    });
+}
+
+function vaccinePath(familyId, childId) {
+    return `/families/${familyId}/children/${childId}/vaccinations`;
+}
+
 // ---------------------------------------------------------------- 角色 × 权限
 
 /**
@@ -690,13 +806,18 @@ function confirmDeleteFamily(familyId) {
 
 /**
  * 当前账号资料 → `{ id, username, nickname, status, registerSource, registeredAt,
- *                   usernameChangeCount, usernameChangeable, hasPassword, wechatBound, isAdmin }`
+ *                   usernameChangeCount, usernameChangeable, hasPassword, wechatBound,
+ *                   isAdmin, canModerate }`
  *
  * `hasPassword` / `wechatBound` 是一对"逃生通道"：两个都为 false 意味着这个账号
  * 只能靠当前设备的登录态进来，换设备就再也进不去——页面必须提示他去补一个。
  *
- * `isAdmin` 是渲染管理员专区的**唯一依据**：前端不要拿 username==='admin' 去猜，
- * 改一次用户名就废，而且角色本来就不是前端该算的东西。
+ * `isAdmin` / `canModerate` 是**能力位**，是渲染入口的唯一依据：
+ *   - `isAdmin` → 管理员专区
+ *   - `canModerate` → 内容审核（管理员与审核员都为 true）
+ * 前端不要拿 username==='admin' 去猜，也不要自己拼 `isAdmin || isAuditor`——
+ * 判定规则在服务端只有一处，能力位就是它的投影。反过来，**能力位只用来渲染**：
+ * 隐藏入口只是体验，真正拦人的是每个接口自己的权限判定。
  */
 function me() {
     return call({ url: '/me' });
@@ -887,6 +1008,49 @@ function adminAuditLogs(options) {
     return call({ url: `/admin/audit-logs?page=${page}&pageSize=${pageSize}` });
 }
 
+// ---------------------------------------------------------------------- 人工审核
+
+/**
+ * 待审列表 → `{ items:[...], hasMore, total }`
+ *
+ * 一项一条：`{ diaryId, familyId, familyName, childId, childName, authorUserId, authorName,
+ *              postTime, title, textContent, imageCount, coverUrl,
+ *              machineStatus, machineReason, titleAuditStatus, textAuditStatus,
+ *              rejectedImageSortNos:[], createdAt, editCount }`
+ *
+ * `status` 是 **tab** 而不是"日记状态"：`rejected` 只看机器驳回的，`pending` 只看卡在审核中的。
+ * 两者都要（`all`）是默认——上一轮排查发现"正常家庭照看不到"的大头其实是卡在 pending 的那批。
+ *
+ * 游标是 `(postTime, diaryId)`，与时间轴同构：补录会插队，用 page/pageSize 必然重复或漏条。
+ */
+function moderationDiaries(options) {
+    const { status = 'all', cursorTime, cursorId, limit = 20 } = options || {};
+    const query = [`status=${encodeURIComponent(status)}`, `limit=${limit}`];
+    if (cursorTime != null && cursorId != null) {
+        query.push(`cursorTime=${cursorTime}`, `cursorId=${cursorId}`);
+    }
+    return call({ url: `/moderation/diaries?${query.join('&')}` });
+}
+
+/** 待审详情 → `{ item, images }`。不在待审列表里的一律 404（含已审完的）。 */
+function moderationDiary(diaryId) {
+    return call({ url: `/moderation/diaries/${diaryId}` });
+}
+
+/**
+ * 一键通过 / 拒绝 → `{ diaryId, manualAuditStatus, manualAuditBy, manualAuditAt }`
+ *
+ * `decision` 只能是 `pass` / `reject`；`reject` 时 `reason` 必填（服务端 1048）。
+ * 409/5018 表示"这条已经不在待审列表里"（别人审了，或机器刚判过），刷新即可，不要重试。
+ */
+function moderationDecision(diaryId, decision, reason) {
+    return call({
+        url: `/moderation/diaries/${diaryId}/decision`,
+        method: 'POST',
+        data: { decision, reason: reason == null ? null : reason },
+    });
+}
+
 module.exports = {
     mediaUrl,
     myFamilies,
@@ -929,6 +1093,15 @@ module.exports = {
     updateGrowthRecord,
     deleteGrowthRecord,
     growthSeries,
+    vaccinationTimeline,
+    vaccinationSummary,
+    vaccinationCatalog,
+    vaccinationDetail,
+    addVaccinePlan,
+    addCustomVaccine,
+    updateVaccination,
+    removeVaccinationItem,
+    removeVaccinationGroup,
     invite,
     sentInvites,
     revokeInvite,
@@ -959,4 +1132,7 @@ module.exports = {
     adminRoleDefaults,
     writeAdminRoleDefaults,
     adminAuditLogs,
+    moderationDiaries,
+    moderationDiary,
+    moderationDecision,
 };

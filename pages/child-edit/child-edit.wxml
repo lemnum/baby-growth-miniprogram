@@ -5,7 +5,7 @@
 
     <block wx:else>
         <view class="form">
-            <!-- 头像与背景：从相册里选，和名字一起整包保存 -->
+            <!-- 头像与背景：手机上传或从家庭相册挑，和名字一起整包保存 -->
             <view class="image-head">
                 <view class="image-background">
                     <image wx:if="{{backgroundUrl}}" class="image-background-img" src="{{backgroundUrl}}" mode="aspectFill" />
@@ -163,11 +163,16 @@
         </view>
     </view>
 
-    <!-- 头像/背景候选：和选家庭封面一样，只列最近 30 张 -->
+    <!-- 头像/背景：手机相册/拍照 与 家庭相册 两条入口 -->
     <view wx:if="{{imagePicker}}" class="relation-mask" bindtap="onCloseImagePicker">
         <view class="relation-sheet" catchtap="noopRelation">
             <text class="relation-sheet-title">选一张{{imagePicker === 'avatar' ? '头像' : '背景'}}</text>
-            <scroll-view class="image-candidates" scroll-y>
+            <view class="image-upload-entry" bindtap="onUploadImage">
+                <text class="image-upload-title">{{imageUploading ? '上传中…' : '从手机相册 / 拍照上传'}}</text>
+                <text class="image-upload-hint">选完点「保存」才会写进宝宝档案</text>
+            </view>
+            <text class="image-album-label">或从家庭相册里挑一张</text>
+            <scroll-view wx:if="{{imageCandidates.length > 0}}" class="image-candidates" scroll-y>
                 <image
                     wx:for="{{imageCandidates}}"
                     wx:key="fileId"
@@ -178,7 +183,7 @@
                     bindtap="onChooseImage"
                 />
             </scroll-view>
-            <text wx:if="{{imageCandidates.length === 0}}" class="relation-sheet-hint">相册里还没有照片，先去发一条带图的日记吧</text>
+            <text wx:else class="relation-sheet-hint">家庭相册里还没有照片，可以直接从手机上传</text>
             <view class="relation-sheet-actions">
                 <view class="relation-sheet-cancel" bindtap="onCloseImagePicker">取消</view>
             </view>

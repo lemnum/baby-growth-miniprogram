@@ -449,8 +449,38 @@
     color: #999999;
 }
 
+.image-upload-entry {
+    margin-bottom: 28rpx;
+    padding: 28rpx 32rpx;
+    border-radius: 20rpx;
+    background: #fff3ee;
+    border: 1rpx solid #ffdcc8;
+}
+
+.image-upload-title {
+    display: block;
+    font-size: 30rpx;
+    font-weight: 600;
+    color: #ff8a4c;
+}
+
+.image-upload-hint {
+    display: block;
+    margin-top: 10rpx;
+    font-size: 22rpx;
+    line-height: 1.5;
+    color: #b08066;
+}
+
+.image-album-label {
+    display: block;
+    margin-bottom: 16rpx;
+    font-size: 24rpx;
+    color: #666666;
+}
+
 .image-candidates {
-    max-height: 480rpx;
+    max-height: 360rpx;
 }
 
 .image-candidate {

@@ -165,6 +165,10 @@
     color: #666666;
 }
 
+.mini-button-disabled {
+    background: #ffd2b8;
+}
+
 .cover-hint {
     margin-top: 20rpx;
     font-size: 22rpx;

@@ -115,6 +115,17 @@
             <text class="admin-entry-chev">›</text>
         </view>
 
+        <!--
+          人工审核入口：与管理员专区并排但**换色**——它们是两个身份，同为橙色会让人
+          以为审核也是"管系统"。canModerate 是服务端算好的能力位（超管或拥有该权限点），
+          前端不拼 isAdmin || isAuditor：判定规则只该有一处。
+        -->
+        <view wx:if="{{me.canModerate}}" class="audit-entry" bindtap="onOpenModeration">
+            <text class="audit-entry-label">内容审核</text>
+            <text class="audit-entry-value">人工复核</text>
+            <text class="audit-entry-chev">›</text>
+        </view>
+
         <view class="group">
             <view class="row" bindtap="onLogout">
                 <text class="row-label danger">退出登录</text>

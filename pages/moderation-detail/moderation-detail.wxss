@@ -1,0 +1,189 @@
+.page {
+    min-height: 100vh;
+    padding-bottom: 200rpx;
+    box-sizing: border-box;
+    background: #f7f7f7;
+}
+
+/* ---------------------------------------------------------------- 状态页 */
+
+.state-box {
+    padding: 200rpx 48rpx;
+    text-align: center;
+}
+
+.state-title {
+    display: block;
+    font-size: 28rpx;
+    color: #999999;
+}
+
+.state-hint {
+    display: block;
+    margin-top: 12rpx;
+    font-size: 24rpx;
+    color: #bbbbbb;
+    line-height: 1.6;
+}
+
+.state-button {
+    display: inline-block;
+    margin-top: 32rpx;
+    padding: 0 48rpx;
+    height: 76rpx;
+    border-radius: 38rpx;
+    background: #ff8a4c;
+    color: #ffffff;
+    font-size: 28rpx;
+    line-height: 76rpx;
+}
+
+/* ---------------------------------------------------------------- 内容 */
+
+.body {
+    margin: 24rpx;
+    padding: 28rpx;
+    border-radius: 24rpx;
+    background: #ffffff;
+}
+
+.head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+}
+
+.head-title {
+    font-size: 28rpx;
+    color: #333333;
+    font-weight: 500;
+}
+
+.head-meta {
+    font-size: 22rpx;
+    color: #aaaaaa;
+}
+
+.title {
+    display: block;
+    margin-top: 24rpx;
+    font-size: 32rpx;
+    line-height: 1.5;
+    color: #222222;
+    font-weight: 600;
+}
+
+.text {
+    display: block;
+    margin-top: 16rpx;
+    font-size: 28rpx;
+    line-height: 1.75;
+    color: #444444;
+    white-space: pre-wrap;
+}
+
+/* 三列九宫格：与日记详情一致的视觉，审核员眼里"像不像正常日记"也是判断线索 */
+.grid {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 24rpx;
+}
+
+.cell {
+    position: relative;
+    width: 210rpx;
+    height: 210rpx;
+    margin: 0 12rpx 12rpx 0;
+    border-radius: 16rpx;
+    overflow: hidden;
+    background: #f2f2f2;
+}
+
+.cell:nth-child(3n) {
+    margin-right: 0;
+}
+
+.cell-img {
+    width: 100%;
+    height: 100%;
+}
+
+.flag {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 4rpx 8rpx;
+    background: rgba(224, 90, 90, 0.85);
+    color: #ffffff;
+    font-size: 20rpx;
+    text-align: center;
+}
+
+.machine {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    margin-top: 24rpx;
+    padding: 16rpx 18rpx;
+    border-radius: 12rpx;
+    background: #faf7f4;
+}
+
+.machine-label {
+    margin-right: 10rpx;
+    font-size: 23rpx;
+    color: #c07a3f;
+}
+
+.machine-text {
+    flex: 1;
+    font-size: 23rpx;
+    color: #8a7a6a;
+}
+
+.machine-hint {
+    margin-left: 10rpx;
+    font-size: 20rpx;
+    color: #c9bdb1;
+}
+
+/* ---------------------------------------------------------------- 操作条 */
+
+.bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    padding: 20rpx 24rpx calc(20rpx + env(safe-area-inset-bottom));
+    background: #ffffff;
+    box-shadow: 0 -2rpx 16rpx rgba(0, 0, 0, 0.06);
+}
+
+.btn {
+    flex: 1;
+    height: 84rpx;
+    border-radius: 42rpx;
+    font-size: 30rpx;
+    line-height: 84rpx;
+    text-align: center;
+}
+
+.btn + .btn {
+    margin-left: 20rpx;
+}
+
+.btn-pass {
+    background: #ff8a4c;
+    color: #ffffff;
+}
+
+.btn-reject {
+    background: #fdeceb;
+    color: #e05a5a;
+}
+
+.btn.disabled {
+    opacity: 0.5;
+}

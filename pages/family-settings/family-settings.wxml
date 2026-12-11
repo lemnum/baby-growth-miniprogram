@@ -31,19 +31,21 @@
                     bindinput="onNameInput"
                 />
 
-                <text class="field-label">封面（从相册里选）</text>
+                <text class="field-label">封面（可上传，或从家庭相册里挑）</text>
                 <view class="cover-row">
                     <image wx:if="{{pickedCoverUrl}}" class="cover-preview" src="{{pickedCoverUrl}}" mode="aspectFill" />
                     <view wx:else class="cover-preview cover-empty">未设置</view>
                     <view class="cover-actions">
-                        <view class="mini-button" bindtap="onPickCover">{{coverPicking ? '收起相册' : '从相册选'}}</view>
+                        <view class="mini-button {{coverUploading ? 'mini-button-disabled' : ''}}" bindtap="onUploadCover">{{coverUploading ? '上传中…' : '从手机上传'}}</view>
+                        <view class="mini-button mini-button-plain" bindtap="onPickCover">{{coverPicking ? '收起相册' : '从家庭相册选'}}</view>
                         <view wx:if="{{pickedCoverId}}" class="mini-button mini-button-plain" bindtap="onClearCover">清除封面</view>
                     </view>
                 </view>
+                <text class="cover-hint">新封面保存时会做图片审核；没通过不会改名字，也不会换封面</text>
 
                 <!-- 相册网格：只列最近 30 张，封面几乎一定从最近的合照里挑 -->
                 <block wx:if="{{coverPicking}}">
-                    <view wx:if="{{coverCandidates.length === 0}}" class="cover-hint">相册里还没有照片，发一条带图的日记就能选了</view>
+                    <view wx:if="{{coverCandidates.length === 0}}" class="cover-hint">家庭相册还没有照片，可以直接从手机上传，或先发一条带图的日记</view>
                     <view wx:else class="cover-grid">
                         <view
                             wx:for="{{coverCandidates}}"
@@ -91,7 +93,7 @@
                         <text class="card-title">家庭名称与封面</text>
                         <text class="card-arrow">›</text>
                     </view>
-                    <text class="card-hint">改个名字，或从相册里挑一张当这个家的门面</text>
+                    <text class="card-hint">改个名字，从手机上传一张照片，或从家庭相册里挑一张当门面</text>
                 </view>
 
                 <view class="card" bindtap="onTransfer">

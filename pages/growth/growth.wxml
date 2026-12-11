@@ -32,7 +32,6 @@
 
             <!-- 说明写在画布外：画布里的字号会随 dpr 与尺寸变，这种一句话的提示不该跟着抖 -->
             <text wx:if="{{chartHint}}" class="chart-hint">{{chartHint}}</text>
-            <text wx:else class="chart-hint">浅色线是同龄参考值（第 3 / 50 / 97 百分位）</text>
         </view>
 
         <view class="section-head">

@@ -14,10 +14,38 @@
  *   5. 冷静期内这两件事都做不了（3012）：想转让/改设置，先撤销删除。
  *   6. 改名与换封面是**一个表单、一次 PUT**（整包语义）。只传 name 会把封面清掉，
  *      所以保存时 `coverFileId` 一定要带上——包括"想清空封面"时传 null 的情况。
- *      封面只能从**相册里已有的照片**里选：不做专用上传，那会多一条链路，
- *      还要处理换封面时旧文件的回收，而相册本来就是用户最想拿来当门面的地方。
+ *      封面有两条来源：家庭日记相册里挑，或从手机相册/拍照直接上传。上传时服务端
+ *      同步做图片审核，没通过当场报错且连盘都不落——拿到 fileId 即代表图已过审；
+ *      上传只改草稿，点「保存」才把 fileId 写进档案。
  */
 const api = require('../../utils/api');
+const privacy = require('../../utils/privacy');
+
+/** 上传失败的文案：3007 在这里是"没开通图片上传权限"，与宝宝档案页同口径。 */
+function uploadImageErrorText(err) {
+    switch (err && err.code) {
+        case 3007:
+            return '没有上传图片权限';
+        case 3012:
+            return '家庭已申请删除，不能上传图片';
+        default:
+            return (err && err.message) || '上传失败';
+    }
+}
+
+/** 选一张本地图片：count 固定 1，拍照还是从相册挑由微信弹层决定。 */
+function chooseOneImage() {
+    return new Promise((resolve, reject) => {
+        wx.chooseMedia({
+            count: 1,
+            mediaType: ['image'],
+            sizeType: ['compressed'],
+            sourceType: ['album', 'camera'],
+            success: (res) => resolve((res.tempFiles || [])[0] || null),
+            fail: reject,
+        });
+    });
+}
 
 Page({
     data: {
@@ -53,7 +81,9 @@ Page({
         editing: false,
         nameInput: '',
         coverPicking: false,
-        /** 从相册里选：[{ fileId, src }]，最多一屏 */
+        /** 本地图片上传中：禁止重复点，也不让上传中的结果被别的入口覆盖 */
+        coverUploading: false,
+        /** 从家庭相册里选：[{ fileId, src }]，最多一屏 */
         coverCandidates: [],
         /** 编辑态里当前选中的封面（本地预览，未保存） */
         pickedCoverId: null,
@@ -209,14 +239,68 @@ Page({
         this.setData({ pickedCoverId: found.fileId, pickedCoverUrl: found.src });
     },
 
+    /**
+     * 从手机相册 / 拍照上传，和"从家庭相册挑"是两条并列的入口。
+     *
+     * 上传成功只把新图设为当前草稿，真正生效仍点「保存」——名字与封面是同一张表单的
+     * 整包提交，不能点一下就半路写库。服务端保存时会同步审这张新图，没过就整包不保存。
+     * 隐私授权必须在 chooseMedia 之前：先同意再选图，免得选完才弹协议被打断。
+     */
+    async onUploadCover() {
+        if (this.data.coverUploading || !this.data.canEditProfile) {
+            return;
+        }
+        try {
+            await privacy.ensure();
+        } catch (err) {
+            privacy.explain(err);
+            return;
+        }
+
+        let picked;
+        try {
+            picked = await chooseOneImage();
+        } catch (err) {
+            if (!privacy.isCancel(err)) {
+                if (privacy.isPrivacyError(err)) {
+                    privacy.explain(err);
+                } else {
+                    wx.showToast({ title: '打开相册失败，请重试', icon: 'none' });
+                }
+            }
+            return;
+        }
+        if (!picked || !picked.tempFilePath) {
+            return;
+        }
+
+        this.setData({ coverUploading: true });
+        wx.showLoading({ title: '上传中', mask: true });
+        try {
+            const result = await api.uploadImage(this.data.familyId, picked.tempFilePath, 'profile');
+            this.setData({
+                pickedCoverId: result.fileId,
+                pickedCoverUrl: api.mediaUrl(result.url),
+                coverPicking: false,
+                coverUploading: false,
+            });
+            wx.showToast({ title: '已上传，点保存生效', icon: 'none' });
+        } catch (err) {
+            this.setData({ coverUploading: false });
+            wx.showToast({ title: uploadImageErrorText(err), icon: 'none' });
+        } finally {
+            wx.hideLoading();
+        }
+    },
+
     /** 清除封面：pickedCoverId=null 在 PUT 里就是"清空"，不需要单独的接口 */
     onClearCover() {
         this.setData({ pickedCoverId: null, pickedCoverUrl: '' });
     },
 
     async onSaveProfile() {
-        const { familyId, nameInput, pickedCoverId, saving } = this.data;
-        if (saving) {
+        const { familyId, nameInput, pickedCoverId, saving, coverUploading } = this.data;
+        if (saving || coverUploading) {
             return;
         }
         const name = (nameInput || '').trim();
@@ -548,6 +632,15 @@ function readableError(error) {
     }
     if (code === 1028) {
         return '封面图片已失效，请重新选一张';
+    }
+    if (code === 1048) {
+        return '封面图片未通过审核，请换一张';
+    }
+    if (code === 1049) {
+        return '封面图片审核暂未出结果，请稍后再试';
+    }
+    if (code === 6005) {
+        return '今日图片审核次数已用完，请明天再换封面';
     }
     if (code === 3013) {
         return '冷静期还没结束';

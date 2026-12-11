@@ -10,6 +10,11 @@
  *   4. 曲线自绘 `canvas type="2d"`：`dpr` 放大同 `pages/diary/diary.js`，否则高分屏上是糊的。
  *      **没有参考值就只画自家点**（性别未知，或头围——按月头围百分位拿不到），
  *      不要拿身高体重的表硬套：两份不同源的曲线画在一起，家长一眼看得出来。
+ *   5. **没有自家记录就不画参考线，只留一行空态**。参考线单独出现时，最显眼的那条会被
+ *      家长当成"宝宝的数据"——它其实是同龄中位数。头围（没有参考表）本来就是这个样子，
+ *      所以两者表现一致：空就是空，不借标准曲线撑场面。
+ *   6. **三条参考线一律浅色虚线**，橙色实线只属于自家点。P50 不做加粗加深：
+ *      参考值只要"看得出大概位置"就够，比别的线抢眼就等于冒充数据。
  */
 const api = require('../../utils/api');
 
@@ -161,21 +166,38 @@ Page({
             // 曲线是"附加信息"：拉不到就别画，别把整页拖进错误态
             this.series = null;
         }
-        const hasReference = Boolean(this.series && this.series.reference);
-        this.setData({
-            chartHint: hasReference
-                ? ''
-                : '没有这个指标的参考曲线，只画自家记录',
-        });
+        this.setData({ chartHint: chartHintOf(this.series) });
         this.drawChart();
     },
 
     drawChart() {
         const series = this.series;
         if (!series) {
+            // 拉不到曲线就擦干净。留着上一个指标的曲线最坏：身高面板上挂着体重的线
+            this.clearChart();
             return;
         }
         this.tryPaint(series, 0);
+    },
+
+    /** 空白画布。不写字：接口失败和"真的没记录"是两件事，别用同一句空态糊过去 */
+    clearChart() {
+        wx.createSelectorQuery()
+            .select('#chart')
+            .fields({ node: true, size: true })
+            .exec((res) => {
+                const info = res && res[0];
+                if (!info || !info.node) {
+                    return;
+                }
+                const dpr = (wx.getWindowInfo ? wx.getWindowInfo().pixelRatio : 2) || 2;
+                // 重设尺寸本身就会清空画布，显式 clearRect 是给"尺寸碰巧没变"的情况兜底
+                info.node.width = info.width * dpr;
+                info.node.height = info.height * dpr;
+                const ctx = info.node.getContext('2d');
+                ctx.scale(dpr, dpr);
+                ctx.clearRect(0, 0, info.width, info.height);
+            });
     },
 
     /**
@@ -220,8 +242,14 @@ Page({
         }
 
         const metric = METRICS.find((item) => item.code === series.metric) || METRICS[0];
-        const points = (series.points || []).filter((point) => point.value != null && point.ageMonths != null);
+        const points = ownPoints(series);
         const ref = series.reference || null;
+
+        // 一条自家记录都没有：不画参考线，只留空态。理由见文件头第 5 条。
+        if (!points.length) {
+            paintEmpty(ctx, width, height);
+            return;
+        }
 
         // 横轴：至少画到 12 个月，否则"刚出生两个月"的图会被拉成一条竖线；
         // 有参考值时不超过 84（国标覆盖到 7 岁）
@@ -253,11 +281,7 @@ Page({
             });
         }
         if (!isFinite(lo) || !isFinite(hi)) {
-            ctx.fillStyle = '#bbbbbb';
-            ctx.font = '13px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText('还没有可以画的记录', width / 2, height / 2);
+            paintEmpty(ctx, width, height);
             return;
         }
         if (hi - lo < 1e-6) {
@@ -295,11 +319,12 @@ Page({
             ctx.fillText(`${Math.round(age)}月`, toX(age), height - padBottom + 8);
         });
 
-        // 参考百分位：p3/p97 虚线、p50 实线。三条都画，但只有 p50 用主色
+        // 参考百分位：三条一律浅色虚线。P50 只比 P3/P97 深一档（还是虚线、还是浅色），
+        // 够用来认"中位在哪"，但抢不过橙色——那条才是宝宝自己的线
         if (ref) {
-            drawSeriesLine(ctx, ref, 'p3', toX, toY, xMax, '#cfe0f2', [4, 4]);
-            drawSeriesLine(ctx, ref, 'p97', toX, toY, xMax, '#cfe0f2', [4, 4]);
-            drawSeriesLine(ctx, ref, 'p50', toX, toY, xMax, '#9dbde0', null);
+            drawSeriesLine(ctx, ref, 'p3', toX, toY, xMax, '#dde8f6', [4, 4]);
+            drawSeriesLine(ctx, ref, 'p97', toX, toY, xMax, '#dde8f6', [4, 4]);
+            drawSeriesLine(ctx, ref, 'p50', toX, toY, xMax, '#cfe0f2', [4, 4]);
         }
 
         // 自家点：折线 + 圆点。只有一个点时画不出线，只画点
@@ -571,6 +596,47 @@ function today() {
     const d = new Date();
     const pad = (n) => (n < 10 ? `0${n}` : `${n}`);
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** 自家点：值和月龄都得有，缺一项这条记录就画不了（服务端允许只填其中一项） */
+function ownPoints(series) {
+    return ((series && series.points) || []).filter(
+        (point) => point.value != null && point.ageMonths != null,
+    );
+}
+
+/**
+ * 图下那行说明。四种组合各说一句，别让画布和图例互相打脸：
+ * 图里明明一条线都没有，图例却写"浅色虚线是同龄参考值"，等于指着空气解释。
+ */
+function chartHintOf(series) {
+    if (!series) {
+        // 接口失败 ≠ 没记录：空白画布配"还没有记录"会让家长以为数据被删了
+        return '曲线没拉到，下拉刷新再试';
+    }
+    const hasReference = Boolean(series.reference);
+    if (!hasReference) {
+        // 性别未知或头围：先说清"为什么没有标准线"，否则会被当成加载失败
+        return '这个指标没有同龄参考曲线，只画自家记录';
+    }
+    if (!ownPoints(series).length) {
+        return '记一次就会画在同龄参考曲线上';
+    }
+    return '浅色虚线是同龄参考值（第 3 / 50 / 97 百分位），橙点是宝宝自己的记录';
+}
+
+/**
+ * 空态：只留一行灰字，轴和网格都不画。
+ *
+ * 空画布配一套坐标轴，看起来像"数据没加载出来"，家长会等或反复下拉刷新；
+ * 一行"还没有可以画的记录"至少说清了这是真的没有。
+ */
+function paintEmpty(ctx, width, height) {
+    ctx.fillStyle = '#bbbbbb';
+    ctx.font = '13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('还没有可以画的记录', width / 2, height / 2);
 }
 
 /** 参考曲线：按 ageMonths 取点，超出 xMax 的直接截断（不然 7 岁的曲线会把 1 岁的图压扁） */

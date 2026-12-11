@@ -415,16 +415,29 @@ Page({
 
     apply(diary) {
         const images = this.buildImageCells(diary);
+        // 人工审核的结论压在机器结论之上（11 号 D5）：人工通过之后，机器说什么都不再显示，
+        // 否则用户会看到"已经能看了，但角标写着未通过"这种自相矛盾的画面
+        const manualPassed = diary.manualAuditStatus === 'pass';
+        const manualRejected = diary.manualAuditStatus === 'reject';
         this.setData({
             diary,
             dayText: formatDay(diary.postTime),
             clockText: formatClock(diary.postTime),
             // 建号时 nickname 是空串，这里给个兜底称呼；不暴露 userId
             authorText: diary.mine ? '我' : (diary.authorName || '家人'),
-            auditBadge: diary.auditStatus === 'auditing' ? '审核中'
-                : (diary.auditStatus === 'reject' ? '未通过' : ''),
-            auditReason: diary.auditRejectReason || '',
-            auditIssues: this.buildAuditIssues(diary, images),
+            auditBadge: manualPassed ? ''
+                : (manualRejected ? '未通过'
+                    : (diary.auditStatus === 'auditing' ? '审核中'
+                        : (diary.auditStatus === 'reject' ? '未通过' : ''))),
+            // 人工拒绝的理由优先：它是一句人能看懂的话，机器那句是模板文案
+            auditReason: manualRejected
+                ? (diary.manualAuditReason || '')
+                : (diary.auditRejectReason || ''),
+            // 人工拒绝只给一句理由，不再拆"哪一段"——机器分段结论与人的判断不是一回事，
+            // 混在一起会让用户以为改掉那一段就行
+            auditIssues: manualPassed || manualRejected
+                ? []
+                : this.buildAuditIssues(diary, images),
             imageCount: diary.imageCount,
             images,
             liked: Boolean(diary.likedByMe),
@@ -500,9 +513,10 @@ Page({
                 origin: api.mediaUrl(image.url),
                 width: image.width || 0,
                 height: image.height || 0,
-                // 单张图自己也有审核结论：整条被驳回时，靠它标出"是这一张"
-                auditStatus: image.auditStatus || 'pass',
-                auditReason: image.auditReason || '',
+                // 单张图自己也有审核结论：整条被驳回时，靠它标出"是这一张"。
+                // 人工通过后压成 pass：图还是那张图，但结论已经被推翻了
+                auditStatus: diary.manualAuditStatus === 'pass' ? 'pass' : (image.auditStatus || 'pass'),
+                auditReason: diary.manualAuditStatus === 'pass' ? '' : (image.auditReason || ''),
             });
         }
         return cells;

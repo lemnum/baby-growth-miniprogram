@@ -1,4 +1,34 @@
 const api = require('../../utils/api');
+const privacy = require('../../utils/privacy');
+
+/**
+ * 上传图片失败的文案。这里不复用发布页的映射：3007 在发布页是"没发日记权限"，
+ * 在档案页其实是"没有图片上传权限"，两句话不能混用。
+ */
+function uploadImageErrorText(err) {
+    switch (err && err.code) {
+        case 3007:
+            return '没有上传图片权限';
+        case 3012:
+            return '家庭已申请删除，不能上传图片';
+        default:
+            return (err && err.message) || '上传失败';
+    }
+}
+
+/** 选一张本地图片：count 固定 1，拍一张或从相册挑一张都由微信弹层决定。 */
+function chooseOneImage() {
+    return new Promise((resolve, reject) => {
+        wx.chooseMedia({
+            count: 1,
+            mediaType: ['image'],
+            sizeType: ['compressed'],
+            sourceType: ['album', 'camera'],
+            success: (res) => resolve((res.tempFiles || [])[0] || null),
+            fail: reject,
+        });
+    });
+}
 
 const GENDERS = [
     { label: '女孩', value: 'female' },
@@ -106,6 +136,8 @@ Page({
         /** null 关闭；'avatar' | 'background' 打开对应选图弹层 */
         imagePicker: null,
         imageCandidates: [],
+        /** 本地图片上传中：禁止重复点，也不让弹层被误关 */
+        imageUploading: false,
 
         /** [{ memberId, name, role, relation, mine, editable }] */
         relations: [],
@@ -237,6 +269,9 @@ Page({
     },
 
     onCloseImagePicker() {
+        if (this.data.imageUploading) {
+            return;
+        }
         this.setData({ imagePicker: null, imageCandidates: [] });
     },
 
@@ -250,6 +285,75 @@ Page({
         this.setData(isAvatar
             ? { avatarFileId: found.fileId, avatarUrl: found.src, imagePicker: null, imageCandidates: [] }
             : { backgroundFileId: found.fileId, backgroundUrl: found.src, imagePicker: null, imageCandidates: [] });
+    },
+
+    /**
+     * 从手机相册 / 拍照上传，和"从家庭相册挑"是两条并列的入口。
+     *
+     * 上传成功只把新图设为当前草稿，真正生效仍点页面底部的「保存」——
+     * 头像/背景与姓名是同一张表单的整包提交，不能点一下就半路写库。
+     * 隐私授权必须在 chooseMedia 之前：先同意再选图，免得选完才弹协议被打断。
+     */
+    async onUploadImage() {
+        if (this.data.imageUploading || !this.data.imagePicker) {
+            return;
+        }
+        if (this.data.pendingDelete) {
+            wx.showToast({ title: '删除中只能查看，不能换图片', icon: 'none' });
+            return;
+        }
+        const target = this.data.imagePicker;
+        try {
+            await privacy.ensure();
+        } catch (err) {
+            privacy.explain(err);
+            return;
+        }
+
+        let picked;
+        try {
+            picked = await chooseOneImage();
+        } catch (err) {
+            if (!privacy.isCancel(err)) {
+                if (privacy.isPrivacyError(err)) {
+                    privacy.explain(err);
+                } else {
+                    wx.showToast({ title: '打开相册失败，请重试', icon: 'none' });
+                }
+            }
+            return;
+        }
+        if (!picked || !picked.tempFilePath) {
+            return;
+        }
+
+        // 用户可能在上传期间切到另一张候选图；仍按点上传时的目标回填，避免张冠李戴
+        this.setData({ imageUploading: true });
+        wx.showLoading({ title: '上传中', mask: true });
+        let toastText = '';
+        try {
+            const result = await api.uploadImage(this.data.familyId, picked.tempFilePath, 'profile');
+            const patch = { imagePicker: null, imageCandidates: [], imageUploading: false };
+            if (target === 'avatar') {
+                patch.avatarFileId = result.fileId;
+                patch.avatarUrl = api.mediaUrl(result.url);
+            } else {
+                patch.backgroundFileId = result.fileId;
+                patch.backgroundUrl = api.mediaUrl(result.url);
+            }
+            this.setData(patch);
+            toastText = '已上传，点保存生效';
+        } catch (err) {
+            this.setData({ imageUploading: false });
+            toastText = uploadImageErrorText(err);
+        } finally {
+            // showLoading 与 showToast 共用同一层浮层：必须先收 loading 再弹提示，
+            // 否则用户只会看到转圈消失、看不到失败原因
+            wx.hideLoading();
+        }
+        if (toastText) {
+            wx.showToast({ title: toastText, icon: 'none' });
+        }
     },
 
     onClearImage(e) {
@@ -287,7 +391,7 @@ Page({
             name: trimmed,
             gender: GENDERS[genderIndex].value,
             birthday,
-            // 添加模式的图片一定是空（还没选），编辑模式带上当前值——整包语义
+            // 两种方式都会先上传拿到 fileId，这里只是引用它；整包提交时不能漏
             avatarFileId: this.data.avatarFileId,
             backgroundFileId: this.data.backgroundFileId,
         };
@@ -302,8 +406,27 @@ Page({
                 wx.showToast({ title: '已保存', icon: 'success' });
                 setTimeout(() => wx.navigateBack(), 500);
             } else {
-                await api.addChild(familyId, payload);
+                const created = await api.addChild(familyId, payload);
+                // 新增接口只接姓名/性别/生日。选了图就紧接着整包 PUT 一次，
+                // 否则用户明明选了头像，保存后却悄悄丢了。
+                let imageFailed = false;
+                if (created && created.childId && (payload.avatarFileId || payload.backgroundFileId)) {
+                    try {
+                        await api.updateChild(familyId, created.childId, payload);
+                    } catch (imageErr) {
+                        imageFailed = true;
+                    }
+                }
                 wx.hideLoading();
+                if (imageFailed) {
+                    wx.showModal({
+                        title: '宝宝已添加',
+                        content: '档案保存成功，但图片没保存上。可以进入宝宝档案重新设置。',
+                        showCancel: false,
+                        success: () => wx.navigateBack(),
+                    });
+                    return;
+                }
                 wx.showToast({ title: '已添加', icon: 'success' });
                 setTimeout(() => wx.navigateBack(), 500);
             }

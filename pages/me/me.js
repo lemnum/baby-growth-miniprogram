@@ -287,9 +287,19 @@ Page({
 
     // ------------------------------------------------------------------ 其他
 
-    /** 管理员专区：入口按 `me.isAdmin` 渲染，页面自己还会再校验一次（403/3007） */
+    /** 管理员专区：入口按 `me.isAdmin` 渲染，页面自己还会再校验一次（403/3021） */
     onOpenAdmin() {
         wx.navigateTo({ url: '/pages/admin/admin' });
+    },
+
+    /**
+     * 内容审核：入口按 `me.canModerate` 渲染（超管或拥有 diary.audit.manual）。
+     *
+     * 与管理员专区是两个入口而不是一个：审核员大概率不是管理员，把他带进
+     * 用户管理/系统配置只会让他看到一堆点了就 403 的按钮。
+     */
+    onOpenModeration() {
+        wx.navigateTo({ url: '/pages/moderation/moderation' });
     },
 
     /**

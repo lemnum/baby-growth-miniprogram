@@ -1,0 +1,59 @@
+<view class="page">
+    <view wx:if="{{state === 'loading'}}" class="state-box">
+        <text class="state-title">正在加载</text>
+    </view>
+
+    <view wx:elif="{{state === 'gone'}}" class="state-box">
+        <text class="state-title">这条记录已不在待审列表中</text>
+        <text class="state-hint">可能已被审核过、被作者删除，或机器已判定通过</text>
+        <view class="state-button" bindtap="onBack">返回列表</view>
+    </view>
+
+    <view wx:elif="{{state === 'forbidden'}}" class="state-box">
+        <text class="state-title">你没有审核权限</text>
+        <view class="state-button" bindtap="onBack">返回</view>
+    </view>
+
+    <view wx:elif="{{state === 'error'}}" class="state-box">
+        <text class="state-title">{{errorText}}</text>
+        <view class="state-button" bindtap="onBack">返回</view>
+    </view>
+
+    <block wx:else>
+        <view class="body">
+            <view class="head">
+                <text class="head-title">{{item.familyLine}}</text>
+                <text class="head-meta">{{item.authorText}} · {{item.timeText}}</text>
+            </view>
+
+            <text wx:if="{{item.title}}" class="title">{{item.title}}</text>
+            <text wx:if="{{item.textContent}}" class="text">{{item.textContent}}</text>
+
+            <view wx:if="{{images.length > 0}}" class="grid">
+                <view wx:for="{{images}}" wx:for-item="image" wx:key="key" class="cell">
+                    <image
+                        class="cell-img"
+                        src="{{image.src}}"
+                        mode="aspectFill"
+                        data-src="{{image.origin || image.src}}"
+                        bindtap="onPreview"
+                    />
+                    <!-- 机器判了哪一张要标出来：整条"驳回"不足以说明问题在这张图 -->
+                    <view wx:if="{{image.rejected}}" class="flag">机器未通过</view>
+                </view>
+            </view>
+
+            <view class="machine">
+                <text class="machine-label">{{item.machineLabel}}</text>
+                <text class="machine-text">{{item.machineText}}</text>
+                <text class="machine-hint">仅供参考，以你的判断为准</text>
+            </view>
+        </view>
+
+        <!-- 固定操作条：详情页的动作只有这两个，滚到哪都能点 -->
+        <view class="bar">
+            <view class="btn btn-pass {{busy ? 'disabled' : ''}}" bindtap="onPass">通过</view>
+            <view class="btn btn-reject {{busy ? 'disabled' : ''}}" bindtap="onReject">拒绝</view>
+        </view>
+    </block>
+</view>

@@ -89,8 +89,8 @@ Page({
 });
 
 const STATUS_TEXT = { active: '正常', disabled: '已停用', pending: '待激活' };
-const ROLE_TEXT = { ROLE_ADMIN: '管理员', ROLE_MEMBER: '会员', ROLE_NORMAL: '普通用户' };
-const TARGET_TEXT = { user: '账号', config: '配置', role: '角色', family: '家庭' };
+const ROLE_TEXT = { ROLE_ADMIN: '管理员', ROLE_AUDITOR: '审核员', ROLE_MEMBER: '会员', ROLE_NORMAL: '普通用户' };
+const TARGET_TEXT = { user: '账号', config: '配置', role: '角色', family: '家庭', diary: '日记' };
 
 /**
  * 配置项中文名。审计记录里存的是原始 key（给程序看的），展示时翻成人话。
@@ -120,7 +120,7 @@ function decorate(row) {
         timeText: formatTime(row.createdAt),
         actionText: actionText(row.action),
         targetText: TARGET_TEXT[row.targetType] || row.targetType,
-        changeText: changeText(row.action, before, after),
+        changeText: changeText(row.action, before, after, row.targetId),
         operatorText: row.operatorName || `#${row.operatorId}`,
     });
 }
@@ -135,6 +135,14 @@ function actionText(action) {
     if (action === 'config.write') {
         return '改配置';
     }
+    // 人工审核也记在这张表里：日记的目标是一群不属于任何家庭的审核员在处理，
+    // 它同样需要"谁在什么时候把哪条日记判成了什么"
+    if (action === 'diary.manual_audit.pass') {
+        return '人工审核通过';
+    }
+    if (action === 'diary.manual_audit.reject') {
+        return '人工审核拒绝';
+    }
     return action;
 }
 
@@ -143,7 +151,7 @@ function actionText(action) {
  *
  * 读不出来时返回空串而不是抛错：一条历史记录的格式变了，不该让整页显示不出来。
  */
-function changeText(action, before, after) {
+function changeText(action, before, after, targetId) {
     try {
         if (action === 'user.status.update') {
             return `${STATUS_TEXT[before.status] || before.status} → ${STATUS_TEXT[after.status] || after.status}`;
@@ -152,6 +160,12 @@ function changeText(action, before, after) {
             const from = (before || []).map((code) => ROLE_TEXT[code] || code).join('、') || '无';
             const to = (after || []).map((code) => ROLE_TEXT[code] || code).join('、') || '无';
             return `${from} → ${to}`;
+        }
+        if (action === 'diary.manual_audit.pass' || action === 'diary.manual_audit.reject') {
+            // 日记这里没有标题可显示（审计行只存 id），编号 + 结论 + 谁判的，已经够定位
+            const verdict = action === 'diary.manual_audit.pass' ? '通过' : '拒绝';
+            const by = after && after.by ? `（审核员 #${after.by}）` : '';
+            return `日记 #${targetId || '—'} → ${verdict}${by}`;
         }
         if (action === 'config.write') {
             const key = (after && after.key) || (before && before.key) || '';

@@ -1,0 +1,85 @@
+<view class="page">
+    <view wx:if="{{state === 'loading'}}" class="state-box">
+        <text class="state-title">正在加载</text>
+    </view>
+
+    <view wx:elif="{{state === 'forbidden'}}" class="state-box">
+        <text class="state-title">你没有审核权限</text>
+        <text class="state-hint">这个入口需要「审核员」角色，请联系管理员</text>
+        <view class="state-button" bindtap="onBack">返回</view>
+    </view>
+
+    <view wx:elif="{{state === 'error'}}" class="state-box">
+        <text class="state-title">{{errorText}}</text>
+        <view class="state-button" bindtap="onRetry">重试</view>
+    </view>
+
+    <block wx:else>
+        <view class="head">
+            <text class="head-count">待处理 {{total}} 条</text>
+            <view class="tabs">
+                <view
+                    wx:for="{{tabs}}"
+                    wx:key="key"
+                    class="tab {{tab === item.key ? 'active' : ''}}"
+                    data-tab="{{item.key}}"
+                    bindtap="onSwitchTab"
+                >{{item.label}}</view>
+            </view>
+        </view>
+
+        <view wx:if="{{items.length === 0}}" class="empty">
+            <text class="empty-text">没有待审核的内容</text>
+        </view>
+
+        <view
+            wx:for="{{items}}"
+            wx:key="diaryId"
+            class="card"
+            data-id="{{item.diaryId}}"
+            bindtap="onOpenDetail"
+        >
+            <view class="card-head">
+                <text class="card-title">{{item.familyLine}}</text>
+                <text class="card-time">{{item.timeText}}</text>
+            </view>
+            <text class="card-meta">{{item.authorText}} · {{item.imageText}}</text>
+
+            <!-- 封面点开是单图预览；要看全部图进详情 -->
+            <view
+                wx:if="{{item.coverSrc}}"
+                class="cover"
+                data-url="{{item.coverSrc}}"
+                catchtap="onPreview"
+            >
+                <image class="cover-img" src="{{item.coverSrc}}" mode="aspectFill" />
+                <view wx:if="{{item.imageCount > 1}}" class="cover-count">{{item.imageCount}} 张</view>
+            </view>
+
+            <text class="card-text">{{item.excerpt}}</text>
+
+            <!-- 机器结论：给判断依据，但明确标成"仅供参考"——人说了算 -->
+            <view class="machine">
+                <text class="machine-label">{{item.machineLabel}}</text>
+                <text class="machine-text">{{item.machineText}}</text>
+                <text class="machine-hint">仅供参考</text>
+            </view>
+
+            <view class="actions">
+                <view
+                    class="btn btn-pass {{busyId === item.diaryId ? 'disabled' : ''}}"
+                    data-id="{{item.diaryId}}"
+                    catchtap="onPass"
+                >通过</view>
+                <view
+                    class="btn btn-reject {{busyId === item.diaryId ? 'disabled' : ''}}"
+                    data-id="{{item.diaryId}}"
+                    catchtap="onReject"
+                >拒绝</view>
+            </view>
+        </view>
+
+        <view wx:if="{{loadingMore}}" class="more">加载中…</view>
+        <view wx:elif="{{!hasMore && items.length > 0}}" class="more">没有更多了</view>
+    </block>
+</view>
