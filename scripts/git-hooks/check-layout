@@ -17,6 +17,10 @@
 set -u
 export LC_ALL=C
 
+# 同 pre-commit：输出被截断（| head、| less 提前退出）时不能因 SIGPIPE 中途死亡，
+# 否则该拦的路径照样放行，退出码也失去意义。
+trap '' PIPE
+
 mode=${DAILY_LAYOUT_CHECK:-block}
 scope=cached
 

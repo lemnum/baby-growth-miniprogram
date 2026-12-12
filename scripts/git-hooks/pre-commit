@@ -21,6 +21,12 @@
 set -u
 export LC_ALL=C
 
+# 输出被截断（git commit 2>&1 | head -n / less 提前退出）会让 printf 拿到 EPIPE。
+# 默认处理是 SIGPIPE 杀死本脚本 —— 那样「exit 1」永远走不到，Git 就不会当成失败，
+# 于是明明命中规则却照样提交成功（2026-12-12 实测踩到，测试提交被一路推上远端）。
+# 忽略 SIGPIPE：写不出去就写不出去，但退出码必须由后面的判定决定。
+trap '' PIPE
+
 mode=${DAILY_SECRET_SCAN:-block}
 scope=cached
 max_lines=${DAILY_SECRET_SCAN_MAX_LINES:-20000}
