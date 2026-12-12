@@ -62,6 +62,20 @@ function ensureAlbumAuth() {
     });
 }
 
+/**
+ * 小程序内部的临时/用户文件路径（安卓与开发者工具上）长这样：`http://tmp/xxx`、
+ * `http://usr/xxx`、`http://store/xxx`。它们看着像网址，其实是本地文件，**不能**下载：
+ * `wx.downloadFile` 只认后台配置的合法域名，`tmp` 不在白名单里，必然失败。
+ * 成长卡片这类"画布生成的临时文件"正好就是这个形式——按 url 前缀一刀切会让保存到相册
+ * 变成"下载失败"。
+ */
+const LOCAL_PATH_PATTERN = /^https?:\/\/(tmp|usr|store)\//i;
+
+/** 只有真正的外部 http(s) 地址才需要先下载 */
+function isRemote(url) {
+    return /^https?:\/\//i.test(url) && !LOCAL_PATH_PATTERN.test(url);
+}
+
 function download(url) {
     return new Promise((resolve, reject) => {
         wx.downloadFile({
@@ -122,8 +136,9 @@ async function saveToAlbum(url, options) {
         // 先同步隐私协议，再申请相册权限：两个都是"用户拒绝就只能去设置"的硬门槛
         await privacy.ensure();
         await ensureAlbumAuth();
-        // 已经是本地文件（wxfile:// 或临时路径）就直接写，省一次下载
-        const filePath = /^https?:\/\//.test(url) ? await download(url) : url;
+        // 已经是本地文件就直接写，省一次下载。注意判据是 isRemote 而不是 /^https?:/：
+        // 画布产出的临时文件在安卓上是 http://tmp/… ，按 url 前缀判会去下载一个不存在的域名
+        const filePath = isRemote(url) ? await download(url) : url;
         await writeToAlbum(filePath);
         wx.hideLoading();
         wx.showToast({ title: opts.successText || '已保存到相册', icon: 'success' });
