@@ -39,6 +39,8 @@
         <text class="state-title">{{currentFamilyName}} 还没有宝宝档案</text>
         <text class="state-hint">添加宝宝后就能发布第一条日记</text>
         <view class="state-button" bindtap="onAddChild">添加宝宝</view>
+        <!-- 这个状态下没有宝宝栏（点不了「切换宝宝」），多家庭的人会被困在这一屏 -->
+        <view wx:if="{{families.length > 1}}" class="state-link" bindtap="onOpenFamilyPicker">切换家庭</view>
         <!-- 别家发来的邀请也在这里露一条：这个空态原本没有任何邀请入口 -->
         <view wx:if="{{pendingCount > 0}}" class="invite-note" bindtap="onOpenInvites">
             <text class="invite-note-text">{{pendingText}}</text>
@@ -94,7 +96,8 @@
                     <text class="hero-tool-arrow">›</text>
                 </view>
             </view>
-            <view class="hero-family" bindtap="onOpenFamilyPicker">{{currentFamilyName}}</view>
+            <!-- 家庭名不再画在 hero 右下角的胶囊里：它就是导航栏标题（见 index.js applyNavTitle）。
+                 切换家庭的入口留在「切换宝宝」弹层里，那一层本来就有「切换家庭」一行 -->
         </view>
 
         <!-- 待处理邀请：没有推送，只能靠这个入口让人想起来去看 -->

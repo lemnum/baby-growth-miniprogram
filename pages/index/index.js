@@ -135,12 +135,14 @@ Page({
             // 退出是主动行为，紧接着弹一个登录页会让人以为没退成功。
             if (login.needLogin) {
                 this.setData({ state: 'loggedOut' });
+                this.applyNavTitle('');
                 return;
             }
             // needInvite：这个微信没账号且注册没开放；needPhone：待激活账号要验手机号。
             // 两者都得去登录页——但登录页看到的是两套不同的表单。
             if (login.needPhone || login.needInvite) {
                 this.setData({ state: 'needLogin' });
+                this.applyNavTitle('');
                 wx.navigateTo({ url: '/pages/login/login' });
                 return;
             }
@@ -154,6 +156,8 @@ Page({
                     families: [],
                     familyCreate: createState(data.quotaLimit, data.quotaUsed),
                 });
+                // 没有家庭：标题回落到产品名，否则标题上会挂着上一个（已经不在的）家庭
+                this.applyNavTitle('');
                 // 上下文可能指着一个已经没了/被移出的家庭，留着会让相册一进来就 404
                 context.clear();
                 // 管理员的号往往本来就没有家庭，空态里给他一个专区入口，否则这个号
@@ -178,6 +182,7 @@ Page({
                     babies: [],
                     ...this.babyHeader(-1, [], family.coverUrl ? api.mediaUrl(family.coverUrl) : ''),
                 });
+                this.applyNavTitle(family.name);
                 // 家庭在、宝宝还没建档：上下文只记家庭，宝宝留空
                 context.set({
                     familyId: family.familyId,
@@ -226,6 +231,7 @@ Page({
                 rightColumn: [],
                 emptyTimeline: false,
             });
+            this.applyNavTitle(family.name);
             context.set({
                 familyId: family.familyId,
                 familyName: family.name,
@@ -438,6 +444,21 @@ Page({
     /** 弹层内容区阻止冒泡：catchtap 必须指向具名方法，空串挡不住点击 */
     noop() {},
 
+    /**
+     * 导航栏标题 = "我在哪个家"。
+     *
+     * <p>家庭名原先画在 hero 右下角的胶囊里，和"切换家庭"挤在一起；它本来就是这一屏的上下文，
+     * 放在标题上更省位置，也不会被长家庭名占掉半行。
+     * 没有当前家庭（未登录、还没加入、家庭正在加载）时回落到产品名——标题不留空，
+     * 否则那几个空态页看起来像"页面没加载完"。
+     *
+     * <p>切换家庭的入口没有消失：在「切换宝宝」弹层底部（每一屏有宝宝时都点得到），
+     * 以及无宝宝空态里多画的那条「切换家庭」。
+     */
+    applyNavTitle(familyName) {
+        wx.setNavigationBarTitle({ title: familyName || '宝宝成长日记' });
+    },
+
     onOpenBabyPicker() {
         if (!this.data.babies.length) {
             return;
@@ -498,6 +519,7 @@ Page({
             hasMore: true,
             state: babies.length === 0 ? 'noChild' : 'ready',
         });
+        this.applyNavTitle(picked.name);
         context.set({
             familyId: picked.familyId,
             familyName: picked.name,

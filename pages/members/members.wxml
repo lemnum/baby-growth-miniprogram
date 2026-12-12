@@ -29,10 +29,18 @@
                         <text wx:if="{{item.roleText}}" class="badge {{item.isOwner ? 'badge-owner' : 'badge-role'}}">{{item.roleText}}</text>
                     </view>
                     <text wx:if="{{item.relationText}}" class="row-relation">{{item.relationText}}</text>
+                    <!-- 备注：只有创建者拿得到（服务端只回给他），所以这一行对别人根本不存在 -->
+                    <text wx:if="{{item.remark}}" class="row-remark">备注：{{item.remark}}</text>
                 </view>
 
-                <!-- 按钮只在 canRemove / canChangeRole 为真时画：false 的点下去必然 403 -->
-                <view wx:if="{{item.canChangeRole || item.canRemove}}" class="row-actions">
+                <!-- 按钮只在 can* 为真时画：false 的点下去必然 403 -->
+                <view wx:if="{{item.canRemark || item.canChangeRole || item.canRemove}}" class="row-actions">
+                    <text
+                        wx:if="{{item.canRemark}}"
+                        class="row-action"
+                        data-member-id="{{item.memberId}}"
+                        bindtap="onEditRemark"
+                    >{{item.remark ? '改备注' : '备注'}}</text>
                     <text
                         wx:if="{{item.canChangeRole}}"
                         class="row-action"

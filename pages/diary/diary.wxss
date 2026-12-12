@@ -44,9 +44,26 @@
 
 .head {
     display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
     margin-bottom: 24rpx;
+}
+
+.head-main {
+    display: flex;
+    align-items: baseline;
+    flex: 1;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+/* 右上角：称谓 + 它下面的小「删除」。竖排是为了让删除贴着身份，而不是另起一行大按钮 */
+.head-side {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: flex-end;
+    margin-left: 16rpx;
 }
 
 .child {
@@ -61,10 +78,25 @@
     color: #999;
 }
 
+/* 身份做成小胶囊：它是一个"标签"，不是正文，灰色正文在右上角容易被当成时间戳的一部分 */
 .author {
-    margin-left: auto;
-    font-size: 26rpx;
-    color: #bbb;
+    padding: 2rpx 14rpx;
+    border-radius: 999rpx;
+    background: #f4f1ec;
+    font-size: 22rpx;
+    line-height: 34rpx;
+    color: #8b7f70;
+}
+
+/* 删除：比正文字号还小一号的小按钮，描边不填色——它是低频动作，不该抢视觉重量 */
+.head-delete {
+    margin-top: 10rpx;
+    padding: 4rpx 16rpx;
+    border: 1rpx solid #f0d8d8;
+    border-radius: 999rpx;
+    font-size: 20rpx;
+    line-height: 30rpx;
+    color: #d98a8a;
 }
 
 .badge {

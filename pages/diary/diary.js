@@ -424,7 +424,9 @@ Page({
             dayText: formatDay(diary.postTime),
             clockText: formatClock(diary.postTime),
             // 建号时 nickname 是空串，这里给个兜底称呼；不暴露 userId
-            authorText: diary.mine ? '我' : (diary.authorName || '家人'),
+            // 右上角显示"这是谁写的"：优先他对这个宝宝的称谓（爸爸/妈妈/外婆），
+            // 再回落到昵称，最后才是没有信息量的"家人"
+            authorText: diary.mine ? '我' : (diary.authorRelation || diary.authorName || '家人'),
             auditBadge: manualPassed ? ''
                 : (manualRejected ? '未通过'
                     : (diary.auditStatus === 'auditing' ? '审核中'

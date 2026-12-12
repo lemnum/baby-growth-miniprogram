@@ -457,11 +457,14 @@ function restoreDiary(familyId, diaryId) {
 // ---------------------------------------------------------------- 成员
 
 /**
- * 成员列表 → `[{memberId, userId, username, nickname, role, joinedAt, mine, canRemove, relations[]}]`
+ * 成员列表 → `[{memberId, userId, username, nickname, role, joinedAt, mine, canRemove, remark, canRemark, relations[]}]`
  *
  * `canRemove` 是**服务端算好的**（我是创建者 且 对方不是创建者 且 不是我）。不要自己重算：
  * 它包含两条规则，前端算一次就多一处会漂移的判据。false 的条目不要画移除按钮——
  * 点了必然是 403（小程序里 403 的含义就是"按钮本来就不该出现"）。
+ *
+ * `remark` / `canRemark` 也由服务端算：备注只回给创建者，别人的行上恒为 null / false。
+ * 前端只决定"画不画那一行字"，不要用 isOwner 再判一次（两处判断必然漂移）。
  */
 function members(familyId) {
     return call({ url: `/families/${familyId}/members` });
@@ -688,6 +691,21 @@ function updateMemberRole(familyId, memberId, roleCode) {
         url: `/families/${familyId}/members/${memberId}/role`,
         method: 'PUT',
         data: { roleCode },
+    });
+}
+
+/**
+ * 写成员备注（仅创建者）。`remark` 传空串即清除。
+ *
+ * 备注是创建者自己的记忆辅助（"外婆""二姨"），**不参与任何权限判断**，
+ * 也不对别的成员可见：服务端只把 `remark` 回给创建者。所以这个入口只出现在
+ * 创建者视角的成员页上，别处不要读这个字段。
+ */
+function setMemberRemark(familyId, memberId, remark) {
+    return call({
+        url: `/families/${familyId}/members/${memberId}/remark`,
+        method: 'PUT',
+        data: { remark },
     });
 }
 
@@ -1088,6 +1106,7 @@ module.exports = {
     rolePermissions,
     updateRolePermissions,
     updateMemberRole,
+    setMemberRemark,
     growthRecords,
     createGrowthRecord,
     updateGrowthRecord,

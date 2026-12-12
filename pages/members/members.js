@@ -13,6 +13,9 @@
  *   5. **角色标签只有创建者看得到**。服务端对普通成员把 `role` 置成 `null`——
  *      角色档位是管理信息，普通成员看到"我是小孩、他是家长"只会变成一次无意义的比较，
  *      又不能自己改。不要在前端补一个默认值把它画出来。
+ *   6. **备注只有创建者看得到、也只有他能写**。服务端对别的成员把 `remark` 置 `null`、
+ *      `canRemark` 置 `false`：备注是创建者私人的记忆辅助（"外婆""二姨"），不是家庭内公开的称谓。
+ *      不要用 `isOwner && !mine` 自己再判一次——两处判断必然漂移。
  */
 const api = require('../../utils/api');
 
@@ -82,6 +85,10 @@ Page({
                 isOwner: Boolean(item.isOwner),
                 mine: item.mine,
                 canRemove: item.canRemove,
+                // 备注只对创建者可见（服务端只回给他）；canRemark 也是服务端算的，
+                // 不要用 isOwner 再判一次：两处判断必然漂移，漂移之后"这行为什么没有备注"就没有答案
+                remark: item.remark || '',
+                canRemark: Boolean(item.canRemark),
                 /** 改角色只对"创建者看别人"有意义：自己那一行只能走转让 */
                 canChangeRole: isOwner && !item.isOwner,
                 joinedAt: item.joinedAt,
@@ -170,8 +177,57 @@ Page({
         });
     },
 
-    onRemove(event) {
+    /**
+     * 备注：只有创建者能写，也只对他可见。
+     *
+     * <p>用 `wx.showModal({editable})` 而不是自绘弹层：这一屏只需要一个单行输入，
+     * 自绘要遮罩、键盘顶起、字数计数三套代码，收益只是一个更长的输入框。
+     *
+     * <p>清空走同一入口（提交空串）：备注不是"有/无"两个动作，用户想的是"改成不标注"。
+     */
+    onEditRemark(event) {
         const memberId = Number(event.currentTarget.dataset.memberId);
+        const target = this.data.members.find((item) => item.memberId === memberId);
+        if (!target || !target.canRemark || this.working) {
+            return;
+        }
+        wx.showModal({
+            title: `备注 ${target.displayName}`,
+            editable: true,
+            placeholderText: '只有你能看到，如「外婆」「二姨」',
+            content: target.remark || '',
+            confirmText: '保存',
+            success: async (result) => {
+                if (!result.confirm) {
+                    return;
+                }
+                const remark = (result.content || '').trim();
+                if (remark === target.remark) {
+                    // 没改就不发请求：会白写一次审计，也让"保存成功"变成一句空话
+                    return;
+                }
+                this.working = true;
+                wx.showLoading({ title: '保存中', mask: true });
+                try {
+                    await api.setMemberRemark(this.data.familyId, memberId, remark);
+                    wx.hideLoading();
+                    wx.showToast({ title: remark ? '备注已保存' : '备注已清除', icon: 'none' });
+                    await this.load();
+                } catch (error) {
+                    wx.hideLoading();
+                    wx.showToast({ title: readableError(error), icon: 'none' });
+                    // 4008：他已经被别人移除了，刷新一下列表比留一条改不动的行更对
+                    if (error && error.code === 4008) {
+                        await this.load();
+                    }
+                } finally {
+                    this.working = false;
+                }
+            },
+        });
+    },
+
+    onRemove(event) {        const memberId = Number(event.currentTarget.dataset.memberId);
         const name = event.currentTarget.dataset.name;
         const target = this.data.members.find((item) => item.memberId === memberId);
         if (!target || !target.canRemove || this.working) {

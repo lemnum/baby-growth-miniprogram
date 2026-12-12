@@ -139,6 +139,16 @@
     text-overflow: ellipsis;
 }
 
+/* 备注只有创建者看得到（服务端只回给他）：颜色比称谓深一点，它是一句"我自己写的提醒" */
+.row-remark {
+    margin-top: 6rpx;
+    overflow: hidden;
+    font-size: 22rpx;
+    color: #b58a5e;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
 /* 两个按钮竖排：横排会把名字挤成两行，而名字才是这一行最该看清的东西 */
 .row-actions {
     display: flex;

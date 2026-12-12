@@ -25,9 +25,21 @@
 
     <block wx:else>
         <view class="head">
-            <text class="child">{{diary.childName}}</text>
-            <text class="time">{{dayText}} {{clockText}}</text>
-            <text class="author">{{authorText}}</text>
+            <view class="head-main">
+                <text class="child">{{diary.childName}}</text>
+                <text class="time">{{dayText}} {{clockText}}</text>
+            </view>
+            <!-- 右上角回答"这是谁写的"：有对这个宝宝的称谓就用称谓（爸爸/妈妈/外婆），
+                 没有才回落到昵称、"家人"。不再只写一个没有信息量的「家人」 -->
+            <view class="head-side">
+                <text class="author">{{authorText}}</text>
+                <!--
+                  删除收成身份下面的一个小按钮。原来它和「编辑」并排占满一行，
+                  一个低频的破坏性动作比正向操作还显眼；canDelete 仍是服务端算的，
+                  前端只决定画不画（走到 403 说明判断漂了）
+                -->
+                <text wx:if="{{state === 'ready' && diary.canDelete}}" class="head-delete" bindtap="onDelete">删除</text>
+            </view>
         </view>
 
         <!-- 审核状态：只有作者自己看得到这些角标（家人根本看不到这条） -->
@@ -167,10 +179,10 @@
             <!-- 海报画布：离屏放着，只在点「保存成长卡片」时绘制 -->
             <canvas wx:if="{{state === 'ready'}}" type="2d" id="poster" class="poster-canvas"></canvas>
 
-            <!-- canEdit / canDelete 由服务端算好：本人+非审核中、本人走开关或创建者 -->
-            <view wx:if="{{diary.canEdit || diary.canDelete}}" class="actions">
-                <view wx:if="{{diary.canDelete}}" class="btn btn-ghost btn-danger" bindtap="onDelete">删除</view>
-                <view wx:if="{{diary.canEdit}}" class="btn btn-primary" bindtap="onEdit">编辑</view>
+            <!-- canEdit / canDelete 由服务端算好：本人+非审核中、本人走开关或创建者。
+                 删除已经收到右上角身份下面（小按钮），这里只留「编辑」 -->
+            <view wx:if="{{diary.canEdit}}" class="actions">
+                <view class="btn btn-primary" bindtap="onEdit">编辑</view>
             </view>
 
             <!--

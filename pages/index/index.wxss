@@ -669,18 +669,6 @@
     text-align: center;
 }
 
-.hero-family {
-    position: absolute;
-    right: 32rpx;
-    bottom: 100rpx;
-    z-index: 2;
-    padding: 8rpx 20rpx;
-    border-radius: 999rpx;
-    background: rgba(0, 0, 0, 0.35);
-    color: #ffffff;
-    font-size: 24rpx;
-}
-
 .empty-button {
     margin: 32rpx auto 0;
     padding: 20rpx 56rpx;
