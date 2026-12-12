@@ -40,6 +40,9 @@ block	appid-assignment	content	i	(app_?id|appid|app_?key|app_?secret|appsecret|m
 # ---------- 通用密钥赋值 ----------
 block	secret-assignment-quoted	content	i	(password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|client[_-]?secret|auth[_-]?token)[^=:]{0,10}[:=][[:space:]]*["'][^"'[:space:]]{8,}["']
 block	secret-assignment-yaml		content	i	(password|passwd|secret|token|api[_-]?key|access[_-]?key|client[_-]?secret)[ \t]*:[ \t]*[A-Za-z0-9/+_.-]{12,}[ \t]*$
+# 无引号 = 赋值（.env / .properties 常见写法）：键名可带前缀（spring.datasource.password）。
+# 行尾锚定 $ 顺带放过 `setPassword(password1);` 这类代码语句（以 ; 或 ) 结尾）。
+block	secret-assignment-plain	content	i	(^|[^A-Za-z0-9])(password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|client[_-]?secret|private[_-]?key)[[:space:]]*=[[:space:]]*[A-Za-z0-9/+_.-]{8,}[[:space:]]*$
 
 # ---------- 个人信息 ----------
 block	cn-mobile		content	-	(^|[^0-9A-Za-z])1[3-9][0-9]{9}([^0-9A-Za-z]|$)

@@ -1,0 +1,163 @@
+#!/usr/bin/env bash
+# 提交前模块归属检查：拦截跨仓库乱放、代码放错层、白名单外的新顶层目录。
+#
+# 规则：同目录 layout.tsv（每个仓库各一份，内容不同）
+# 说明：scripts/git-hooks/README.md
+#
+# 用法：
+#   git commit                              # 由 pre-commit 调用，只看暂存路径
+#   bash scripts/git-hooks/check-layout --all   # 全仓体检（全部已跟踪文件）
+#   bash scripts/git-hooks/check-layout --warn  # 只提示不拦截
+#
+# 环境变量：
+#   DAILY_LAYOUT_CHECK=off|warn|block      默认 block
+#
+# 实现约束：只用 bash 内建（[[ =~ ]] / 参数展开），除 git 外不 fork 外部进程。
+
+set -u
+export LC_ALL=C
+
+mode=${DAILY_LAYOUT_CHECK:-block}
+scope=cached
+
+for arg in "$@"; do
+  case $arg in
+    --all)   scope=worktree ;;
+    --warn)  mode=warn ;;
+    --block) mode=block ;;
+    -h|--help)
+      sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
+      exit 0
+      ;;
+  esac
+done
+
+[ "$mode" = off ] && exit 0
+
+# 解析脚本自身所在目录（不用 dirname，省一次进程创建）
+# $0 可能是相对路径（git 调用钩子）或绝对路径（被 pre-commit 以绝对路径拉起），
+# 前者补 $PWD，后者直接用 —— 无条件补 $PWD 会拼出 .../repo//c/.../repo 这种重复路径。
+case $0 in
+  */*)
+    case $0 in
+      /*|[A-Za-z]:/*) script=$0 ;;
+      *)              script=$PWD/$0 ;;
+    esac
+    hook_dir=${script%/*}
+    ;;
+  *) hook_dir=$PWD ;;
+esac
+layout_file=$hook_dir/layout.tsv
+
+root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+cd -- "$root" || exit 0
+
+if [ ! -f "$layout_file" ]; then
+  printf '[layout-check] 规则文件缺失，跳过检查：%s\n' "$layout_file" >&2
+  exit 0
+fi
+
+# ---------------------------------------------------------------- 规则
+r_sev=(); r_name=(); r_type=(); r_re=(); r_hint=()
+while IFS=$'\t' read -r c1 c2 c3 c4 c5 || [ -n "${c1:-}" ]; do
+  # 防御 CRLF：带 \r 的正则末尾会静默失配
+  c1=${c1%$'\r'}; c2=${c2%$'\r'}; c3=${c3%$'\r'}; c4=${c4%$'\r'}; c5=${c5%$'\r'}
+  case $c1 in ''|'#'*) continue ;; esac
+  [ -z "${c4:-}" ] && continue
+  r_sev+=("$c1"); r_name+=("$c2"); r_type+=("$c3"); r_re+=("$c4"); r_hint+=("${c5:-}")
+done < "$layout_file"
+
+[ ${#r_re[@]} -eq 0 ] && exit 0
+
+# ---------------------------------------------------------------- 待检查路径
+files=()
+if [ "$scope" = worktree ]; then
+  while IFS= read -r -d '' p; do files+=("$p"); done < <(git ls-files -z)
+else
+  while IFS= read -r -d '' p; do files+=("$p"); done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+fi
+[ ${#files[@]} -eq 0 ] && exit 0
+
+# ---------------------------------------------------------------- 判定
+findings=()   # 级别|规则名|路径|提示
+
+for p in "${files[@]}"; do
+  # 1) 合法例外优先：命中 allow 即整条路径放过
+  exempt=0
+  for i in "${!r_re[@]}"; do
+    [ "${r_type[$i]}" = allow ] || continue
+    if [[ $p =~ ${r_re[$i]} ]]; then exempt=1; break; fi
+  done
+  [ "$exempt" -eq 1 ] && continue
+
+  # 2) deny：路径本身不该出现在本仓库 / 不该在这个位置
+  hit=0
+  for i in "${!r_re[@]}"; do
+    [ "${r_type[$i]}" = deny ] || continue
+    if [[ $p =~ ${r_re[$i]} ]]; then
+      findings+=("${r_sev[$i]}|${r_name[$i]}|$p|${r_hint[$i]}")
+      hit=1
+      break
+    fi
+  done
+  [ "$hit" -eq 1 ] && continue
+
+  # 3) topdir：顶层目录白名单（只查目录，根目录文件不管）
+  case $p in */*) ;; *) continue ;; esac
+  top=${p%%/*}
+  ok=0
+  for i in "${!r_re[@]}"; do
+    [ "${r_type[$i]}" = topdir ] || continue
+    if [[ $top =~ ${r_re[$i]} ]]; then ok=1; break; fi
+  done
+  if [ "$ok" -eq 0 ]; then
+    for i in "${!r_re[@]}"; do
+      [ "${r_type[$i]}" = topdir ] || continue
+      findings+=("${r_sev[$i]}|${r_name[$i]}|$p|${r_hint[$i]}")
+      break
+    done
+  fi
+done
+
+[ ${#findings[@]} -eq 0 ] && exit 0
+
+# ---------------------------------------------------------------- 报告
+blocked=0
+warned=0
+last_rule=""
+{
+  for f in "${findings[@]}"; do
+    sev=${f%%|*}
+    rest=${f#*|}
+    name=${rest%%|*}
+    rest=${rest#*|}
+    path=${rest%%|*}
+    hint=${rest#*|}
+    if [ "$sev" = block ]; then blocked=$((blocked + 1)); else warned=$((warned + 1)); fi
+    if [ "$name" != "$last_rule" ]; then
+      printf '\n  [%s]%s\n' "$name" "${hint:+  ← $hint}"
+      last_rule=$name
+    fi
+    printf '    %s\n' "$path"
+  done
+} >&2
+
+printf '\n[layout-check] 发现 %d 处模块归属问题（拦截 %d / 提示 %d）\n' \
+  "${#findings[@]}" "$blocked" "$warned" >&2
+cat >&2 <<'EOF'
+
+  规则：scripts/git-hooks/layout.tsv（每个仓库各一份，按本仓库边界写）
+  处理方式：
+    1. 放错仓库 → 移到 ../miniprogram 或 ../baby-growth，两仓只通过 HTTP API 交互
+    2. 放错层   → 按 AGENTS.md §2/§3 的目录与分层约定归位
+    3. 位置合法 → 在 layout.tsv 加 allow 行，写清为什么合法
+    4. 临时绕过（不推荐）：git commit --no-verify
+EOF
+
+if [ "$mode" = warn ] || [ "$blocked" -eq 0 ]; then
+  printf '\n[layout-check] 仅提示模式，提交继续。\n\n' >&2
+  exit 0
+fi
+
+printf '\n[layout-check] 提交已被拦截。\n\n' >&2
+exit 1

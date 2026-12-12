@@ -30,6 +30,8 @@ line:(x{6,}|\*{3,}|\.{3,})		# xxxxxx / *** / ...
 line:["']<[^>]{2,}>["']		# 引号包裹的尖括号占位，如 "<首次启动日志里的随机密码>"
 line:placeholder
 line:changeme|change_me
+# URL 查询串里的 access_token 参数：值来自运行时注入，文档里写的是 ACCESS_TOKEN 占位
+line:[?&]access_token=
 line:your[_-]?(token|key|secret|appid)
 line:(dummy|fake|stub|sample|mock)[_-]?(token|key|secret|password)
 line:test[_-]?(token|key|secret|password)

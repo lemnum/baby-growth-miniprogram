@@ -1,0 +1,28 @@
+# 模块归属规则（check-layout 读取）— miniprogram 仓库
+#
+# 格式（TAB 分隔，5 列）：
+#   级别 <TAB> 规则名 <TAB> 类型 <TAB> POSIX ERE <TAB> 提示（可省略）
+#
+# 类型：
+#   allow   命中即豁免整条路径，先于 deny 判定（"这个位置本来就合法"的例外）
+#   deny    路径命中即报告（放错仓库 / 放错层）
+#   topdir  顶层目录白名单，路径第一段必须命中，否则报告（挡住新建的野目录）
+# 级别：block 拦截提交；warn 仅提示；allow 行的级别列写 -
+#
+# 正则匹配仓库根相对路径整串（bash [[ =~ ]]，LC_ALL=C）。
+# 改完先跑 `bash scripts/git-hooks/check-layout --all` 确认全仓无误报。
+
+# ---------- 合法例外（先判，命中就整条放过）----------
+-	allow-root-mini-config	allow	^(app\.(js|json|wxss)|sitemap\.json|project\.config\.json)$	小程序必需配置，合法
+-	allow-dev-scripts	allow	^scripts/	本仓库自带的小工具脚本
+-	allow-assets		allow	^assets/	tabBar 图标等静态资源
+
+# ---------- 不该进本仓库：Kuikly / 后端（在 ../baby-growth）----------
+block	kuikly-kotlin		deny	\.(kt|kts)$	Kuikly / 跨端 Kotlin 代码在 ../baby-growth
+block	backend-java		deny	\.java$		后端 Java 代码在 ../baby-growth
+block	gradle-build		deny	^(build\.gradle(\.kts)?|settings\.gradle(\.kts)?|build\.ohos\.gradle\.kts|settings\.ohos\.gradle\.kts|gradlew(\.bat)?|gradle\.properties)$	Gradle 构建脚本属 ../baby-growth
+block	backend-dirs		deny	^(server|client|common)/	后端 / Kuikly 模块目录属 ../baby-growth
+block	deps-dir		deny	^(node_modules|miniprogram_npm)/	依赖目录不入库
+
+# ---------- 顶层目录白名单 ----------
+block	unknown-top-dir	topdir	^(pages|utils|config|assets|scripts|docs)$	新建顶层目录前先确认归属；后端 / Kuikly 的去 ../baby-growth

@@ -26,9 +26,16 @@
 - 文档与示例统一用显式占位：`<生产域名>`、`<appid>`、`REDACTED_HOST`，不留"看起来像真值"的写法
 - 线上实况（主机规格、部署实测、巡检记录、账号来源）只写在 `ai_agents`（纯本地、无 remote）
 
-违反的处理：**阻断级**。提交前 `bash scripts/git-hooks/pre-commit --all` 必须 0 命中，
-不许用 `--no-verify` 或 `DAILY_SECRET_SCAN=off` 绕过；发现已提交的，不能只改当前文件 ——
-旧提交仍在远端，须按 §7.6 改内容 + 重写历史，相关凭证立即轮换。
+违反的处理：**阻断级**。`git commit` 已挂 pre-commit（`scripts/git-hooks/`），两段检查都必须 0 命中：
+
+1. **模块归属**（`check-layout` + `layout.tsv`）：跨仓库乱放（Kuikly / 后端代码进本仓库）、
+   Gradle 构建脚本混进来、白名单外的新顶层目录；
+2. **敏感信息**（`rules.tsv`）：密钥、口令、AppID、手机号、邮箱、证件号等。
+
+新克隆 / 换机器先跑一次 `bash scripts/git-hooks/install.sh`（幂等，只写本地 `.git/hooks/pre-commit`）。
+不许用 `--no-verify`、`DAILY_SECRET_SCAN=off`、`DAILY_LAYOUT_CHECK=off` 绕过；发现已提交的，
+不能只改当前文件 —— 旧提交仍在远端，须按 `ai_agents/README.md` §7 改内容 + 重写历史，
+相关凭证立即轮换。规则怎么改、误报怎么豁免，见 `scripts/git-hooks/README.md`。
 
 ## 1. 技术栈
 

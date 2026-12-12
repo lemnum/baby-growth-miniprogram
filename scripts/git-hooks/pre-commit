@@ -40,15 +40,35 @@ done
 [ "$mode" = off ] && exit 0
 
 # 解析脚本自身所在目录（不用 dirname，省一次进程创建）
+# 相对 $0 补 $PWD；绝对 $0（含 Windows 盘符）直接用，避免拼出重复路径。
 case $0 in
-  */*) hook_dir=$PWD/${0%/*} ;;
-  *)   hook_dir=$PWD ;;
+  */*)
+    case $0 in
+      /*|[A-Za-z]:/*) script=$0 ;;
+      *)              script=$PWD/$0 ;;
+    esac
+    hook_dir=${script%/*}
+    ;;
+  *) hook_dir=$PWD ;;
 esac
 rules_file=$hook_dir/rules.tsv
 allow_file=$hook_dir/allow.txt
 
 root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 cd -- "$root" || exit 0
+
+# ---------------------------------------------------------------- 模块归属检查
+# 先跑归属检查：路径放错是确定性错误，没必要等敏感信息扫完再报。
+# 规则在 layout.tsv（每个仓库各一份），开关 DAILY_LAYOUT_CHECK=off|warn|block。
+if [ -f "$hook_dir/check-layout" ]; then
+  layout_args=()
+  [ "$scope" = worktree ] && layout_args+=(--all)
+  [ "$mode" = warn ] && layout_args+=(--warn)
+  if ! bash "$hook_dir/check-layout" ${layout_args[@]+"${layout_args[@]}"}; then
+    printf '[pre-commit] 模块归属检查未通过，已中止；敏感信息扫描未执行。\n\n' >&2
+    exit 1
+  fi
+fi
 
 # ---------------------------------------------------------------- 豁免清单
 path_globs=()
