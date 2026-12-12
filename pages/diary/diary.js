@@ -1085,7 +1085,9 @@ Page({
     toCommentView(row) {
         return {
             id: row.id,
-            authorText: row.mine ? '我' : (row.authorName || '家人'),
+            // 和日记详情同一个顺序：家庭称谓 → 昵称 → "家人"。
+            // 只写昵称的话，家里没设昵称的账号全是"家人"，评论区分不清谁是谁
+            authorText: row.mine ? '我' : (row.authorRelation || row.authorName || '家人'),
             contentText: emoji.render(row.content),
             emojiOnly: emoji.isEmoji(row.content),
             quoteText: row.quoteContent ? emoji.render(row.quoteContent) : '',
