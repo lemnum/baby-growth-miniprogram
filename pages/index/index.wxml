@@ -76,13 +76,22 @@
                     </view>
                     <view class="hero-age-row">
                         <text class="hero-age">{{currentBabyAge}}</text>
-                        <!-- catchtap：别让它冒泡到整块头像区域的「切换宝宝」 -->
-                        <text class="hero-growth" catchtap="onOpenGrowth">生长记录 ›</text>
-                        <!-- 疫苗入口紧挨着生长记录：两者都是"跟着宝宝走"的工具，不占 tab -->
-                        <text class="hero-vaccine" catchtap="onOpenVaccine">
-                            疫苗接种<text wx:if="{{vaccineBadge > 0}}" class="hero-vaccine-badge">{{vaccineBadge}}</text> ›
-                        </text>
                     </view>
+                </view>
+            </view>
+            <!-- 生长记录 / 疫苗接种：从年龄行移到 hero 底部空白带，两个并排入口。
+                 两者都是"跟着宝宝走"的工具，不占 tab；点击事件沿用原有函数 -->
+            <view class="hero-tools">
+                <view class="hero-tool" bindtap="onOpenGrowth">
+                    <text class="hero-tool-icon">📏</text>
+                    <text class="hero-tool-text">生长记录</text>
+                    <text class="hero-tool-arrow">›</text>
+                </view>
+                <view class="hero-tool" bindtap="onOpenVaccine">
+                    <text class="hero-tool-icon">💉</text>
+                    <text class="hero-tool-text">疫苗接种</text>
+                    <text wx:if="{{vaccineBadge > 0}}" class="hero-tool-badge">{{vaccineBadge}}</text>
+                    <text class="hero-tool-arrow">›</text>
                 </view>
             </view>
             <view class="hero-family" bindtap="onOpenFamilyPicker">{{currentFamilyName}}</view>

@@ -429,10 +429,13 @@ Page({
                 : (manualRejected ? '未通过'
                     : (diary.auditStatus === 'auditing' ? '审核中'
                         : (diary.auditStatus === 'reject' ? '未通过' : ''))),
-            // 人工拒绝的理由优先：它是一句人能看懂的话，机器那句是模板文案
-            auditReason: manualRejected
-                ? (diary.manualAuditReason || '')
-                : (diary.auditRejectReason || ''),
+            // 人工拒绝的理由优先：它是一句人能看懂的话，机器那句是模板文案。
+            // 人工通过要把机器理由一并清掉——角标没了、下面还挂着"图片不符合要求"
+            // 是自相矛盾的（与 buildImageCells 里压成 pass 的处理同一层含义）
+            auditReason: manualPassed ? ''
+                : (manualRejected
+                    ? (diary.manualAuditReason || '')
+                    : (diary.auditRejectReason || '')),
             // 人工拒绝只给一句理由，不再拆"哪一段"——机器分段结论与人的判断不是一回事，
             // 混在一起会让用户以为改掉那一段就行
             auditIssues: manualPassed || manualRejected

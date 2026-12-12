@@ -601,7 +601,7 @@
     font-size: 24rpx;
 }
 
-/* 年龄与「生长记录」同一行：入口跟着宝宝走，不该另开一个 tab */
+/* 年龄独占一行：两个工具入口已下移到 hero 底部空白带 */
 .hero-age-row {
     display: flex;
     align-items: center;
@@ -614,34 +614,59 @@
     text-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.4);
 }
 
-.hero-growth {
-    margin-left: 16rpx;
-    padding: 2rpx 14rpx;
-    border: 1rpx solid rgba(255, 255, 255, 0.5);
-    border-radius: 999rpx;
-    font-size: 22rpx;
-    color: rgba(255, 255, 255, 0.92);
+/* 底部工具条：生长记录 / 疫苗接种，落在红圈标出的 hero 下部空白区。
+   两个入口同规格并排、毛玻璃底 + 描边，不占 tab，跟着当前宝宝走。 */
+.hero-tools {
+    position: absolute;
+    left: 32rpx;
+    right: 32rpx;
+    bottom: 20rpx;
+    z-index: 2;
+    display: flex;
+    gap: 16rpx;
 }
 
-/* 疫苗接种：与「生长记录」同规格的小 pill，紧挨在它右边。
-   两者是同一层级的工具入口，样式必须一致——一个描边一个实心会让人以为一个是主功能 */
-.hero-vaccine {
-    margin-left: 10rpx;
-    padding: 2rpx 14rpx;
-    border: 1rpx solid rgba(255, 255, 255, 0.5);
-    border-radius: 999rpx;
-    font-size: 22rpx;
-    color: rgba(255, 255, 255, 0.92);
+.hero-tool {
+    display: flex;
+    align-items: center;
+    gap: 8rpx;
+    padding: 12rpx 18rpx;
+    border: 1rpx solid rgba(255, 255, 255, 0.55);
+    border-radius: 14rpx;
+    background: rgba(0, 0, 0, 0.22);
+    backdrop-filter: blur(6rpx);
+}
+
+.hero-tool-icon {
+    font-size: 26rpx;
+    line-height: 1;
+}
+
+.hero-tool-text {
+    color: #ffffff;
+    font-size: 25rpx;
+    font-weight: 500;
+    letter-spacing: 1rpx;
+    text-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.45);
+}
+
+.hero-tool-arrow {
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 28rpx;
+    line-height: 1;
 }
 
 /* 逾期数：白底红字小圆点。它是个数，不是"消息"，所以不给角标红底那种夸张样式 */
-.hero-vaccine-badge {
-    margin: 0 2rpx 0 4rpx;
+.hero-tool-badge {
+    min-width: 28rpx;
+    margin-left: 2rpx;
     padding: 0 6rpx;
     border-radius: 999rpx;
     background: #e05a5a;
     font-size: 18rpx;
+    line-height: 28rpx;
     color: #ffffff;
+    text-align: center;
 }
 
 .hero-family {

@@ -327,6 +327,11 @@ Page({
             const cards = items.map((item) => {
                 // coverUrl 是站内相对路径，拼成绝对地址才能直接放进 <image>
                 const cover = item.coverUrl ? api.mediaUrl(item.coverUrl) : '';
+                // 人工审核压在机器结论之上（与详情页 apply() 同一口径）：人工通过后，
+                // 机器那句 reject 不改写，列表不能只按 auditStatus 画角标，否则会出现
+                // "内容已经能看了，卡片还写着未通过"。人工拒绝则直接显示未通过。
+                const manualPassed = item.manualAuditStatus === 'pass';
+                const manualRejected = item.manualAuditStatus === 'reject';
                 return {
                     id: item.id,
                     title: item.title || '',
@@ -336,8 +341,9 @@ Page({
                     imageCount: item.imageCount || 0,
                     // 审核是异步的：作者能在时间轴里看到自己那条待审记录，
                     // 不标出来他会以为家人都看见了
-                    auditing: item.auditStatus === 'auditing',
-                    rejected: item.auditStatus === 'reject',
+                    auditing: manualPassed || manualRejected ? false : item.auditStatus === 'auditing',
+                    rejected: manualPassed ? false
+                        : (manualRejected || item.auditStatus === 'reject'),
                     height: estimateHeight(item.title || '', item.textContent || '', Boolean(cover)),
                 };
             });
