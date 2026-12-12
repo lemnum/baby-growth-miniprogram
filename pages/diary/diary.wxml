@@ -1,4 +1,4 @@
-<view class="page {{state === 'ready' && diary.canComment ? 'page-has-composer' : ''}}">
+<view class="page {{state === 'ready' && diary.canComment ? 'page-has-composer' : ''}} {{state === 'ready' && diary.canComment && emojiOpen ? 'page-has-emoji' : ''}}">
     <view wx:if="{{state === 'loading'}}" class="state-box">
         <text class="state-title">正在打开…</text>
     </view>
@@ -28,6 +28,8 @@
             <view class="head-main">
                 <text class="child">{{diary.childName}}</text>
                 <text class="time">{{dayText}} {{clockText}}</text>
+                <!-- 那天宝宝多大。比日期更有用：日期要说"多久以前"，月龄直接就是答案 -->
+                <text wx:if="{{ageText}}" class="head-age">{{ageText}}</text>
             </view>
             <!-- 右上角回答"这是谁写的"：有对这个宝宝的称谓就用称谓（爸爸/妈妈/外婆），
                  没有才回落到昵称、"家人"。不再只写一个没有信息量的「家人」 -->
@@ -256,14 +258,42 @@
             <text class="composer-quote-text">回复 {{quote.name}}：{{quote.text}}</text>
             <text class="composer-quote-close" bindtap="onCancelQuote">×</text>
         </view>
+        <!--
+          表情面板：8 列 × 3 行一页，底部一行翻页。
+          定死行数是关键——翻到最后一页（不足 24 个）时面板不能变矮，
+          否则输入框跟着上移，正要点的表情会跑掉。
+        -->
         <view wx:if="{{emojiOpen}}" class="emoji-panel">
-            <view
-                wx:for="{{emojis}}"
-                wx:key="code"
-                class="emoji-item"
-                data-code="{{item.code}}"
-                bindtap="onPickEmoji"
-            >{{item.char}}</view>
+            <view class="emoji-grid">
+                <view
+                    wx:for="{{emojiPages[emojiPage]}}"
+                    wx:key="code"
+                    class="emoji-item"
+                    data-code="{{item.code}}"
+                    bindtap="onPickEmoji"
+                >{{item.char}}</view>
+            </view>
+            <view wx:if="{{emojiPages.length > 1}}" class="emoji-pager">
+                <text
+                    class="emoji-arrow {{emojiPage === 0 ? 'emoji-arrow-off' : ''}}"
+                    data-delta="-1"
+                    bindtap="onEmojiPage"
+                >‹</text>
+                <view class="emoji-dots">
+                    <view
+                        wx:for="{{emojiPages}}"
+                        wx:key="index"
+                        class="emoji-dot {{index === emojiPage ? 'emoji-dot-on' : ''}}"
+                        data-page="{{index}}"
+                        catchtap="onEmojiPage"
+                    ></view>
+                </view>
+                <text
+                    class="emoji-arrow {{emojiPage === emojiPages.length - 1 ? 'emoji-arrow-off' : ''}}"
+                    data-delta="1"
+                    bindtap="onEmojiPage"
+                >›</text>
+            </view>
         </view>
         <view class="composer-row">
             <input

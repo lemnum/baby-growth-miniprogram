@@ -2,13 +2,23 @@ const api = require('../../utils/api');
 const emoji = require('../../utils/emoji');
 const image = require('../../utils/image');
 const privacy = require('../../utils/privacy');
-const { formatDay, formatClock, dateOf, moveToDay, dayPickerText } = require('../../utils/format');
+const { formatDay, formatClock, dateOf, moveToDay, dayPickerText, ageAt } = require('../../utils/format');
 
 const TITLE_MAX = 60;
 const CONTENT_MAX = 2000;
 const COMMENT_MAX = 200;
 /** 与后端 MAX_IMAGES 对齐。多选的图会被服务端 1011 拒掉，这里是提前拦一层 */
 const MAX_IMAGES = 9;
+
+/**
+ * 「3 天」→「出生 3 天」。
+ *
+ * 详情页头部是「宝宝名 + 日期 + 年龄」并排，纯「3 天」会被读成「3 天前」；
+ * 而「3 个月」不会歧义，不动。只改展示、不动 format.ageAt，其它页的口径不变。
+ */
+function withBirthPrefix(text) {
+    return text && text.indexOf('天') >= 0 ? `出生 ${text}` : text;
+}
 
 Page({
     data: {
@@ -23,6 +33,11 @@ Page({
         diary: null,
         dayText: '',
         clockText: '',
+        /**
+         * 这条记录那天宝宝多大（'3 个月' / '12 天' 由 format.ageAt 统一算）。
+         * 年龄不落库：拿 childBirthday + postTime 现算，补录半年前的事才不会被写成今天的月龄。
+         */
+        ageText: '',
         authorText: '',
         /** '' | '审核中' | '未通过' */
         auditBadge: '',
@@ -76,7 +91,9 @@ Page({
         commentMax: COMMENT_MAX,
         sendingComment: false,
         emojiOpen: false,
-        emojis: emoji.EMOJIS,
+        /** 表情分页：一页 8 列 × 3 行，翻页时面板高度不变（见 utils/emoji.js） */
+        emojiPages: emoji.PAGES,
+        emojiPage: 0,
         /** 引用态：{ id, name, text } 或 null。显示在输入框上方，可取消 */
         quote: null,
     },
@@ -199,7 +216,11 @@ Page({
         ctx.fillText(diary.childName || '宝宝', 48, 56);
         ctx.fillStyle = '#999999';
         ctx.font = '24px "PingFang SC", sans-serif';
-        ctx.fillText(`${this.data.dayText} ${this.data.clockText}`, 48, 108);
+        // 卡片也带年龄：分享出去的人只看图，少了「这是几个月大」就丢一半信息
+        const stamp = this.data.ageText
+            ? `${this.data.dayText} ${this.data.clockText} · ${this.data.ageText}`
+            : `${this.data.dayText} ${this.data.clockText}`;
+        ctx.fillText(stamp, 48, 108);
 
         ctx.fillStyle = '#ffb74d';
         ctx.fillRect(48, 150, 64, 4);
@@ -431,6 +452,9 @@ Page({
             diary,
             dayText: formatDay(diary.postTime),
             clockText: formatClock(diary.postTime),
+            // 按「这条算哪天」（postTime）算，不是按今天：补录的旧记录标今天的月龄等于撒谎。
+            // 不满月的只回「N 天」，直接摆在日期旁边会被读成「N 天前」，补一个「出生」定住语义
+            ageText: withBirthPrefix(ageAt(diary.childBirthday, diary.postTime)),
             // 建号时 nickname 是空串，这里给个兜底称呼；不暴露 userId
             // 右上角显示"这是谁写的"：优先他对这个宝宝的称谓（爸爸/妈妈/外婆），
             // 再回落到昵称，最后才是没有信息量的"家人"
@@ -1108,6 +1132,25 @@ Page({
 
     onToggleEmoji() {
         this.setData({ emojiOpen: !this.data.emojiOpen });
+    },
+
+    /**
+     * 表情翻页。
+     *
+     * 只认 data-page（点圆点）和 data-delta（点左右箭头），越界直接吞掉而不是回绕：
+     * 在第一页点左键瞬间跳到末页，人只会以为自己点错了。不做手势翻页——面板只有 3 行高，
+     * 横向 swiper 与下方输入框的滑动手势容易打架。
+     */
+    onEmojiPage(e) {
+        const { page, delta } = e.currentTarget.dataset;
+        const total = this.data.emojiPages.length;
+        const next = page == null
+            ? this.data.emojiPage + Number(delta || 0)
+            : Number(page);
+        if (next < 0 || next >= total || next === this.data.emojiPage) {
+            return;
+        }
+        this.setData({ emojiPage: next });
     },
 
     /**

@@ -78,6 +78,17 @@
     color: #999;
 }
 
+/* 月龄做成小胶囊：它和日期是两条信息，跟着日期当正文写会被读成一个时间戳 */
+.head-age {
+    margin-left: 12rpx;
+    padding: 2rpx 12rpx;
+    border-radius: 999rpx;
+    background: #fff4e8;
+    font-size: 22rpx;
+    line-height: 30rpx;
+    color: #c98a4b;
+}
+
 /* 身份做成小胶囊：它是一个"标签"，不是正文，灰色正文在右上角容易被当成时间戳的一部分 */
 .author {
     padding: 2rpx 14rpx;
@@ -478,6 +489,12 @@
     padding-bottom: 300rpx;
 }
 
+/* 表情展开时输入栏高出一块（3 行表情 + 翻页条），留白跟着加，
+   否则最后一条评论会被面板盖住——面板是 fixed 的，页面不会自己让位 */
+.page-has-emoji {
+    padding-bottom: 600rpx;
+}
+
 .interact {
     margin-top: 48rpx;
     padding-top: 24rpx;
@@ -666,9 +683,15 @@
 }
 
 .emoji-panel {
+    padding: 16rpx 0 0;
+}
+
+/* 3 行定死：翻到不足一页时不塌，输入框不会跳 */
+.emoji-grid {
     display: flex;
     flex-wrap: wrap;
-    padding: 16rpx 0 8rpx;
+    height: 240rpx;
+    overflow: hidden;
 }
 
 .emoji-item {
@@ -677,6 +700,44 @@
     line-height: 80rpx;
     text-align: center;
     font-size: 44rpx;
+}
+
+/* 翻页条：箭头不做成"点了回绕"，两端到头就置灰（见 onEmojiPage） */
+.emoji-pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 56rpx;
+}
+
+.emoji-arrow {
+    padding: 0 32rpx;
+    font-size: 36rpx;
+    line-height: 56rpx;
+    color: #b08b6a;
+}
+
+.emoji-arrow-off {
+    color: #e2dcd6;
+}
+
+.emoji-dots {
+    display: flex;
+    align-items: center;
+}
+
+.emoji-dot {
+    width: 12rpx;
+    height: 12rpx;
+    margin: 0 8rpx;
+    border-radius: 50%;
+    background: #e6e1db;
+}
+
+.emoji-dot-on {
+    width: 24rpx;
+    border-radius: 6rpx;
+    background: #ffb74d;
 }
 
 /* ---------------------------------------------------------------- 分段审核 */
