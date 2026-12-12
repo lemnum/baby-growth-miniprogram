@@ -107,8 +107,9 @@
         </view>
 
         <!-- 疫苗提醒：只在"逾期"或"有下次接种"时出现。
-             首页要回答的是"这周去不去门诊"，而入口本身回答不了这件事 -->
-        <view wx:if="{{vaccineBanner}}" class="vaccine-banner" bindtap="onOpenVaccine">
+             首页要回答的是"这周去不去门诊"，而入口本身回答不了这件事。
+             只有这一条带定位（onOpenVaccineNext）：它说的就是某一针 -->
+        <view wx:if="{{vaccineBanner}}" class="vaccine-banner" bindtap="onOpenVaccineNext">
             <text class="vaccine-banner-text">{{vaccineBanner}}</text>
             <text class="invite-arrow">›</text>
         </view>

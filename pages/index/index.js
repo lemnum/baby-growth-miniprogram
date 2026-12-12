@@ -697,13 +697,32 @@ Page({
      * 疫苗接种：同一条宝宝栏里的第二个入口。
      *
      * 待删除的宝宝也能进——里面只读，接种史还要给家长核对；真要写会被服务端挡。
+     *
+     * **不带 focusId**：这条入口是"我要去翻接种表"，不是"我要看下一针"。
+     * 带上去就会一进页面自己往下滚，用户想从头看还得手动拉回来。
+     * 要定位到下一针，走下面那条提醒条（{@link onOpenVaccineNext}）。
      */
     onOpenVaccine() {
         const baby = this.data.babies[this.data.currentBabyIndex];
         if (!baby) {
             return;
         }
-        // 带 nextId：接种表数据到位后滚到那一剂。没有下一针就不带，落在顶部
+        wx.navigateTo({
+            url: `/pages/vaccine/vaccine?familyId=${this.data.currentFamilyId}&childId=${baby.id}`,
+        });
+    },
+
+    /**
+     * 首页那条"下次接种：… 8月12日 ›"：点了才滚到那一剂。
+     *
+     * 只有这里带 `focusId`，因为这条提醒条说的就是"这一针"。没有下一针
+     * （逾期或全部完成）时 `vaccineNextId` 为空，落在顶部——逾期时列表首屏就是待补的。
+     */
+    onOpenVaccineNext() {
+        const baby = this.data.babies[this.data.currentBabyIndex];
+        if (!baby) {
+            return;
+        }
         const focus = this.data.vaccineNextId ? `&focusId=${this.data.vaccineNextId}` : '';
         wx.navigateTo({
             url: `/pages/vaccine/vaccine?familyId=${this.data.currentFamilyId}&childId=${baby.id}${focus}`,

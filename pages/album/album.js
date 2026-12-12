@@ -22,18 +22,14 @@ Page({
         errorText: '',
 
         /**
-         * 自绘导航栏（`navigationStyle: custom`）。
+         * 导航栏用原生的（标题就是"谁的相册"）。
          *
-         * 为什么要自绘：右上角那块（胶囊左边）要放"切换看谁的相册"。
-         * 原生导航栏只有 title，加不了按钮；而这块位置是用户看得最顺的地方，
-         * 塞进页面正文里会被"6 张照片"那行挤掉。
-         * 三个数都在 onLoad 里按胶囊位置算，不同机型/不同系统字号下不能写死。
+         * 之前为了在胶囊左边塞"切换"按钮改成 `navigationStyle: custom`，
+         * 结果按钮压在标题上（真机上"甜筒的相"被切掉一截）。现在切回原生栏，
+         * 切换入口挪到正文第一行右端（"6 张照片"那一行的右侧），那块本来就是空的。
          */
-        navTitle: '相册',
-        statusBarHeight: 20,
-        navBarHeight: 44,
-        /** 切换按钮右缘到屏幕右缘的距离（px）：紧贴胶囊左边，不压在胶囊上 */
-        navSwitchRight: 100,
+        /** 切换按钮上显示"现在看的是谁"：整个家庭 / 朵朵 */
+        scopeLabel: '整个家庭',
 
         /** 可切换的宝宝（含"整个家庭"这一档） */
         babies: [],
@@ -76,7 +72,6 @@ Page({
     pulling: false,
 
     onLoad(query) {
-        this.applyNavMetrics();
         // 相册是 tab 页：从首页过来时 `switchTab` **带不了参数**，只能读共享上下文。
         // 但分享出去的链接可以带参数（对方点开的是同一页），那条路径仍然认 query。
         const queryFamilyId = Number(query && query.familyId);
@@ -91,41 +86,6 @@ Page({
         if (typeof wx.showShareMenu === 'function') {
             wx.showShareMenu({ menus: ['shareAppMessage'] });
         }
-    },
-
-    /**
-     * 量一次导航栏。
-     *
-     * 胶囊的上下留白左右对称，所以 `(top - statusBarHeight) * 2 + height` 就是导航栏高度，
-     * 写死 44 在换了状态栏高度的机型上会偏。
-     */
-    applyNavMetrics() {
-        let win = {};
-        try {
-            win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
-        } catch (e) {
-            win = {};
-        }
-        const statusBarHeight = (win && win.statusBarHeight) || 20;
-        let capsule = null;
-        try {
-            capsule = wx.getMenuButtonBoundingClientRect ? wx.getMenuButtonBoundingClientRect() : null;
-        } catch (e) {
-            capsule = null;
-        }
-        if (!capsule || !capsule.height) {
-            // 拿不到胶囊（非手机预览等）：退回常见值，切换按钮让到右边 12px
-            this.setData({ statusBarHeight, navBarHeight: 44, navSwitchRight: 12 });
-            return;
-        }
-        const navBarHeight = (capsule.top - statusBarHeight) * 2 + capsule.height;
-        const windowWidth = (win && win.windowWidth) || 375;
-        // 右缘距屏幕右缘 = 屏幕宽 - 胶囊左缘 + 8px 间隙
-        this.setData({
-            statusBarHeight,
-            navBarHeight,
-            navSwitchRight: windowWidth - capsule.left + 8,
-        });
     },
 
     /**
@@ -181,20 +141,21 @@ Page({
     },
 
     /**
-     * 标题走自绘导航栏。
+     * 标题回到原生导航栏，顺手刷新切换按钮上的"现在看的是谁"。
      *
-     * `navigationStyle: custom` 之后 `wx.setNavigationBarTitle` 不再生效——它改的是
-     * 原生栏，而原生栏已经不画了。
+     * 两处必须同一个来源（`childId` / `childName`）：标题写"朵朵的相册"、
+     * 按钮却写"整个家庭"，用户会以为自己点错了。
      */
     applyTitle() {
-        const name = this.data.childName;
+        const { childId, childName, familyId } = this.data;
         let title = '相册';
-        if (this.data.childId) {
-            title = name ? `${name}的相册` : '相册';
-        } else if (this.data.familyId) {
+        if (childId) {
+            title = childName ? `${childName}的相册` : '相册';
+        } else if (familyId) {
             title = '家庭相册';
         }
-        this.setData({ navTitle: title });
+        this.setData({ scopeLabel: childId ? (childName || '这个宝宝') : '整个家庭' });
+        wx.setNavigationBarTitle({ title });
     },
 
     // ------------------------------------------------------------------ 切换看谁
