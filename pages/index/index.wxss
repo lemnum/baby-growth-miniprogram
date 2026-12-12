@@ -346,84 +346,170 @@
     color: #999999;
 }
 
-/* ---------------------------------------------------------------- 时间轴 */
-.waterfall {
-    display: flex;
-    align-items: flex-start;
-    padding: 16rpx 24rpx 0;
-}
-
-.column {
-    flex: 1;
-    margin-right: 16rpx;
-}
-
-.column:last-child {
-    margin-right: 0;
-}
-
-.card {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    margin-bottom: 16rpx;
-    padding: 24rpx 20rpx;
-    border-radius: 20rpx;
+/* ---------------------------------------------------------------- 时间轴（单列 + 下划线） */
+.timeline {
+    margin: 16rpx 24rpx 0;
+    padding: 0 24rpx;
+    border-radius: 24rpx;
     background: #ffffff;
     box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.03);
+}
+
+/* 一行一条，行间一条细线：不再是瀑布流卡片，扫读时视线只往一个方向走 */
+.tl-row {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    padding: 26rpx 0;
+    border-bottom: 1rpx solid #f2f2f2;
+}
+
+.tl-row:last-child {
+    border-bottom: none;
+}
+
+/* 竖线画在行上（不是左栏上）：左栏高度只到文字，画在它身上每行之间会断一截 */
+.tl-row::before {
+    content: '';
+    position: absolute;
+    left: 13rpx;
+    top: 0;
+    bottom: 0;
+    width: 2rpx;
+    background: #eeeeee;
+}
+
+/* 首行不长出线头、末行不拖尾：两端都收在内容范围内 */
+.tl-row:first-child::before {
+    top: 26rpx;
+}
+
+.tl-row:last-child::before {
+    bottom: 26rpx;
+}
+
+/* 左栏：竖线在左侧（圆点骑在上面），右边是日期/年龄 */
+.tl-left {
+    position: relative;
+    flex: none;
+    width: 190rpx;
+    padding-left: 36rpx;
     box-sizing: border-box;
+}
+
+.tl-dot {
+    position: absolute;
+    left: 4rpx;
+    top: 8rpx;
+    width: 14rpx;
+    height: 14rpx;
+    border: 3rpx solid #f0b940;
+    border-radius: 50%;
+    background: #ffffff;
+    box-sizing: content-box;
+    z-index: 1;
+}
+
+.tl-day {
+    display: block;
+    font-size: 24rpx;
+    font-weight: 600;
+    line-height: 1.4;
+    color: #333333;
+}
+
+/* 跨年才出现，单独一行：左侧一栏只有一百多 rpx，"2025年6月1日"挤不下 */
+.tl-year {
+    display: block;
+    margin-top: 2rpx;
+    font-size: 20rpx;
+    line-height: 1.4;
+    color: #999999;
+}
+
+.tl-age {
+    display: block;
+    margin-top: 6rpx;
+    font-size: 20rpx;
+    line-height: 1.4;
+    color: #aaaaaa;
+}
+
+.tl-body {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+}
+
+.tl-texts {
+    flex: 1;
+    min-width: 0;
+}
+
+.tl-title {
+    display: -webkit-box;
     overflow: hidden;
-}
-
-.card-cover {
-    width: 100%;
-    height: 240rpx;
-    margin-bottom: 16rpx;
-    border-radius: 12rpx;
-    background: #f5f5f5;
-}
-
-.card-title {
     font-size: 28rpx;
     font-weight: 600;
     line-height: 1.5;
     color: #333333;
     word-break: break-all;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
 }
 
-.card-text {
-    margin-top: 10rpx;
+.tl-text {
+    display: -webkit-box;
+    margin-top: 8rpx;
+    overflow: hidden;
     font-size: 24rpx;
     line-height: 1.6;
     color: #666666;
     word-break: break-all;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    display: -webkit-box;
-    -webkit-line-clamp: 4;
+    -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
 }
 
-.card-foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-top: 16rpx;
+.tl-flags {
+    margin-top: 10rpx;
 }
 
-.card-date {
-    font-size: 22rpx;
-    color: #bbbbbb;
-}
-
-/* 待审/驳回只有作者自己看得到这张卡，标出来免得以为家人都看见了 */
-.card-audit {
+/* 待审/驳回只有作者自己看得到这一行，标出来免得以为家人都看见了 */
+.tl-flag {
     font-size: 20rpx;
     color: #d68b00;
 }
 
-.card-audit.reject {
+.tl-flag.reject {
     color: #c0392b;
+}
+
+.tl-thumb-wrap {
+    position: relative;
+    flex: none;
+    margin-left: 16rpx;
+}
+
+.tl-thumb {
+    display: block;
+    width: 128rpx;
+    height: 128rpx;
+    border-radius: 12rpx;
+    background: #f5f5f5;
+}
+
+/* 多图时叠一个数字：这张只是封面，点进去还有别的 */
+.tl-thumb-count {
+    position: absolute;
+    right: 8rpx;
+    bottom: 8rpx;
+    padding: 0 8rpx;
+    height: 28rpx;
+    line-height: 28rpx;
+    border-radius: 14rpx;
+    background: rgba(0, 0, 0, 0.45);
+    font-size: 18rpx;
+    color: #ffffff;
 }
 
 .empty-box {

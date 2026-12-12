@@ -12,7 +12,17 @@
  * 只按年月日做日历差，不用毫秒差：生日没有时区语义，用毫秒算会因夏令时/时区偏移差一天。
  */
 function ageText(birthday) {
-    if (!birthday || typeof birthday !== 'string') {
+    return ageAt(birthday, new Date());
+}
+
+/**
+ * 某个时刻宝宝多大：'YYYY-MM-DD' + UTC 毫秒 → 同上的年龄文案。
+ *
+ * 首页时间轴每行要写"这条记录那天他多大"，所以不能拿"今天"算——一条半年前
+ * 的日记，标成今天的年龄等于把时间轴上下两头都写成同一个数。
+ */
+function ageAt(birthday, timestamp) {
+    if (!birthday || typeof birthday !== 'string' || !timestamp) {
         return '';
     }
     const parts = birthday.split('-').map(Number);
@@ -21,19 +31,20 @@ function ageText(birthday) {
     }
     const [year, month, day] = parts;
     const birth = new Date(year, month - 1, day);
-    const now = new Date();
-    if (birth > now) {
+    const at = new Date(timestamp);
+    if (birth > at) {
         return '';
     }
 
-    let months = (now.getFullYear() - year) * 12 + (now.getMonth() - (month - 1));
+    let months = (at.getFullYear() - year) * 12 + (at.getMonth() - (month - 1));
     // 还没到当月的"日"，不算满一个月
-    if (now.getDate() < day) {
+    if (at.getDate() < day) {
         months -= 1;
     }
 
     if (months < 1) {
-        const days = Math.max(1, Math.round((now - birth) / 86400000));
+        // 生日当天算"1 天"（相差 0 天不该显示 0），之后按日历差走，与其它页同一口径
+        const days = Math.max(1, Math.round((startOfDay(at) - birth) / 86400000));
         return `${days} 天`;
     }
     const years = Math.floor(months / 12);
@@ -50,26 +61,47 @@ function startOfDay(date) {
     return d.getTime();
 }
 
-/** UTC 毫秒 → '今天' / '昨天' / '11月20日' / '2025年6月1日' */
-function formatDay(timestamp) {
+/**
+ * 日期文案，两段：`{ label, year }`
+ *
+ * 规则（首页时间轴与回收站/审核列表共用，改这里就全改）：
+ *   今天 / 昨天 / 前天 → 三天内直接说；
+ *   3–10 天 → `N天前`，人对"上周"的感知比"11月28日"准；
+ *   再往前 → `M月D日`，跨年再把 `YYYY年` 单独给出来。
+ *
+ * 拆成两段是为了排版：首页左栏只有 150rpx 宽，`2025年6月1日` 一行放不下，
+ * 年份折到下一行才不挤。拼字符串的场合用下面的 formatDay。
+ */
+function dayParts(timestamp) {
     if (!timestamp) {
-        return '';
+        return { label: '', year: '' };
     }
     const date = new Date(timestamp);
     const today = startOfDay(new Date());
     const day = startOfDay(date);
     const diffDays = Math.round((today - day) / 86400000);
 
-    if (diffDays === 0) {
-        return '今天';
+    if (diffDays <= 0) {
+        return { label: '今天', year: '' };
     }
     if (diffDays === 1) {
-        return '昨天';
+        return { label: '昨天', year: '' };
     }
-    if (date.getFullYear() === new Date().getFullYear()) {
-        return `${date.getMonth() + 1}月${date.getDate()}日`;
+    if (diffDays === 2) {
+        return { label: '前天', year: '' };
     }
-    return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
+    if (diffDays <= 10) {
+        return { label: `${diffDays}天前`, year: '' };
+    }
+    const label = `${date.getMonth() + 1}月${date.getDate()}日`;
+    const sameYear = date.getFullYear() === new Date().getFullYear();
+    return { label, year: sameYear ? '' : `${date.getFullYear()}年` };
+}
+
+/** UTC 毫秒 → '今天' / '昨天' / '前天' / '3天前' / '11月20日' / '2025年6月1日' */
+function formatDay(timestamp) {
+    const parts = dayParts(timestamp);
+    return `${parts.year}${parts.label}`;
 }
 
 /** 卡片取首字当头像占位 */
@@ -97,4 +129,4 @@ function makeRequestId() {
     return `mp-${Date.now().toString(36)}-${random}`;
 }
 
-module.exports = { ageText, formatDay, formatClock, initial, makeRequestId };
+module.exports = { ageText, ageAt, formatDay, dayParts, formatClock, initial, makeRequestId };

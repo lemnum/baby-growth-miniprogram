@@ -1,7 +1,7 @@
 const api = require('../../utils/api');
 const auth = require('../../utils/auth');
 const context = require('../../utils/context');
-const { ageText, formatDay, initial } = require('../../utils/format');
+const { ageText, ageAt, dayParts, initial } = require('../../utils/format');
 const { createState, pendingText } = require('../../utils/family');
 
 const PAGE_SIZE = 10;
@@ -34,9 +34,8 @@ Page({
         babyPickerOpen: false,
         familyPickerOpen: false,
 
-        leftColumn: [],
-        rightColumn: [],
-
+        /** 单列时间轴：每条日记一行，左侧日期 + 年龄，行底一条细线 */
+        entries: [],
         loadingMore: false,
         hasMore: true,
         emptyTimeline: false,
@@ -199,6 +198,8 @@ Page({
                 id: child.id,
                 name: child.name,
                 initial: initial(child.name),
+                // 留着生日：时间轴每行要算"这条记录那天他多大"
+                birthday: child.birthday || '',
                 ageText: ageText(child.birthday),
                 avatar: child.avatarUrl ? api.mediaUrl(child.avatarUrl) : '',
                 background: child.backgroundUrl ? api.mediaUrl(child.backgroundUrl) : '',
@@ -227,8 +228,7 @@ Page({
                 babies,
                 currentBabyIndex: index,
                 ...this.babyHeader(index, babies, family.coverUrl ? api.mediaUrl(family.coverUrl) : ''),
-                leftColumn: [],
-                rightColumn: [],
+                entries: [],
                 emptyTimeline: false,
             });
             this.applyNavTitle(family.name);
@@ -330,7 +330,7 @@ Page({
                 cursorId: reset ? null : this.cursor.id,
             });
 
-            const cards = items.map((item) => {
+            const rows = items.map((item) => {
                 // coverUrl 是站内相对路径，拼成绝对地址才能直接放进 <image>
                 const cover = item.coverUrl ? api.mediaUrl(item.coverUrl) : '';
                 // 人工审核压在机器结论之上（与详情页 apply() 同一口径）：人工通过后，
@@ -338,11 +338,15 @@ Page({
                 // "内容已经能看了，卡片还写着未通过"。人工拒绝则直接显示未通过。
                 const manualPassed = item.manualAuditStatus === 'pass';
                 const manualRejected = item.manualAuditStatus === 'reject';
+                // 日期拆两段给左栏排版（年份单独一行），年龄按"这条记录那天"算
+                const when = dayParts(item.postTime);
                 return {
                     id: item.id,
                     title: item.title || '',
                     text: item.textContent || '',
-                    day: formatDay(item.postTime),
+                    day: when.label,
+                    year: when.year,
+                    age: baby.birthday ? ageAt(baby.birthday, item.postTime) : '',
                     cover,
                     imageCount: item.imageCount || 0,
                     // 审核是异步的：作者能在时间轴里看到自己那条待审记录，
@@ -350,7 +354,6 @@ Page({
                     auditing: manualPassed || manualRejected ? false : item.auditStatus === 'auditing',
                     rejected: manualPassed ? false
                         : (manualRejected || item.auditStatus === 'reject'),
-                    height: estimateHeight(item.title || '', item.textContent || '', Boolean(cover)),
                 };
             });
 
@@ -360,14 +363,9 @@ Page({
                 this.cursor = { time: last.postTime, id: last.id };
             }
 
-            const columns = reset
-                ? { left: [], right: [] }
-                : { left: this.data.leftColumn, right: this.data.rightColumn };
-            distribute(cards, columns);
-
             this.setData({
-                leftColumn: columns.left,
-                rightColumn: columns.right,
+                // 单列：重置就换掉整条，翻页就往后接。不重排、不估算高度
+                entries: reset ? rows : this.data.entries.concat(rows),
                 // 没有 total / hasMore：返回条数 < limit 就是到底
                 hasMore: items.length >= PAGE_SIZE,
                 emptyTimeline: reset && items.length === 0,
@@ -420,8 +418,7 @@ Page({
         this.setData({
             currentBabyIndex: index,
             ...this.babyHeader(index, this.data.babies, familyCover),
-            leftColumn: [],
-            rightColumn: [],
+            entries: [],
             emptyTimeline: false,
             hasMore: true,
         });
@@ -499,6 +496,7 @@ Page({
             id: child.id,
             name: child.name,
             initial: initial(child.name),
+            birthday: child.birthday || '',
             ageText: ageText(child.birthday),
             avatar: child.avatarUrl ? api.mediaUrl(child.avatarUrl) : '',
             background: child.backgroundUrl ? api.mediaUrl(child.backgroundUrl) : '',
@@ -513,8 +511,7 @@ Page({
             babies,
             currentBabyIndex: 0,
             ...this.babyHeader(0, babies, familyCover),
-            leftColumn: [],
-            rightColumn: [],
+            entries: [],
             emptyTimeline: false,
             hasMore: true,
             state: babies.length === 0 ? 'noChild' : 'ready',
@@ -736,40 +733,6 @@ Page({
         });
     },
 });
-
-/**
- * 卡片高度估算：有封面就加上封面高度，没封面按文字行数推。
- * 只影响瀑布流分列的均匀度，不追求精确——传入的宽度都是一半屏，比例固定即可。
- */
-function estimateHeight(title, text, hasCover) {
-    const titleLines = Math.min(2, Math.max(1, Math.ceil(title.length / 11)));
-    const textLines = Math.min(4, Math.ceil(text.length / 13));
-    const coverHeight = hasCover ? 240 : 0;
-    return 96 + coverHeight + titleLines * 44 + textLines * 36 + 40;
-}
-
-/**
- * 瀑布流分列：每张卡放进当前较矮的一列。
- * 纯文字卡片用高度估算即可，不需要"等图片 onload 再重排"那套。
- */
-function distribute(cards, columns) {
-    let leftHeight = sumHeight(columns.left);
-    let rightHeight = sumHeight(columns.right);
-
-    cards.forEach((card) => {
-        if (leftHeight <= rightHeight) {
-            columns.left.push(card);
-            leftHeight += card.height;
-        } else {
-            columns.right.push(card);
-            rightHeight += card.height;
-        }
-    });
-}
-
-function sumHeight(list) {
-    return list.reduce((total, item) => total + (item.height || 0), 0);
-}
 
 /**
  * 'YYYY-MM-DD' → '1月30日'。
