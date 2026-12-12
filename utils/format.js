@@ -104,6 +104,84 @@ function formatDay(timestamp) {
     return `${parts.year}${parts.label}`;
 }
 
+/**
+ * UTC 毫秒 → 'YYYY-MM-DD'（本地时区）。日期选择器要的格式，也是"今天"的比较基准。
+ */
+function dateOf(timestamp) {
+    const date = timestamp ? new Date(timestamp) : new Date();
+    const pad = (n) => (n < 10 ? `0${n}` : `${n}`);
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/**
+ * 把一条记录的日期改成另一天，**时刻不动**：只换年月日，时分秒照旧。
+ *
+ * 补录要的是"这条事发生在哪天"，不是"几点几分也一起改"。保住原时刻，用户
+ * 从 12 月 12 日 15:30 改到 12 月 1 日，得到 12 月 1 日 15:30，符合直觉。
+ *
+ * 用 `new Date(y, m-1, d, ...)` 构造而不是加减毫秒：中国没有夏令时，
+ * 但这个函数以后可能被别的时区用，"减 14 天"的毫秒算法在有夏令时的地区会
+ * 落到前一天 23:00，日期直接错一格。
+ *
+ * `dateStr` 不合法时原样返回，调用方不用再判一次。
+ */
+function moveToDay(timestamp, dateStr) {
+    const parts = String(dateStr || '').split('-').map(Number);
+    if (parts.length !== 3 || parts.some(Number.isNaN)) {
+        return timestamp;
+    }
+    const base = timestamp ? new Date(timestamp) : new Date();
+    const [year, month, day] = parts;
+    return new Date(year, month - 1, day,
+        base.getHours(), base.getMinutes(), base.getSeconds()).getTime();
+}
+
+/**
+ * 某天离今天几天，供"今天以外"的日期文案用（发布/编辑页选择器右侧那行小字）。
+ * 前面就是今天自己，返回 0。
+ */
+function daysAgo(dateStr) {
+    const parts = String(dateStr || '').split('-').map(Number);
+    if (parts.length !== 3 || parts.some(Number.isNaN)) {
+        return 0;
+    }
+    const [year, month, day] = parts;
+    return Math.round((startOfDay(new Date()) - startOfDay(new Date(year, month - 1, day))) / 86400000);
+}
+
+/**
+ * 日期选择器的显示文案：'YYYY-MM-DD' → '今天' / '6月1日 · 162天前' / '2025年6月1日'
+ *
+ * 十年内的"天前"没有意义（162天前和163天前一样难感知），所以只在 10 天内说天前，
+ * 与时间轴的 dayParts 同一套感知口径。
+ */
+function dayPickerText(dateStr) {
+    const parts = String(dateStr || '').split('-').map(Number);
+    if (parts.length !== 3 || parts.some(Number.isNaN)) {
+        return '';
+    }
+    const [year, month, day] = parts;
+    const diff = daysAgo(dateStr);
+    if (diff === 0) {
+        return '今天';
+    }
+    if (diff === 1) {
+        return '昨天';
+    }
+    if (diff === 2) {
+        return '前天';
+    }
+    if (diff > 2 && diff <= 10) {
+        return `${month}月${day}日 · ${diff}天前`;
+    }
+    if (diff < 0) {
+        // 选不到未来（picker end 卡在今天），真出现就是时钟错乱，照样把日期说出来即可
+        return `${year}年${month}月${day}日`;
+    }
+    const sameYear = year === new Date().getFullYear();
+    return sameYear ? `${month}月${day}日` : `${year}年${month}月${day}日`;
+}
+
 /** 卡片取首字当头像占位 */
 function initial(name) {
     const text = (name || '').trim();
@@ -129,4 +207,16 @@ function makeRequestId() {
     return `mp-${Date.now().toString(36)}-${random}`;
 }
 
-module.exports = { ageText, ageAt, formatDay, dayParts, formatClock, initial, makeRequestId };
+module.exports = {
+    ageText,
+    ageAt,
+    formatDay,
+    dayParts,
+    formatClock,
+    dateOf,
+    moveToDay,
+    daysAgo,
+    dayPickerText,
+    initial,
+    makeRequestId,
+};

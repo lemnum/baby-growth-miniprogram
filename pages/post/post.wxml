@@ -11,6 +11,14 @@
 
     <scroll-view class="body" scroll-y>
         <view class="editor">
+            <!-- 日子：默认今天。补录以前的事、或者把选错的日期改回来，点这一行 -->
+            <picker mode="date" value="{{postDate}}" end="{{today}}" bindchange="onPickPostDate">
+                <view class="day-row">
+                    <text class="day-label">日子</text>
+                    <text class="day-value">{{postDateText}}</text>
+                    <text class="day-arrow">▾</text>
+                </view>
+            </picker>
             <input
                 class="title-input"
                 maxlength="{{titleMax}}"

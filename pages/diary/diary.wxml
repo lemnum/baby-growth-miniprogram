@@ -58,6 +58,14 @@
 
         <!-- 编辑态 -->
         <block wx:if="{{state === 'editing'}}">
+            <!-- 日子：这条记录算哪天的。补录之前的事、或把选错的日期改回来都在这 -->
+            <picker mode="date" value="{{draftDate}}" end="{{today}}" bindchange="onPickDraftDate">
+                <view class="edit-day">
+                    <text class="edit-day-label">日子</text>
+                    <text class="edit-day-value">{{draftDateText}}</text>
+                    <text class="edit-day-arrow">▾</text>
+                </view>
+            </picker>
             <input
                 class="edit-title"
                 value="{{draftTitle}}"

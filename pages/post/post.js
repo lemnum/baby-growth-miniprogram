@@ -2,7 +2,7 @@ const api = require('../../utils/api');
 const image = require('../../utils/image');
 const privacy = require('../../utils/privacy');
 const context = require('../../utils/context');
-const { makeRequestId } = require('../../utils/format');
+const { makeRequestId, dateOf, moveToDay, dayPickerText } = require('../../utils/format');
 
 const TITLE_MAX = 60;
 const CONTENT_MAX = 2000;
@@ -22,6 +22,14 @@ Page({
         content: '',
         titleMax: TITLE_MAX,
         contentMax: CONTENT_MAX,
+
+        /**
+         * 这条记录算哪天的：`postDate` 是 picker 的 'YYYY-MM-DD'，`postDateText` 是给人看的
+         * （今天 / 昨天 / 6月1日）。`today` 是 end 上限，也是"要不要带 postTime"的判断基准。
+         */
+        postDate: '',
+        postDateText: '',
+        today: '',
 
         /**
          * 已选图片。每项：{ key, tmpPath, url, fileId, uploading, failed, errorText }
@@ -48,10 +56,17 @@ Page({
     onLoad(query) {
         this.requestId = makeRequestId();
         this.inflight = {};
+        // 日子默认今天：绝大多数是当场记，只有补录才去点它。
+        // 存成 'YYYY-MM-DD' 而不是时间戳——picker 要的就是这个格式，
+        // 提交时才换算成毫秒，避免"选完日期还得再存一份时间"两处不同步
+        const today = dateOf(Date.now());
         this.setData({
             familyId: Number(query.familyId),
             childId: Number(query.childId),
             childName: query.childName ? decodeURIComponent(query.childName) : '宝宝',
+            postDate: today,
+            postDateText: dayPickerText(today),
+            today,
         });
         this.loadChildren();
     },
@@ -122,6 +137,19 @@ Page({
     refreshCanSubmit() {
         const { title, content, images } = this.data;
         this.setData({ canSubmit: Boolean(title.trim() || content.trim() || images.length) });
+    },
+
+    // ------------------------------------------------------------------ 日子
+
+    /**
+     * 选日子：补录以前的事，或把选错的日期改回来。
+     *
+     * picker 只能选"哪天"，时分沿用当前钟点（提交时 moveToDay 处理），
+     * 所以这里只管换日期字符串，不碰时间戳。
+     */
+    onPickPostDate(e) {
+        const postDate = e.detail.value;
+        this.setData({ postDate, postDateText: dayPickerText(postDate) });
     },
 
     // ------------------------------------------------------------------ 图片
@@ -292,7 +320,7 @@ Page({
     },
 
     async onSubmit() {
-        const { familyId, childId, title, content, images, submitting } = this.data;
+        const { familyId, childId, title, content, images, submitting, postDate, today } = this.data;
         if (submitting) {
             return;
         }
@@ -318,7 +346,9 @@ Page({
                 content: content.trim(),
                 // 顺序即展示顺序：服务端按数组下标写 sort_no，这里不要重排
                 fileIds: images.map((item) => item.fileId),
-                // 不传 postTime：用服务端当前时间。补录要单独做日期选择器，本期没做
+                // 选了今天就不传：让服务端取 now，时分才准确到"这一分钟"。
+                // 补录才带 postTime（时分沿用当前钟点，moveToDay 只换日期）
+                ...(postDate && postDate !== today ? { postTime: moveToDay(Date.now(), postDate) } : {}),
                 requestId: this.requestId,
             });
             wx.hideLoading();

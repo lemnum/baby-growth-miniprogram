@@ -388,9 +388,12 @@ function deleteComment(familyId, diaryId, commentId) {
  * `fileIds` 与文字不一样：**不传 = 图片不动**，传数组 = 整组替换（顺序即展示顺序），
  * 传空数组 = 把图全删掉。所以这里不能用 `|| []` 兜底——那会把"不改图"变成"删光图"。
  *
- * @param {{title?:string, content?:string, fileIds?:number[]}} diary
+ * `postTime` 同样"不传 = 日期不动"（毫秒时间戳，改的是"这条算哪天"）。
+ * 漏传一次就把记录挪到今天，是事后才发现的那类错误，所以这里也不做兜底。
+ *
+ * @param {{title?:string, content?:string, fileIds?:number[], postTime?:number}} diary
  */
-function updateDiary(familyId, diaryId, { title, content, fileIds }) {
+function updateDiary(familyId, diaryId, { title, content, fileIds, postTime }) {
     return call({
         url: `/families/${familyId}/diaries/${diaryId}`,
         method: 'PUT',
@@ -398,6 +401,7 @@ function updateDiary(familyId, diaryId, { title, content, fileIds }) {
             title: title || '',
             content: content || '',
             ...(fileIds ? { fileIds } : {}),
+            ...(postTime ? { postTime } : {}),
         },
     });
 }

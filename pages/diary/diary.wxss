@@ -199,6 +199,31 @@
 
 /* ---------------------------------------------------------------- 编辑 */
 
+/* 日子一行：放在标题上方、字号压小，不跟正文抢注意力 */
+.edit-day {
+    display: inline-flex;
+    align-items: center;
+    padding: 16rpx 0 4rpx;
+}
+
+.edit-day-label {
+    font-size: 24rpx;
+    color: #999999;
+}
+
+.edit-day-value {
+    margin-left: 12rpx;
+    font-size: 24rpx;
+    color: #666666;
+}
+
+.edit-day-arrow {
+    margin-left: 6rpx;
+    font-size: 20rpx;
+    line-height: 1;
+    color: #bbbbbb;
+}
+
 .edit-title {
     width: 100%;
     padding: 24rpx 0;

@@ -65,6 +65,32 @@
     padding: 32rpx;
 }
 
+/* 日子一行：字号压到 24rpx、放在标题上方，不跟正文抢注意力——
+   十条里有九条是"今天"的，它是补录时才用的入口 */
+.day-row {
+    display: inline-flex;
+    align-items: center;
+    padding: 4rpx 12rpx 12rpx 0;
+}
+
+.day-label {
+    font-size: 24rpx;
+    color: #999999;
+}
+
+.day-value {
+    margin-left: 12rpx;
+    font-size: 24rpx;
+    color: #666666;
+}
+
+.day-arrow {
+    margin-left: 6rpx;
+    font-size: 20rpx;
+    line-height: 1;
+    color: #bbbbbb;
+}
+
 .title-input {
     width: 100%;
     height: 88rpx;

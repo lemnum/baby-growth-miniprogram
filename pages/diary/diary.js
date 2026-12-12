@@ -2,7 +2,7 @@ const api = require('../../utils/api');
 const emoji = require('../../utils/emoji');
 const image = require('../../utils/image');
 const privacy = require('../../utils/privacy');
-const { formatDay, formatClock } = require('../../utils/format');
+const { formatDay, formatClock, dateOf, moveToDay, dayPickerText } = require('../../utils/format');
 
 const TITLE_MAX = 60;
 const CONTENT_MAX = 2000;
@@ -32,6 +32,14 @@ Page({
 
         draftTitle: '',
         draftContent: '',
+        /**
+         * 编辑态的日子：`draftDate` 是 'YYYY-MM-DD'（picker 值），`draftDateText` 是给人看的。
+         * 打开编辑时拍一份 `this.originPostDate`，保存时只有它变了才带 postTime——
+         * 没动日期却带上时间，等于把"这条算哪天"重新写一遍，出错就是整条挪位。
+         */
+        draftDate: '',
+        draftDateText: '',
+        today: '',
         titleMax: TITLE_MAX,
         contentMax: CONTENT_MAX,
         submitting: false,
@@ -656,10 +664,15 @@ Page({
         }
         const editImages = this.buildEditImages(diary);
         this.originFileIds = editImages.map((item) => item.fileId);
+        // 编辑前的日子：保存时只有它变了才带 postTime（没动就一个毫秒都不传）
+        this.originPostDate = dateOf(diary.postTime);
         this.setData({
             state: 'editing',
             draftTitle: diary.title || '',
             draftContent: diary.textContent || '',
+            draftDate: this.originPostDate,
+            draftDateText: dayPickerText(this.originPostDate),
+            today: dateOf(Date.now()),
             editImages,
         });
     },
@@ -687,7 +700,15 @@ Page({
     onCancelEdit() {
         // 已经上传成功但没保存的图会变成孤儿文件，由后端清理任务按保留期收走，这里不用管
         this.originFileIds = [];
-        this.setData({ state: 'ready', draftTitle: '', draftContent: '', editImages: [] });
+        this.originPostDate = '';
+        this.setData({
+            state: 'ready',
+            draftTitle: '',
+            draftContent: '',
+            draftDate: '',
+            draftDateText: '',
+            editImages: [],
+        });
     },
 
     onTitleInput(e) {
@@ -696,6 +717,12 @@ Page({
 
     onContentInput(e) {
         this.setData({ draftContent: e.detail.value });
+    },
+
+    /** 改日子：把这条记录挪到另一天，时刻不动（补录 / 纠正选错的日期） */
+    onPickDraftDate(e) {
+        const draftDate = e.detail.value;
+        this.setData({ draftDate, draftDateText: dayPickerText(draftDate) });
     },
 
     // ------------------------------------------------------- 编辑态：换图
@@ -836,7 +863,7 @@ Page({
     },
 
     async onSave() {
-        const { familyId, diaryId, draftTitle, draftContent, submitting, editImages } = this.data;
+        const { familyId, diaryId, diary, draftTitle, draftContent, draftDate, submitting, editImages } = this.data;
         if (submitting) {
             return;
         }
@@ -857,24 +884,38 @@ Page({
 
         // 只有真的动过图才提交 fileIds：整组替换会重审新图，没换图时白跑一趟
         const imagesChanged = this.editImagesChanged();
+        // 同理，只有真的动过日期才提交 postTime。没动却带上，等于把"这条算哪天"
+        // 重新写一遍——时分秒会被当前钟点覆盖，整条记录跟着挪位
+        const dayChanged = Boolean(draftDate) && Boolean(this.originPostDate)
+            && draftDate !== this.originPostDate;
+        const postTime = dayChanged && diary ? moveToDay(diary.postTime, draftDate) : undefined;
 
         this.setData({ submitting: true });
         wx.showLoading({ title: '保存中', mask: true });
         try {
-            const diary = await api.updateDiary(familyId, diaryId, {
+            const updated = await api.updateDiary(familyId, diaryId, {
                 title,
                 content,
                 // 顺序即展示顺序：服务端按数组下标写 sort_no，这里不要重排
                 fileIds: imagesChanged ? editImages.map((item) => item.fileId) : undefined,
+                postTime,
             });
             wx.hideLoading();
-            this.apply(diary);
+            this.apply(updated);
             // 保存成功要退出编辑态。apply 本身故意不打断编辑（防止后台刷新把正在写的内容抹掉），
             // 所以这里得手动收尾——否则用户以为还没保存，再点一次就撞 5003
             this.originFileIds = [];
-            this.setData({ state: 'ready', draftTitle: '', draftContent: '', editImages: [] });
+            this.originPostDate = '';
+            this.setData({
+                state: 'ready',
+                draftTitle: '',
+                draftContent: '',
+                draftDate: '',
+                draftDateText: '',
+                editImages: [],
+            });
             // 改完（含换图）要重新审核：通过→别人也能看到；审核中/未通过→只有自己看得到
-            if (diary.auditStatus === 'auditing') {
+            if (updated.auditStatus === 'auditing') {
                 wx.showToast({ title: '已保存，正在审核', icon: 'none' });
             } else {
                 wx.showToast({ title: '已保存', icon: 'success' });
