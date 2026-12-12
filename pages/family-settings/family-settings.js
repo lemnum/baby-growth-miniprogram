@@ -146,10 +146,16 @@ Page({
             // 转让候选：parent 且不是自己。亲友与小孩都不进来——服务端也会再挡一次（3011）
             const candidates = list
                 .filter((item) => item.role === 'parent' && !item.mine)
-                .map((item) => ({
-                    memberId: item.memberId,
-                    displayName: item.nickname || item.username || `成员${item.memberId}`,
-                }));
+                .map((item) => {
+                    const name = item.nickname || item.username || `成员${item.memberId}`;
+                    // 备注是创建者自己写的私称，服务端只回给他——转让弹窗正好只有他能看到，
+                    // 所以直接用。没填昵称时对方在弹窗里只剩一串 `user_00162465`，
+                    // 光看它认不出是谁；带上备注才选得对。
+                    return {
+                        memberId: item.memberId,
+                        displayName: item.remark ? `${name}（${item.remark}）` : name,
+                    };
+                });
 
             const name = deletion.name || profile.name || this.data.familyName;
             this.setData({
