@@ -544,7 +544,9 @@ function decorate(item) {
         heightText: item.heightCm == null ? '—' : `${trim(item.heightCm, 1)} cm`,
         weightText: item.weightKg == null ? '—' : `${trim(item.weightKg, 2)} kg`,
         headText: item.headCm == null ? '—' : `${trim(item.headCm, 1)} cm`,
-        recordedByName: item.recordedByName || '',
+        // 记录人优先显示"家庭身份"（爸爸 / 妈妈 / 外婆）：账号名是 user_13252634 这种机器名，
+        // 家人一眼认不出来。没设称谓时才回落到昵称，两者都没有就不画这一行。
+        recordedByText: item.recordedByRelation || item.recordedByName || '',
     };
 }
 

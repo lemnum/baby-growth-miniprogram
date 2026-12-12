@@ -21,6 +21,25 @@ Page({
         state: 'loading',
         errorText: '',
 
+        /**
+         * 自绘导航栏（`navigationStyle: custom`）。
+         *
+         * 为什么要自绘：右上角那块（胶囊左边）要放"切换看谁的相册"。
+         * 原生导航栏只有 title，加不了按钮；而这块位置是用户看得最顺的地方，
+         * 塞进页面正文里会被"6 张照片"那行挤掉。
+         * 三个数都在 onLoad 里按胶囊位置算，不同机型/不同系统字号下不能写死。
+         */
+        navTitle: '相册',
+        statusBarHeight: 20,
+        navBarHeight: 44,
+        /** 切换按钮右缘到屏幕右缘的距离（px）：紧贴胶囊左边，不压在胶囊上 */
+        navSwitchRight: 100,
+
+        /** 可切换的宝宝（含"整个家庭"这一档） */
+        babies: [],
+        /** 切换弹层：null 关闭 */
+        scopePicker: null,
+
         familyId: null,
         childId: null,
         childName: '',
@@ -57,6 +76,7 @@ Page({
     pulling: false,
 
     onLoad(query) {
+        this.applyNavMetrics();
         // 相册是 tab 页：从首页过来时 `switchTab` **带不了参数**，只能读共享上下文。
         // 但分享出去的链接可以带参数（对方点开的是同一页），那条路径仍然认 query。
         const queryFamilyId = Number(query && query.familyId);
@@ -74,6 +94,41 @@ Page({
     },
 
     /**
+     * 量一次导航栏。
+     *
+     * 胶囊的上下留白左右对称，所以 `(top - statusBarHeight) * 2 + height` 就是导航栏高度，
+     * 写死 44 在换了状态栏高度的机型上会偏。
+     */
+    applyNavMetrics() {
+        let win = {};
+        try {
+            win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
+        } catch (e) {
+            win = {};
+        }
+        const statusBarHeight = (win && win.statusBarHeight) || 20;
+        let capsule = null;
+        try {
+            capsule = wx.getMenuButtonBoundingClientRect ? wx.getMenuButtonBoundingClientRect() : null;
+        } catch (e) {
+            capsule = null;
+        }
+        if (!capsule || !capsule.height) {
+            // 拿不到胶囊（非手机预览等）：退回常见值，切换按钮让到右边 12px
+            this.setData({ statusBarHeight, navBarHeight: 44, navSwitchRight: 12 });
+            return;
+        }
+        const navBarHeight = (capsule.top - statusBarHeight) * 2 + capsule.height;
+        const windowWidth = (win && win.windowWidth) || 375;
+        // 右缘距屏幕右缘 = 屏幕宽 - 胶囊左缘 + 8px 间隙
+        this.setData({
+            statusBarHeight,
+            navBarHeight,
+            navSwitchRight: windowWidth - capsule.left + 8,
+        });
+    },
+
+    /**
      * 每次切到相册都重新对齐上下文。
      *
      * 用户在首页切了宝宝再点「相册」，如果这里不重读，看到的就是上一个孩子的照片——
@@ -84,25 +139,17 @@ Page({
             const ctx = context.get();
             const sameFamily = ctx.familyId === this.data.familyId;
             const sameChild = (ctx.childId || null) === (this.data.childId || null);
-            if (!sameFamily || !sameChild) {
-                this.setData({
+            // 换家庭：本页手动选的 scope 作废，跟首页走
+            if (!sameFamily) {
+                this.scopePinned = false;
+            }
+            // 同一家庭内，用户手动切过就冻结：切个 tab 回来发现选择被首页改掉，是最气人的那种 bug
+            if (!sameFamily || (!this.scopePinned && !sameChild)) {
+                this.resetTo({
                     familyId: ctx.familyId,
                     childId: ctx.childId,
                     childName: ctx.childName || '',
-                    state: 'loading',
-                    errorText: '',
-                    groups: [],
-                    years: [],
-                    activeYear: '',
-                    activeMonths: [],
-                    activeMonth: '',
-                    monthCount: 0,
-                    totalCount: 0,
-                    hasMore: true,
                 });
-                this.cursor = null;
-                this.load();
-                this.applyTitle();
                 return;
             }
         }
@@ -113,9 +160,102 @@ Page({
         this.applyTitle();
     },
 
+    /** 换 scope（家庭 / 宝宝）时把分页与筛选一起清掉，别让上一份数据残留半屏 */
+    resetTo(patch) {
+        this.setData({
+            ...patch,
+            state: 'loading',
+            errorText: '',
+            groups: [],
+            years: [],
+            activeYear: '',
+            activeMonths: [],
+            activeMonth: '',
+            monthCount: 0,
+            totalCount: 0,
+            hasMore: true,
+        });
+        this.cursor = null;
+        this.load();
+        this.applyTitle();
+    },
+
+    /**
+     * 标题走自绘导航栏。
+     *
+     * `navigationStyle: custom` 之后 `wx.setNavigationBarTitle` 不再生效——它改的是
+     * 原生栏，而原生栏已经不画了。
+     */
     applyTitle() {
         const name = this.data.childName;
-        wx.setNavigationBarTitle({ title: name ? `${name}的相册` : '相册' });
+        let title = '相册';
+        if (this.data.childId) {
+            title = name ? `${name}的相册` : '相册';
+        } else if (this.data.familyId) {
+            title = '家庭相册';
+        }
+        this.setData({ navTitle: title });
+    },
+
+    // ------------------------------------------------------------------ 切换看谁
+
+    /** 候选只拉一次：这次进页面换了家庭才重拉。失败静默，少个切换入口不影响看图 */
+    async loadBabies() {
+        const familyId = this.data.familyId;
+        if (!familyId || this.scopeFamilyId === familyId) {
+            return;
+        }
+        this.scopeFamilyId = familyId;
+        try {
+            const data = await api.myFamilies();
+            const family = (data.families || []).find((item) => item.familyId === familyId);
+            const babies = ((family && family.children) || []).map((child) => ({
+                id: child.id,
+                name: child.name,
+                avatar: child.avatarUrl ? api.mediaUrl(child.avatarUrl) : '',
+            }));
+            this.setData({ babies });
+        } catch (err) {
+            // 只是没有切换候选：相册本身还在，不要弹错
+            this.setData({ babies: [] });
+        }
+    },
+
+    onOpenScopePicker() {
+        if (!this.data.familyId) {
+            return;
+        }
+        this.setData({ scopePicker: { current: this.data.childId || null } });
+    },
+
+    onCloseScopePicker() {
+        this.setData({ scopePicker: null });
+    },
+
+    /** 接住弹层内部的点击，不让冒泡到遮罩把弹层关掉 */
+    noopScope() {
+    },
+
+    /**
+     * 换"看谁的相册"。
+     *
+     * `childId = null` 是**整个家庭**——接口本来就不传 childId 时返回全家，
+     * 所以这里不需要新接口，也不需要前端自己合并多个宝宝的数据。
+     */
+    onPickScope(event) {
+        const raw = event.currentTarget.dataset.childId;
+        const childId = raw === '' || raw === undefined || raw === null ? null : Number(raw);
+        this.setData({ scopePicker: null });
+        if (childId === (this.data.childId || null)) {
+            return;
+        }
+        const baby = this.data.babies.find((item) => item.id === childId);
+        // 钉住这次选择：onShow 不再用首页那套覆盖（换家庭时 scopePinned 会在 onShow 里失效）
+        this.scopePinned = true;
+        this.resetTo({
+            childId,
+            childName: baby ? baby.name : '',
+        });
     },
 
     /** 相册转发：封面用第一张图，落地仍是相册页（对方必须是家庭成员） */
@@ -130,13 +270,15 @@ Page({
             query.push(`childName=${encodeURIComponent(childName)}`);
         }
         return {
-            title: childName ? `${childName}的成长相册` : '宝宝的成长相册',
+            title: childId ? `${childName || '宝宝'}的成长相册` : '家庭成长相册',
             path: `/pages/album/album?${query.join('&')}`,
             ...(first && first.src ? { imageUrl: first.src } : {}),
         };
     },
 
     onPullDownRefresh() {
+        // 下拉是"重新来过"：候选也重拉一次，家里刚加的宝宝要能出现在切换里
+        this.scopeFamilyId = null;
         this.load().finally(() => wx.stopPullDownRefresh());
     },
 
@@ -150,6 +292,8 @@ Page({
             this.setData({ state: 'noFamily', errorText: '' });
             return;
         }
+        // 候选（切换看谁）跟图流并行拉：它慢一点也不该拖住首屏照片
+        this.loadBabies();
         this.cursor = null;
         this.setData({ state: this.data.groups.length ? 'ready' : 'loading', errorText: '' });
 

@@ -235,3 +235,146 @@
     font-size: 24rpx;
     color: #bbbbbb;
 }
+
+/* ---------------------------------------------------------------- 自绘导航栏 */
+
+/* 自定义导航栏（navigationStyle: custom）：原生栏放不下"切换看谁"，
+   而胶囊左边那块正好空着。fixed 是为了滚到下面还能切 */
+.nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: #f7f7f7;
+}
+
+.nav-bar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.nav-title {
+    max-width: 45%;
+    overflow: hidden;
+    font-size: 34rpx;
+    font-weight: 600;
+    color: #333333;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* 贴在胶囊左边：right 由 applyNavMetrics 按真机胶囊位置算，写死会压住胶囊 */
+.nav-switch {
+    position: absolute;
+    top: 50%;
+    display: flex;
+    align-items: center;
+    padding: 8rpx 18rpx;
+    border: 1rpx solid #e8e8e8;
+    border-radius: 999rpx;
+    background: rgba(255, 255, 255, 0.92);
+    transform: translateY(-50%);
+}
+
+.nav-switch-text {
+    font-size: 24rpx;
+    color: #ff8a4c;
+}
+
+.nav-switch-arrow {
+    margin-left: 4rpx;
+    font-size: 20rpx;
+    color: #ff8a4c;
+}
+
+/* ---------------------------------------------------------------- 切换弹层 */
+
+.scope-mask {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 100;
+    display: flex;
+    align-items: flex-end;
+    background: rgba(0, 0, 0, 0.4);
+}
+
+.scope-sheet {
+    width: 100%;
+    padding: 32rpx 24rpx calc(24rpx + env(safe-area-inset-bottom));
+    border-radius: 28rpx 28rpx 0 0;
+    background: #ffffff;
+}
+
+.scope-title {
+    display: block;
+    padding: 0 8rpx 16rpx;
+    font-size: 28rpx;
+    font-weight: 600;
+    color: #333333;
+}
+
+.scope-option {
+    display: flex;
+    align-items: center;
+    padding: 20rpx 8rpx;
+    border-radius: 16rpx;
+}
+
+.scope-option-active {
+    background: #fff6ef;
+}
+
+.scope-avatar {
+    width: 72rpx;
+    height: 72rpx;
+    border-radius: 50%;
+    background: #f2f2f2;
+}
+
+.scope-avatar-all {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff1e6;
+    font-size: 26rpx;
+    color: #ff8a4c;
+}
+
+.scope-who {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    margin-left: 20rpx;
+}
+
+.scope-name {
+    font-size: 28rpx;
+    color: #333333;
+}
+
+.scope-hint {
+    margin-top: 4rpx;
+    font-size: 22rpx;
+    color: #aaaaaa;
+}
+
+.scope-check {
+    font-size: 30rpx;
+    color: #ff8a4c;
+}
+
+.scope-cancel {
+    margin-top: 16rpx;
+    padding: 22rpx;
+    border-top: 1rpx solid #f0f0f0;
+    font-size: 28rpx;
+    color: #999999;
+    text-align: center;
+}

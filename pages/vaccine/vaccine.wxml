@@ -30,8 +30,16 @@
                 <view class="bar"><view class="bar-fill" style="width: {{progress}}%"></view></view>
                 <text wx:if="{{summary.overdue > 0}}" class="overview-overdue">{{overdueText}}，尽快补种</text>
             </view>
-            <view class="overview-right">
-                <text class="overview-label">下次接种</text>
+            <view
+                class="overview-right {{nextTitle ? 'overview-right-link' : ''}}"
+                hover-class="{{nextTitle ? 'overview-hover' : ''}}"
+                hover-stay-time="80"
+                bindtap="onJumpNext"
+            >
+                <view class="overview-label-row">
+                    <text class="overview-label">下次接种</text>
+                    <text wx:if="{{nextTitle}}" class="overview-jump">›</text>
+                </view>
                 <text wx:if="{{nextTitle}}" class="overview-next">{{nextTitle}}</text>
                 <text wx:if="{{nextTitle}}" class="overview-date">{{nextDateText}}</text>
                 <text wx:else class="overview-next">{{nextFallback}}</text>
@@ -66,6 +74,7 @@
                         wx:key="id"
                         wx:for-item="item"
                         class="card"
+                        id="v-{{item.id}}"
                         data-id="{{item.id}}"
                         bindtap="onOpenActions"
                     >
@@ -98,6 +107,9 @@
 
         <text class="foot-note">接种程序仅供参考，请以接种门诊安排和接种证为准</text>
     </block>
+
+    <!-- 回到顶部：滚过一屏才出现，半透明不抢卡片的注意力 -->
+    <view wx:if="{{showTopButton}}" class="to-top" bindtap="onToTop">↑</view>
 
     <!-- 操作单：按 can* 动态出现，最多 5 项 + 取消 -->
     <view wx:if="{{sheet.visible}}" class="mask" bindtap="onCloseSheet">

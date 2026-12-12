@@ -76,6 +76,9 @@ function purgeDateText(timestamp) {
  * - 添加模式不请求详情（没有 childId），称谓区也不渲染——关系行还不存在
  * - 编辑模式的权限全部来自服务端的 canEdit / canDelete / canSetRelation，
  *   页面不自己拼"是不是创建者"这类判断
+ * - **没有 canEdit 时这一页是纯只读**：换头像/背景、家人称谓两块整条不画，
+ *   只留输入框置灰 + 一行"创建者关闭了…"说明。留一个可点的写入口（比如称谓语）比藏起来更糟：
+ *   点下去会把整页刷回编辑态，用户会以为权限其实开着
  * - 删除按钮在有活跃日记时**不隐藏而是置灰**，旁边写清原因：
  *   藏起来会让用户找不到入口，以为功能没做
  */
@@ -113,6 +116,14 @@ Page({
         /** 服务端算好的权限 */
         canEdit: false,
         canDelete: false,
+        /**
+         * 我是不是这个家庭的创建者。
+         *
+         * 服务端详情没有单独一位，从 `relations` 里自己那一行的 `isOwner` 推：
+         * 创建者必然是成员，这一行一定存在。不用 `canDelete` 顶替——待删除期间它为 false，
+         * 会把创建者误判成普通成员，称谓区跟着消失。
+         */
+        isOwner: false,
         /** 只有"创建者 + 档案已绑定 + 家庭未冻结"时才为 true，由服务端算 */
         canUnbind: false,
         canSetRelation: false,
@@ -193,6 +204,19 @@ Page({
     },
 
     apply(detail) {
+        const relations = (detail.relations || []).map((item) => ({
+            memberId: item.memberId,
+            // 建号时 nickname 是空串，给个兜底称呼；不暴露 userId
+            name: item.nickname || (item.mine ? '我' : '家人'),
+            role: item.role,
+            relation: item.relation || '',
+            mine: item.mine,
+            isOwner: !!item.isOwner,
+            editable: item.editable,
+            // 创建者那一行看 isOwner；其余按 roleCode 翻中文。
+            // role 对非创建者是 null（服务端只回给创建者），这时不画标签。
+            roleText: item.isOwner ? '创建者' : ROLE_TEXTS[item.role] || '',
+        }));
         this.setData({
             state: 'ready',
             errorText: '',
@@ -200,6 +224,7 @@ Page({
             nameText: detail.name + (detail.pendingDelete ? '（删除中）' : ''),
             genderIndex: genderIndexOf(detail.gender),
             birthday: detail.birthday,
+            isOwner: relations.some((item) => item.mine && item.isOwner),
             canEdit: detail.canEdit,
             canDelete: detail.canDelete,
             canUnbind: detail.canUnbind,
@@ -243,6 +268,11 @@ Page({
 
     /** 展开相册选图。头像与背景共用一条链路，只记当前在改哪一个。 */
     async onPickImage(e) {
+        // 头像本身还挂着 bindtap（换入口在 hided 的 image-actions 里），只读时点它也要说清楚
+        if (this.data.editing && !this.data.canEdit) {
+            wx.showToast({ title: '创建者关闭了编辑宝宝档案的权限', icon: 'none' });
+            return;
+        }
         if (this.data.pendingDelete) {
             wx.showToast({ title: '删除中只能查看，不能换图片', icon: 'none' });
             return;
@@ -357,6 +387,9 @@ Page({
     },
 
     onClearImage(e) {
+        if (this.data.editing && !this.data.canEdit) {
+            return;
+        }
         if (this.data.pendingDelete) {
             wx.showToast({ title: '删除中只能查看，不能换图片', icon: 'none' });
             return;
@@ -592,13 +625,16 @@ Page({
      * 用自建弹层而不是 wx.showActionSheet——后者最多 6 项，放不下 11 个候选。
      */
     onEditRelation(e) {
+        if (this.data.editing && (!this.data.canEdit || !this.data.isOwner)) {
+            return;
+        }
         if (this.data.pendingDelete) {
             wx.showToast({ title: '删除中只能查看，不能改称谓', icon: 'none' });
             return;
         }
         const { memberId, editable, name, relation } = e.currentTarget.dataset;
         if (!editable) {
-            wx.showToast({ title: '只能改自己的称谓', icon: 'none' });
+            wx.showToast({ title: '只有家庭创建者可以设置家人称谓', icon: 'none' });
             return;
         }
         this.setData({

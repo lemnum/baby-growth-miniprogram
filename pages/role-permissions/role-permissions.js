@@ -1,7 +1,7 @@
 /**
  * 角色 × 权限矩阵（仅创建者）。
  *
- * 形态是「角色 Tab + 7 行开关」，不是原来的一行两个开关：手机宽度塞不下三列，
+ * 形态是「角色 Tab + 每个权限点一行开关」，不是原来的一行两个开关：手机宽度塞不下三列，
  * 硬塞的结果是每个 switch 只有 40rpx 宽，点起来像在开锁。
  *
  * 四条：
@@ -12,12 +12,17 @@
  *   3. **创建者不在表里**。他恒有全部权限，所以「家长」这一档里若还有"其余家长"，
  *      页面上必须说清——否则创建者关掉「家长·发日记」发现还能发，会当成 bug。
  *   4. 权限点的中文文案在前端：后端只回 `diary.post` 这种码，码是契约、文案会变。
+ *      但**这张表的项目必须与 `FamilyService.SWITCHABLE_PERMS` 一一对齐**——少一项，
+ *      创建者就永远关不掉它（页面里根本没有那颗开关），而服务端照旧按那格判权限。
+ *      新增权限点要同步四处：迁移（`sys_permission` + 模板 + 存量家庭）、`SWITCHABLE_PERMS`、
+ *      `FamilyCapabilities` / 页面能力位、这里的 PERMS（以及 `admin-role-defaults` 的同名清单）。
  */
 const api = require('../../utils/api');
 
 const PERMS = [
     { code: 'child.edit', title: '编辑宝宝档案', hint: '改姓名、生日、头像' },
     { code: 'growth.edit', title: '编辑生长记录', hint: '加、改、删身高体重头围' },
+    { code: 'vaccine.edit', title: '编辑疫苗接种', hint: '添加疫苗、记录接种与撤销' },
     { code: 'diary.post', title: '发日记', hint: '发新的成长记录' },
     { code: 'diary.comment', title: '评论', hint: '给家人的日记留言' },
     { code: 'diary.like', title: '点赞', hint: '关掉后仍可取消已经点过的赞' },
@@ -35,7 +40,7 @@ Page({
         /** [{roleCode, roleName, sortOrder}]，直接来自服务端 */
         roles: [],
         activeRole: '',
-        /** 当前 Tab 的 7 行：[{permCode, title, hint, allow}] */
+        /** 当前 Tab 的所有行：[{permCode, title, hint, allow}] */
         rows: [],
         /** 家长 Tab 顶部那一行说明，其他 Tab 为空 */
         tabHint: '',

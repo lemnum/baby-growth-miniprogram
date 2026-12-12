@@ -164,6 +164,39 @@
     color: #9a8477;
 }
 
+/* 右半张可点：滚到那一剂。箭头是唯一的可点暗示，别去掉 */
+.overview-label-row {
+    display: flex;
+    align-items: center;
+}
+
+.overview-jump {
+    margin-left: 4rpx;
+    font-size: 26rpx;
+    line-height: 1;
+    color: #ff8a4c;
+}
+
+.overview-hover {
+    opacity: 0.6;
+}
+
+/* 回到顶部：半透明压在右下角，滚过一屏才出现（由 showTopButton 控制） */
+.to-top {
+    position: fixed;
+    right: 32rpx;
+    bottom: 56rpx;
+    z-index: 20;
+    width: 80rpx;
+    height: 80rpx;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.22);
+    font-size: 36rpx;
+    line-height: 76rpx;
+    text-align: center;
+    color: #ffffff;
+}
+
 /* ------------------------------------------------------------------ 隐藏开关 */
 
 .toggle-row {

@@ -54,6 +54,8 @@ Page({
         vaccineBadge: 0,
         /** 一行提醒（逾期优先，其次下次接种）；为空则整条不渲染 */
         vaccineBanner: '',
+        /** 「下次接种」那一剂的 id：点提醒条进接种表时要滚到它，空则落在顶部 */
+        vaccineNextId: null,
     },
 
     /** 游标：只放实例上，不进 data（setData 传输无意义） */
@@ -611,7 +613,7 @@ Page({
     async loadVaccineTip() {
         const baby = this.data.babies[this.data.currentBabyIndex];
         if (!baby || !this.data.currentFamilyId) {
-            this.setData({ vaccineBadge: 0, vaccineBanner: '' });
+            this.setData({ vaccineBadge: 0, vaccineBanner: '', vaccineNextId: null });
             return;
         }
         try {
@@ -624,9 +626,15 @@ Page({
             } else if (next) {
                 banner = `下次接种：${next.title} ${next.doseLabel} · ${shortDate(next.plannedOn)}`;
             }
-            this.setData({ vaccineBadge: overdue, vaccineBanner: banner });
+            // 逾期时也带上 next.itemId：服务端在"全表逾期"时会把 next 退回最早那一剂，
+            // 点进去正好落在该补的那一针上
+            this.setData({
+                vaccineBadge: overdue,
+                vaccineBanner: banner,
+                vaccineNextId: next ? next.itemId : null,
+            });
         } catch (err) {
-            this.setData({ vaccineBadge: 0, vaccineBanner: '' });
+            this.setData({ vaccineBadge: 0, vaccineBanner: '', vaccineNextId: null });
         }
     },
 
@@ -695,8 +703,10 @@ Page({
         if (!baby) {
             return;
         }
+        // 带 nextId：接种表数据到位后滚到那一剂。没有下一针就不带，落在顶部
+        const focus = this.data.vaccineNextId ? `&focusId=${this.data.vaccineNextId}` : '';
         wx.navigateTo({
-            url: `/pages/vaccine/vaccine?familyId=${this.data.currentFamilyId}&childId=${baby.id}`,
+            url: `/pages/vaccine/vaccine?familyId=${this.data.currentFamilyId}&childId=${baby.id}${focus}`,
         });
     },
 

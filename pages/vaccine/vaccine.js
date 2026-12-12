@@ -46,11 +46,16 @@ Page({
 
         summary: null,
         progress: 0,
+        /** 下次接种那一行的 id：点概览卡右侧要滚到它，`summary.next.itemId` 是唯一来源 */
+        nextItemId: null,
         nextTitle: '',
         nextDateText: '',
         /** 没有「下次接种」时的兜底文案：全部打完是"已完成"，还有没定日子的剂次是"未安排" */
         nextFallback: '',
         overdueText: '',
+
+        /** 右下角回到顶部：滚过一屏才出现，首屏不挡卡片 */
+        showTopButton: false,
 
         groups: [],
 
@@ -90,6 +95,13 @@ Page({
             return;
         }
         const saved = wx.getStorageSync(showAllKey(childId));
+        /**
+         * 首页/概览点「下次接种」时带的 `focusId`：数据到位后滚到那一行。
+         *
+         * 只放实例上不放进 data：它是一次性意图，模板不需要它，
+         * 放进 data 还会在 onShow 的重拉里被当成"还没处理过"重复跳。
+         */
+        this.focusItemId = Number(query.focusId) || null;
         this.setData({
             familyId,
             childId,
@@ -159,12 +171,15 @@ Page({
             ? Math.round((summary.done / summary.total) * 100)
             : 0;
         const next = summary && summary.next;
+        const focus = this.focusItemId;
+        this.focusItemId = null;
         this.setData({
             state: 'ready',
             today,
             summary,
             groups,
             progress,
+            nextItemId: next ? next.itemId : null,
             // 判据只看"有没有不接种项"：`skipped > 0` 同时覆盖两种情况——隐藏着（要提示数量）
             // 和已展开（要能收回去）。`hiddenSkipped` 只在隐藏时非 0，用它当判据会在展开后
             // 让开关消失，用户就再也收不回去了
@@ -176,7 +191,73 @@ Page({
                 ? (summary.pending === 0 ? '已全部完成' : `还有 ${summary.pending} 剂未安排`)
                 : '',
             overdueText: summary && summary.overdue > 0 ? `逾期 ${summary.overdue} 剂` : '',
+        }, () => {
+            // 等这一帧画完再量位置：setData 回调时节点已经插入，位置才是最终的
+            if (focus) {
+                wx.nextTick(() => this.scrollToItem(focus));
+            }
         });
+    },
+
+    // ------------------------------------------------------------------ 定位与回到顶部
+
+    /** 点概览卡右侧「下次接种」：滚到那一剂 */
+    onJumpNext() {
+        const itemId = this.data.nextItemId;
+        if (!itemId) {
+            // 没有下一针（已全部完成 / 都没定日子）：点了不该毫无反应，但也没有可滚的目标
+            wx.showToast({ title: this.data.nextFallback || '暂时没有安排好的接种', icon: 'none' });
+            return;
+        }
+        this.scrollToItem(itemId);
+    },
+
+    /**
+     * 滚到某一剂所在的行。
+     *
+     * `selector` 会把目标对齐屏幕最上沿，而概览卡下面紧跟着"出生 / 1月龄"这类分段头，
+     * 贴边会把上一段的分段标签切掉半行，看起来像滚歪了。所以留一点上边距。
+     *
+     * 目标不存在（比如那行被"不接种"过滤掉了）不能静默：用户点的是"下次接种"，
+     * 没反应会被当成按钮坏了。
+     */
+    scrollToItem(itemId) {
+        if (!itemId) {
+            return;
+        }
+        const query = wx.createSelectorQuery().in(this);
+        query.select(`#v-${itemId}`).boundingClientRect();
+        query.selectViewport().scrollOffset();
+        query.exec((res) => {
+            const rect = res && res[0];
+            const viewport = res && res[1];
+            if (!rect || !viewport) {
+                wx.showToast({ title: '这一项不在当前列表里，试试打开「显示全部」', icon: 'none' });
+                return;
+            }
+            const SCROLL_MARGIN = 24;
+            wx.pageScrollTo({
+                scrollTop: Math.max(0, viewport.scrollTop + rect.top - SCROLL_MARGIN),
+                duration: 280,
+            });
+        });
+    },
+
+    /**
+     * 回到顶部的箭头只在滚过一屏后出现。
+     *
+     * 滚动事件每帧都来，直接 `setData({showTopButton: y > 400})` 一次滑动会发几十次，
+     * 而它只有两个状态——只在状态翻转时 setData。
+     */
+    onPageScroll(event) {
+        const show = event.scrollTop > 400;
+        if (show !== this.data.showTopButton) {
+            this.setData({ showTopButton: show });
+        }
+    },
+
+    onToTop() {
+        wx.pageScrollTo({ scrollTop: 0, duration: 260 });
     },
 
     // ------------------------------------------------------------------ 隐藏开关
@@ -203,7 +284,7 @@ Page({
         }
         const actions = actionsOf(item, this.data.canEdit);
         if (!actions.length) {
-            wx.showToast({ title: '你没有编辑疫苗接种的权限，请联系家庭创建者', icon: 'none' });
+            wx.showToast({ title: noActionText(item, this.data.canEdit), icon: 'none' });
             return;
         }
         this.setData({ sheet: { visible: true, item, actions } });
@@ -628,6 +709,23 @@ Page({
 });
 
 // ---------------------------------------------------------------------- 装配
+
+/**
+ * 操作单一项都装配不出来时说什么。
+ *
+ * **不能一律说"没有权限"**：创建者点「已接种、但后面那一针也已经记录」的那一行时，
+ * 服务端的顺序规则把 `canUndo` 关了（要先撤销后面那一针），而他的权限是全的。
+ * 一句"没有编辑权限，请联系家庭创建者"会把人引去找创建者——他自己就是。
+ */
+function noActionText(item, canEdit) {
+    if (!canEdit) {
+        return '你没有编辑疫苗接种的权限，请联系家庭创建者';
+    }
+    if (item.status === STATUS_DONE) {
+        return '后面还有已记录的剂次，先撤销后面那一针再改这针';
+    }
+    return '这一剂暂时没有可执行的操作，下拉刷新看看';
+}
 
 /** 一次把 6 个 can* 翻成一组可点的操作项；没有一项可点就返回空数组 */
 function actionsOf(item, canEdit) {

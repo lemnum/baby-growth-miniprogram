@@ -1,5 +1,6 @@
 {
-    "navigationBarTitleText": "相册",
+    "navigationStyle": "custom",
     "enablePullDownRefresh": true,
-    "backgroundTextStyle": "light"
+    "backgroundTextStyle": "light",
+    "backgroundColor": "#f7f7f7"
 }

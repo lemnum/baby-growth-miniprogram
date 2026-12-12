@@ -58,7 +58,7 @@
                         <text class="row-day">{{item.measuredOn}}</text>
                         <text class="row-age">{{item.ageText}}</text>
                     </view>
-                    <text wx:if="{{item.recordedByName}}" class="row-by">{{item.recordedByName}}记录</text>
+                    <text wx:if="{{item.recordedByText}}" class="row-by">{{item.recordedByText}}记录</text>
                 </view>
                 <view class="row-values">
                     <text class="value">{{item.heightText}}</text>

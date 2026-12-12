@@ -48,7 +48,7 @@ miniprogram/
 ├── app.wxss            全局样式
 ├── pages/
 │   ├── index/          首页 Tab：当前家庭 → 宝宝栏 → 日记瀑布流（唯一有切换入口的页）
-│   ├── album/          相册 Tab：按月宫格 + 年份/月份筛选（读共享上下文，不接 query）
+│   ├── album/          相册 Tab：按月宫格 + 年份/月份筛选；自绘导航栏（右上「切换」看全家 / 某个宝宝）
 │   ├── me/             我的 Tab：账号卡 → 当前家庭 → 家庭组 → 内容组 → 管理员专区 / 退出
 │   ├── profile/        账号资料：用户名 / 昵称 / 密码 / 微信绑定与换绑 / 注销
 │   ├── login/          登录：邀请码 / 手机号 / 账号密码 / 主动退出后的选择态
@@ -58,7 +58,7 @@ miniprogram/
 │   ├── members/        家庭成员：列表 + 移除 + 退出（创建者看到邀请与设置入口）
 │   ├── invite/         邀请家人：发起 + 已发出的（可撤销）
 │   ├── invites/        待处理邀请：接受/拒绝（「我的」页红点的数据源）
-│   ├── role-permissions/ 角色 × 权限矩阵：角色 Tab + 7 行开关（仅创建者）
+│   ├── role-permissions/ 角色 × 权限矩阵：角色 Tab + 权限行开关（仅创建者，项目对齐 SWITCHABLE_PERMS）
 │   ├── growth/         生长记录：列表 + 三项指标曲线 + 表单（从首页宝宝栏进，不占 tab）
 │   ├── vaccine/        接种表：概览 + 按月龄分段 + 隐藏不接种开关 + 三个弹层 + 操作单
 │   ├── vaccine-catalog/ 疫苗库：非免疫规划 / 免疫规划两个 tab + 本地搜索 + 自定义入口
@@ -109,6 +109,11 @@ miniprogram/
   不报错、不抛异常，只是管理入口全都不见了。
 - **角色名与角色清单都以服务端为准**：`GET /role-permissions` 回 `roles[{roleCode, roleName}]`，
   顺序也是服务端定的。前端只在拿不到时用固定中文兜底，**不要写死"三个角色"**。
+- **权限点清单要跟服务端的 `SWITCHABLE_PERMS` 长得一模一样**：`pages/role-permissions` 与
+  `pages/admin-role-defaults` 里的 `PERMS` 是同一份契约的中文文案版（码是契约、文案在前端）。
+  漏一项不会报错，只会"这颗开关根本画不出来"——创建者以为关不掉，服务端却照旧按那格判权限。
+  新增权限点必须同时改：迁移（`sys_permission` + 模板 + 存量家庭）、`SWITCHABLE_PERMS`、
+  `FamilyCapabilities` 与页面能力位、两处 `PERMS`。中文文案放前端，别指望后端给。
 - **角色档位只回给创建者**：非创建者拿到 `role = null`（成员列表、点赞/评论列表、
   称谓列表都一样），前端不要补一个默认值把它画出来。
 - **tabBar 只有三个页（首页 / 相册 / 我的）**。tab 页之间只能 `wx.switchTab`，
@@ -190,6 +195,16 @@ miniprogram/
   然后本地过滤。小程序的每个按键都发请求，输入即查会先把同 IP 频控打满。
 - **自定义疫苗一次只加一剂**（服务端不接 `doseCount`）：连着打两针就连着加两次，
   不要在前端写"批量加 N 剂"的循环——中途失败会留下一半，而家长看不出加到第几剂。
+- **「下次接种」要能一键滚到那一行**：接种表概览卡右半区点一下滚到 `summary.next.itemId`
+  对应的卡片（`#v-{itemId}`）；首页那条提醒进页面时用 `focusId` 带过来，数据到位后滚一次就作废。
+  别在 `onShow` 里重跳——重拉一次就会再蹦一次，用户以为页面在抽风。
+- **回到顶部的箭头只滚过一屏才出现**（`onPageScroll > 400`），且只在状态翻转时 `setData`；
+  滚动事件每帧都来，按值 setData 一次滑动能发几十次。
+- **相册的导航栏是自绘的**（`navigationStyle: custom`，为了在胶囊左边放「切换」）：
+  标题改 `navTitle` 走 `setData`，`wx.setNavigationBarTitle` 在这里不生效；
+  导航高度与按钮右偏移由 `applyNavMetrics` 按真机胶囊算，不要写死。
+  切换后 `scopePinned = true`，`onShow` 不再被首页那套覆盖（换家庭才失效）。
+  `childId = null` 就是**整个家庭**——接口本来就不传 childId 时返回全家，不要前端自己合并。
 - **删除不是"永久删除"**：进回收站，保留期内可恢复。确认弹窗的文案不要写"不能恢复"，
   提示里的天数用删除接口返回的 `remainingDays`（保留期可配，写死 30 会与实际不符）。
 - 回收站的恢复按钮**只画在 `canRestore=true` 的条目上**；`1019`（已过期）与 `3009`（图全没了）
@@ -212,8 +227,14 @@ miniprogram/
   `PUT /families/{id}/members/{memberId}/remark`，**空串 = 清除**。称谓
   （`family_member_child_relation.relation`，爸爸/妈妈/外婆）是全家可见的、按宝宝存的，
   别拿备注去顶替它，也别把备注画到日记或评论上。
+- **称谓只有创建者能改**（含自己那条）：编辑页的称谓区 `wx:if="{{canEdit && isOwner}}"`，
+  `isOwner` 从 `relations` 里自己那行的 `isOwner` 推（不能拿 `canDelete` 顶，待删除时它是 false）。
+  服务端 `setRelation` 与 `relations[].editable` 同一个口径，家长改自己那条也回 `403/3007`。
 - 日记详情右上角的身份用 `authorRelation`（作者对这个宝宝的称谓），**不是昵称、也不是角色档位**；
   它为空时才回落到 `authorName` / 「家人」。服务端已经算好，前端不要自己拿成员列表去推。
+- **生长记录的「谁记的」用 `recordedByRelation`**（记录人对这个宝宝的称谓：爸爸/妈妈/外婆），
+  和日记的 `authorRelation` 同一套口径；没设称谓才回落到 `recordedByName`（昵称）。
+  **不要拿账号名冒充家庭身份**——`user_13252634 记录` 这种机器名家人认不出来。
 - **发布页的「写给谁」可以切换宝宝**：切换只改归属，已写的标题/正文/已选图片一律不清。
   切换后**必须同步 `utils/context.js`**——首页时间轴是按 context 里的宝宝取数的，
   不同步的话发完返回首页看到的还是原来那个宝宝，刚发的那条不在，像是没发出去。

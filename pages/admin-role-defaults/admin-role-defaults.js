@@ -13,9 +13,15 @@
  */
 const api = require('../../utils/api');
 
+/**
+ * 权限点清单：**项目与顺序必须与 `FamilyService.SWITCHABLE_PERMS` 一致**，
+ * 与成员端 `pages/role-permissions` 那份是同一份（两页各写一份只因为它们是两个页面）。
+ * 少一项的后果不是报错，而是"这颗开关根本画不出来"，管理员会以为该项不存在。
+ */
 const PERMS = [
     { code: 'child.edit', title: '编辑宝宝档案', hint: '改姓名、生日、头像' },
     { code: 'growth.edit', title: '编辑生长记录', hint: '加、改、删身高体重头围' },
+    { code: 'vaccine.edit', title: '编辑疫苗接种', hint: '添加疫苗、记录接种与撤销' },
     { code: 'diary.post', title: '发日记', hint: '发新的成长记录' },
     { code: 'diary.comment', title: '评论', hint: '给家人的日记留言' },
     { code: 'diary.like', title: '点赞', hint: '关掉后仍可取消已经点过的赞' },

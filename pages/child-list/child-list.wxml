@@ -58,6 +58,7 @@
             <text class="empty-text">还没有宝宝档案</text>
         </view>
 
-        <view class="add-button" bindtap="onAddChild">＋ 添加宝宝</view>
+        <!-- 加宝宝只有创建者能做（服务端校验 owner，不是开关权限）：没这个能力就整条不画 -->
+        <view wx:if="{{canAdd}}" class="add-button" bindtap="onAddChild">＋ 添加宝宝</view>
     </block>
 </view>

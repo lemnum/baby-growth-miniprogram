@@ -15,6 +15,12 @@ Page({
         errorText: '',
         rows: [],
         canEdit: false,
+        /**
+         * 能不能加宝宝：**只有创建者**（服务端 `addChild` 直接校验 owner，不是开关）。
+         * 所以这里不看 `child.edit`：家长即使被开了编辑档案，加宝宝也会 403——
+         * 画一个点了必然被拒的按钮，比不画更糟。
+         */
+        canAdd: false,
         /** 拖动中：{ index }，仅用于样式高亮 */
         dragging: null,
         saving: false,
@@ -64,7 +70,9 @@ Page({
                     canEdit = false;
                 }
             }
-            this.setData({ state: 'ready', rows, canEdit });
+            // 创建者专属（不是开关）：冷静期里也写不了，一并按不可加处理
+            const canAdd = Boolean(family.isOwner) && family.writable !== false;
+            this.setData({ state: 'ready', rows, canEdit, canAdd });
         } catch (err) {
             if (err.isAuth) {
                 wx.navigateTo({ url: '/pages/login/login' });
@@ -85,6 +93,10 @@ Page({
     },
 
     onAddChild() {
+        // 按钮只在 canAdd 时渲染；这里再挡一次是为了"列表刚好刷新成非创建者"的那一帧
+        if (!this.data.canAdd) {
+            return;
+        }
         wx.navigateTo({ url: `/pages/child-edit/child-edit?familyId=${this.data.familyId}` });
     },
 
