@@ -1,7 +1,11 @@
 <view class="page">
     <view class="bar">
         <text class="bar-cancel" bindtap="onBack">取消</text>
-        <text class="bar-title">写给 {{childName}}</text>
+        <!-- 写给谁可切：一条日记只属于一个宝宝，家里有两个以上时才给箭头 -->
+        <view class="bar-title-wrap {{children.length > 1 ? 'bar-title-switchable' : ''}}" bindtap="onOpenChildPicker">
+            <text class="bar-title">写给 {{childName}}</text>
+            <text wx:if="{{children.length > 1}}" class="bar-arrow">▾</text>
+        </view>
         <view class="bar-submit {{canSubmit && !submitting ? '' : 'disabled'}}" bindtap="onSubmit">发表</view>
     </view>
 
@@ -58,4 +62,21 @@
 
         <view class="tip">图片逐张上传，全部传完才能发表。发出去之后想换图，打开那条记录点「编辑」。</view>
     </scroll-view>
+
+    <!-- 写给谁：从底部弹一层，选中即切换。内容与图片都保留，只换归属 -->
+    <view wx:if="{{childPickerOpen}}" class="picker-mask" bindtap="onCloseChildPicker">
+        <view class="picker-sheet" catchtap="noop">
+            <text class="picker-title">这条写给谁</text>
+            <view
+                wx:for="{{children}}"
+                wx:key="id"
+                class="picker-row {{item.id === childId ? 'picker-row-active' : ''}}"
+                data-index="{{index}}"
+                bindtap="onPickChild"
+            >
+                <text class="picker-name">{{item.name}}</text>
+                <text wx:if="{{item.id === childId}}" class="picker-current">当前</text>
+            </view>
+        </view>
+    </view>
 </view>

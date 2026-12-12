@@ -1,6 +1,7 @@
 const api = require('../../utils/api');
 const image = require('../../utils/image');
 const privacy = require('../../utils/privacy');
+const context = require('../../utils/context');
 const { makeRequestId } = require('../../utils/format');
 
 const TITLE_MAX = 60;
@@ -13,6 +14,9 @@ Page({
         familyId: null,
         childId: null,
         childName: '',
+        /** 同一家庭的宝宝列表：两个以上才画切换箭头（一个宝宝没得切） */
+        children: [],
+        childPickerOpen: false,
 
         title: '',
         content: '',
@@ -49,7 +53,63 @@ Page({
             childId: Number(query.childId),
             childName: query.childName ? decodeURIComponent(query.childName) : '宝宝',
         });
+        this.loadChildren();
     },
+
+    /**
+     * 拉一次宝宝列表，供标题栏的「写给谁」切换。
+     *
+     * 走 `myFamilies` 而不是让后端为这个页面单开接口：它是登录后首屏已经调过的
+     * 那个，多一个专用接口就多一处要同步的契约。失败静默——列表拿不到只是少一个
+     * 切换入口，不能因此让人发不出日记。
+     */
+    async loadChildren() {
+        try {
+            const data = await api.myFamilies();
+            const family = (data.families || []).find((item) => item.familyId === this.data.familyId);
+            const children = ((family && family.children) || []).map((child) => ({
+                id: child.id,
+                name: child.name,
+            }));
+            this.setData({ children });
+        } catch (err) {
+            this.setData({ children: [] });
+        }
+    },
+
+    onOpenChildPicker() {
+        if (this.data.children.length < 2) {
+            return;
+        }
+        this.setData({ childPickerOpen: true });
+    },
+
+    onCloseChildPicker() {
+        this.setData({ childPickerOpen: false });
+    },
+
+    /**
+     * 选中即切换，已写的标题/正文/图片全部保留——只是换这条记录挂在谁名下。
+     *
+     * **必须同步 context**：首页时间轴按 context 里的宝宝取数，不同步的话，
+     * 发完回首页看到的是原来那个宝宝的列表，刚发的那条根本不在，像是没发出去。
+     */
+    onPickChild(e) {
+        const target = this.data.children[Number(e.currentTarget.dataset.index)];
+        this.setData({ childPickerOpen: false });
+        if (!target || target.id === this.data.childId) {
+            return;
+        }
+        this.setData({ childId: target.id, childName: target.name });
+        context.set({
+            familyId: this.data.familyId,
+            childId: target.id,
+            childName: target.name,
+        });
+    },
+
+    /** 弹层内容区阻止冒泡：catchtap 必须指向具名方法，空串挡不住点击 */
+    noop() {},
 
     onTitleInput(e) {
         this.setData({ title: e.detail.value }, this.refreshCanSubmit);
