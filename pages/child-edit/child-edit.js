@@ -340,7 +340,7 @@ Page({
                 backgroundFocusX: 0.5, backgroundFocusY: 0.5,
                 backgroundStyle: focusStyle(found.src, 0.5, 0.5), imagePicker: null, imageCandidates: [] });
         // 和手机上传一样进焦点选择：两条路径体验统一
-        this.openFocusPicker(isAvatar ? 'avatar' : 'background', found.src);
+        this.openFocusPicker(isAvatar ? 'avatar' : 'background', found.src, true);
     },
 
     /**
@@ -407,23 +407,55 @@ Page({
         if (target === 'avatar') {
             patch.avatarFileId = uploaded.fileId;
             patch.avatarUrl = url;
+            patch.avatarFocusX = 0.5;
+            patch.avatarFocusY = 0.5;
+            patch.avatarStyle = focusStyle(url, 0.5, 0.5);
         } else {
             patch.backgroundFileId = uploaded.fileId;
             patch.backgroundUrl = url;
+            patch.backgroundFocusX = 0.5;
+            patch.backgroundFocusY = 0.5;
+            patch.backgroundStyle = focusStyle(url, 0.5, 0.5);
         }
         this.setData(patch);
-        // 上传成功立刻进焦点选择：新图默认居中，让用户挑展示哪一块
-        this.openFocusPicker(target, url);
+        // 上传成功立刻进全屏焦点选择：新图默认居中，让用户拖到想展示的位置
+        this.openFocusPicker(target, url, true);
     },
 
-    /** 打开焦点选择：新图焦点先重置居中，弹层里拖动标记挑展示区 */
-    openFocusPicker(target, url) {
+    /**
+     * 打开全屏焦点选择。reset=true 是刚换新图（焦点回居中），false 是给现有图重调。
+     * 图片原始尺寸用来把"手指位移"换算成 background-position 百分比：
+     * cover 下可拖范围 = 图片显示尺寸 - 屏幕尺寸；position 越大图片越靠左，所以位移取负号。
+     */
+    openFocusPicker(target, url, reset) {
         const isAvatar = target === 'avatar';
+        if (reset) {
+            this.setData(isAvatar
+                ? { avatarFocusX: 0.5, avatarFocusY: 0.5, avatarStyle: focusStyle(url, 0.5, 0.5) }
+                : { backgroundFocusX: 0.5, backgroundFocusY: 0.5, backgroundStyle: focusStyle(url, 0.5, 0.5) });
+        }
         this.setData({
             focusTarget: target,
             focusX: isAvatar ? this.data.avatarFocusX : this.data.backgroundFocusX,
             focusY: isAvatar ? this.data.avatarFocusY : this.data.backgroundFocusY,
             focusPreviewUrl: url,
+        });
+        this.focusStart = null;
+        this.focusImg = null;
+        wx.getImageInfo({
+            src: url,
+            success: (res) => {
+                // 用户可能已经关掉或换了另一张图，只缓存当前这张的尺寸
+                if (this.data.focusPreviewUrl === url && res.width > 0 && res.height > 0) {
+                    this.focusImg = { w: res.width, h: res.height };
+                }
+            },
+            fail: () => {
+                // 拿不到尺寸（域名未配置等）时给兜底比例，保证拖动仍有反馈
+                if (this.data.focusPreviewUrl === url) {
+                    this.focusImg = isAvatar ? { w: 1000, h: 1000 } : { w: 1440, h: 1000 };
+                }
+            },
         });
     },
 
@@ -438,51 +470,64 @@ Page({
         if (!url) {
             return;
         }
-        this.setData({
-            focusTarget: target,
-            focusX: isAvatar ? this.data.avatarFocusX : this.data.backgroundFocusX,
-            focusY: isAvatar ? this.data.avatarFocusY : this.data.backgroundFocusY,
-            focusPreviewUrl: url,
-        });
+        this.openFocusPicker(target, url, false);
     },
 
-    /**
-     * 触点 → 焦点比例。bounds 来自 touchstart 时缓存的 rect；若首帧还没查到，
-     * 就现场同步兜底：焦点框是 fixed 居中、宽度固定，能用窗口尺寸反推，
-     * 但优先还是 rect——反推只在异步查询没赶上的那一两帧用。
-     */
-    applyFocusTouch(touch) {
+    /** touchstart：记下起点和起始焦点，后面按累计位移换算 */
+    onFocusStart(e) {
+        const touch = e.touches && e.touches[0];
         if (!touch) {
             return;
         }
-        const box = this.focusBox;
-        if (!box) {
+        this.focusStart = {
+            cx: touch.clientX,
+            cy: touch.clientY,
+            fx: this.data.focusX,
+            fy: this.data.focusY,
+        };
+    },
+
+    /**
+     * touchmove：手指往哪拖，图片就往哪走（和微信裁剪头像一致）。
+     * 图片尺寸异步拿到后才换算得准；没拿到时静默等下一帧。
+     */
+    onFocusMove(e) {
+        const touch = e.touches && e.touches[0];
+        const start = this.focusStart;
+        const img = this.focusImg;
+        if (!touch || !start || !img) {
             return;
         }
-        const x = (touch.clientX - box.left) / box.width;
-        const y = (touch.clientY - box.top) / box.height;
+        let win;
+        try {
+            win = wx.getWindowInfo();
+        } catch (err) {
+            win = wx.getSystemInfoSync();
+        }
+        if (!win || !win.windowWidth || !win.windowHeight) {
+            return;
+        }
+        const viewW = win.windowWidth;
+        const viewH = win.windowHeight;
+        const scale = Math.max(viewW / img.w, viewH / img.h);
+        const rangeX = Math.max(0, img.w * scale - viewW);
+        const rangeY = Math.max(0, img.h * scale - viewH);
+        const dx = touch.clientX - start.cx;
+        const dy = touch.clientY - start.cy;
+        // background-position 越大图片越靠左，所以手指右移要减小 position
+        const fx = rangeX > 0 ? start.fx - dx / rangeX : start.fx;
+        const fy = rangeY > 0 ? start.fy - dy / rangeY : start.fy;
         this.setData({
-            focusX: Math.max(0, Math.min(1, x)),
-            focusY: Math.max(0, Math.min(1, y)),
+            focusX: Math.max(0, Math.min(1, fx)),
+            focusY: Math.max(0, Math.min(1, fy)),
         });
     },
 
-    /** touchstart：先查预览框位置（异步），同时用触点即时设一次焦点（点一下也能选） */
-    onFocusBoxReady(e) {
-        wx.createSelectorQuery().in(this).select('#focus-box').boundingClientRect((rect) => {
-            if (rect) {
-                this.focusBox = rect;
-                const touch = e.touches && e.touches[0];
-                if (touch) {
-                    this.applyFocusTouch(touch);
-                }
-            }
-        }).exec();
-    },
-
-    /** touchmove：拖动时持续更新焦点 */
-    onFocusMove(e) {
-        this.applyFocusTouch(e.touches && e.touches[0]);
+    /** 取消：保留已换的图，只放弃这次位置调整 */
+    onCancelFocus() {
+        this.setData({ focusTarget: null, focusPreviewUrl: '' });
+        this.focusStart = null;
+        this.focusImg = null;
     },
 
     /** 完成焦点选择：写回对应图，重算展示 style，关弹层 */
@@ -505,7 +550,8 @@ Page({
             patch.backgroundStyle = focusStyle(this.data.backgroundUrl, this.data.focusX, this.data.focusY);
         }
         this.setData(patch);
-        this.focusBox = null;
+        this.focusStart = null;
+        this.focusImg = null;
     },
 
     onClearImage(e) {

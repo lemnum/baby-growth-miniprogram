@@ -198,27 +198,29 @@
         </view>
     </view>
 
-    <!-- 焦点选择：原图完整显示，拖动十字挑"展示哪一块"（不是裁剪，图不会被切掉）。
-         头像框方、背景框宽幅，与首页实际展示比例一致。点完成才写回焦点。 -->
-    <view wx:if="{{focusTarget}}" class="relation-mask">
-        <view class="focus-sheet" catchtap="noopRelation">
-            <text class="relation-sheet-title">拖动圆点，选展示位置</text>
-            <text class="focus-hint">图片会完整保留，这里只决定首页显示哪一部分</text>
-            <view
-                id="focus-box"
-                class="focus-box {{focusTarget === 'avatar' ? 'focus-box-avatar' : 'focus-box-background'}}"
-                style="background-image: url('{{focusPreviewUrl}}'); background-size: cover; background-position: {{focusX * 100}}% {{focusY * 100}}%"
-                bindtouchstart="onFocusBoxReady"
-                bindtouchmove="onFocusMove"
-            >
-                <view class="focus-cross" style="left: {{focusX * 100}}%; top: {{focusY * 100}}%">
-                    <view class="focus-cross-h" />
-                    <view class="focus-cross-v" />
-                </view>
+    <!-- 焦点选择：全屏铺满图片，手指拖动图片，让要显示的内容对准中央准星。
+         图完整保留不裁剪；只有点"完成"才把焦点写回档案。 -->
+    <view wx:if="{{focusTarget}}" class="focus-mask">
+        <view
+            class="focus-image"
+            style="background-image: url('{{focusPreviewUrl}}'); background-position: {{focusX * 100}}% {{focusY * 100}}%"
+            catchtouchstart="onFocusStart"
+            catchtouchmove="onFocusMove"
+        >
+            <!-- 中央准星固定不动：首页/档案里会显示准星圈住的这一块 -->
+            <view class="focus-reticle">
+                <view class="focus-reticle-ring" />
+                <view class="focus-reticle-h" />
+                <view class="focus-reticle-v" />
             </view>
-            <view class="relation-sheet-actions">
-                <view class="relation-sheet-cancel" bindtap="onConfirmFocus">完成</view>
-            </view>
+        </view>
+        <view class="focus-topbar">
+            <text class="focus-topbar-title">{{focusTarget === 'avatar' ? '调整头像显示位置' : '调整背景显示位置'}}</text>
+            <text class="focus-topbar-sub">拖动图片，让要显示的部分对准中间圆圈</text>
+        </view>
+        <view class="focus-bottombar">
+            <view class="focus-btn focus-btn-cancel" bindtap="onCancelFocus">取消</view>
+            <view class="focus-btn focus-btn-done" bindtap="onConfirmFocus">完成</view>
         </view>
     </view>
 </view>
