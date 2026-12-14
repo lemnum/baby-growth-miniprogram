@@ -458,6 +458,30 @@ Page({
         wx.setNavigationBarTitle({ title: familyName || '宝宝成长日记' });
     },
 
+    /**
+     * 点头像放大查看：只有真设了头像才有图可看，没设（显示首字）时静默不动作。
+     * 头像只有一档原图，没有像日记图那样分 preview/origin，直接 previewImage 即可。
+     */
+    onPreviewAvatar() {
+        const baby = this.data.babies[this.data.currentBabyIndex];
+        if (!baby || !baby.avatar) {
+            return;
+        }
+        wx.previewImage({ urls: [baby.avatar], current: baby.avatar });
+    },
+
+    /**
+     * 点 hero 背景放大查看：背景可能是孩子的图、家庭封面，或空（画默认底图）。
+     * 空的没有图可看，静默返回——和头像同一口径。
+     */
+    onPreviewCover() {
+        const cover = this.data.currentBabyCover;
+        if (!cover) {
+            return;
+        }
+        wx.previewImage({ urls: [cover], current: cover });
+    },
+
     onOpenBabyPicker() {
         if (!this.data.babies.length) {
             return;

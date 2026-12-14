@@ -560,6 +560,16 @@
     background: #e9e9e9;
 }
 
+/* 背景点击层：铺满 hero，放在最底。发布/头像/切换/工具都是它的兄弟节点且 z-index 更高，
+   点在那些控件上不会落到这里；点空白才触发放大查看背景图。 */
+.hero-cover {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
 .hero-bg {
     position: absolute;
     top: 0;
