@@ -33,6 +33,8 @@ Page({
         /** 宝宝列表弹层 / 家庭列表弹层 */
         babyPickerOpen: false,
         familyPickerOpen: false,
+        /** 背景图全屏查看：展开时 hero 上的元素下移淡出 */
+        coverViewerOpen: false,
 
         /** 单列时间轴：每条日记一行，左侧日期 + 年龄，行底一条细线 */
         entries: [],
@@ -471,15 +473,37 @@ Page({
     },
 
     /**
-     * 点 hero 背景放大查看：背景可能是孩子的图、家庭封面，或空（画默认底图）。
-     * 空的没有图可看，静默返回——和头像同一口径。
+     * 点 hero 背景：朋友圈式展开看整张背景图（页面内的全屏查看层，hero 元素同步下移淡出）。
+     * 背景可能是孩子的图、家庭封面，或空（画默认底图）；空的没图可看，静默返回。
+     * 这里不用 wx.previewImage：那是一个独立相机层，做不了"元素下移"的过渡，也不够朋友圈。
      */
-    onPreviewCover() {
+    onExpandCover() {
         const cover = this.data.currentBabyCover;
         if (!cover) {
             return;
         }
-        wx.previewImage({ urls: [cover], current: cover });
+        this.setData({ coverViewerOpen: true });
+    },
+
+    /** 收起全屏背景：点图或下拉都走这一条 */
+    onCloseCoverViewer() {
+        this.setData({ coverViewerOpen: false });
+    },
+
+    /** 下拉手势起点：只记 Y，避免多点时取错手指 */
+    onCoverTouchStart(e) {
+        const touch = e.touches && e.touches[0];
+        this.coverTouchStartY = touch ? touch.clientY : 0;
+    },
+
+    /** 下拉超过 80px 才收起，轻点不误触；上移不动（朋友圈只认下拉） */
+    onCoverTouchEnd(e) {
+        const touch = e.changedTouches && e.changedTouches[0];
+        const startY = this.coverTouchStartY || 0;
+        this.coverTouchStartY = 0;
+        if (touch && touch.clientY - startY > 80) {
+            this.setData({ coverViewerOpen: false });
+        }
     },
 
     onOpenBabyPicker() {

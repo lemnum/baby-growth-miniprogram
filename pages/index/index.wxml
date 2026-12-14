@@ -51,8 +51,8 @@
     <block wx:else>
         <!-- 朋友圈式头部：背景优先孩子的图，没设就落回家庭封面，再没设就画默认底图 -->
         <view class="hero">
-            <!-- 背景 + 遮罩包一层：点背景空白处放大查看；发布/头像/切换/工具都在它上层，互不干扰 -->
-            <view class="hero-cover" bindtap="onPreviewCover">
+            <!-- 背景 + 遮罩包一层：点背景空白处展开看全图；发布/头像/切换/工具都在它上层，互不干扰 -->
+            <view class="hero-cover" bindtap="onExpandCover">
                 <image wx:if="{{currentBabyCover}}" class="hero-bg" src="{{currentBabyCover}}" mode="aspectFill" />
                 <view class="hero-shade" />
             </view>
@@ -60,13 +60,13 @@
             <!-- 冻结家庭：整块隐藏（用户改不了）；没有 diary.post：置灰（家人可以给你开） -->
             <view
                 wx:if="{{writable && !currentBabyPending}}"
-                class="hero-publish {{canPost ? '' : 'hero-publish-off'}}"
+                class="hero-publish {{canPost ? '' : 'hero-publish-off'}} {{coverViewerOpen ? 'hero-el-out' : ''}}"
                 bindtap="onCreatePost"
             >
                 <text class="hero-publish-icon">＋</text>
             </view>
             <!-- 头像点击放大；名字 + 切换箭头那块才是切换入口（点击区域缩到右边） -->
-            <view class="hero-identity">
+            <view class="hero-identity {{coverViewerOpen ? 'hero-el-out' : ''}}">
                 <view class="hero-avatar" bindtap="onPreviewAvatar">
                     <image wx:if="{{babies[currentBabyIndex].avatar}}" class="hero-avatar-img" src="{{babies[currentBabyIndex].avatar}}" mode="aspectFill" />
                     <text wx:else class="hero-avatar-text">{{babies[currentBabyIndex].initial}}</text>
@@ -86,7 +86,7 @@
             </view>
             <!-- 生长记录 / 疫苗接种：从年龄行移到 hero 底部空白带，两个并排入口。
                  两者都是"跟着宝宝走"的工具，不占 tab；点击事件沿用原有函数 -->
-            <view class="hero-tools">
+            <view class="hero-tools {{coverViewerOpen ? 'hero-el-out' : ''}}">
                 <view class="hero-tool" bindtap="onOpenGrowth">
                     <text class="hero-tool-icon">📏</text>
                     <text class="hero-tool-text">生长记录</text>
@@ -217,5 +217,19 @@
             </view>
             <view class="picker-footer" bindtap="onCloseFamilyPicker">取消</view>
         </view>
+    </view>
+
+    <!-- 背景图全屏查看：朋友圈式——点背景展开整张图，hero 上的元素同步下移淡出；点图或下拉收起。
+         不放「换封面」按钮：首页只提供查看，改封面走宝宝档案（child-edit）。 -->
+    <view
+        wx:if="{{coverViewerOpen}}"
+        class="cover-viewer"
+        bindtap="onCloseCoverViewer"
+        bindtouchstart="onCoverTouchStart"
+        bindtouchend="onCoverTouchEnd"
+        catchtouchmove="noop"
+    >
+        <image class="cover-viewer-img" src="{{currentBabyCover}}" mode="aspectFit" />
+        <view class="cover-viewer-hint">点击或下拉关闭</view>
     </view>
 </view>

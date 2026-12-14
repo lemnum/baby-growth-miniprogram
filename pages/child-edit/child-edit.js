@@ -30,6 +30,33 @@ function chooseOneImage() {
     });
 }
 
+/**
+ * 用微信内置裁剪界面按固定比例裁一张图，返回裁剪后的本地临时路径。
+ *
+ * - cropScale 只有固定档：头像 1:1（展示就是方形），背景 4:3（最接近 hero 的宽幅比例）。
+ * - wx.cropImage 不支持 Promise 风格，且基础库 2.26.0 起才有；老版本直接回退原图，
+ *   不阻断上传（裁不了也比传不了强）。
+ * - 用户点取消时 errMsg 带 cancel，按"放弃本次换图"静默处理，不能当成失败提示。
+ *
+ * @returns {Promise<{path?:string, canceled?:boolean}>}
+ */
+function cropImage(src, cropScale) {
+    if (typeof wx.cropImage !== 'function') {
+        return Promise.resolve({ path: src });
+    }
+    return new Promise((resolve) => {
+        wx.cropImage({
+            src,
+            cropScale,
+            success: (res) => resolve({ path: res.tempFilePath || src }),
+            fail: (err) => {
+                const msg = (err && err.errMsg || '').toLowerCase();
+                resolve(msg.indexOf('cancel') >= 0 ? { canceled: true } : { path: src });
+            },
+        });
+    });
+}
+
 const GENDERS = [
     { label: '女孩', value: 'female' },
     { label: '男孩', value: 'male' },
@@ -357,12 +384,22 @@ Page({
             return;
         }
 
+        // 上传前先裁剪：头像方、背景宽幅，避免上传后被 aspectFill 裁掉主体还改不了。
+        // 取消裁剪就是放弃这次换图，静默返回；不支持裁剪的老版本回退原图照常上传。
+        const cropped = await cropImage(
+            picked.tempFilePath,
+            target === 'avatar' ? '1:1' : '4:3'
+        );
+        if (cropped.canceled) {
+            return;
+        }
+
         // 用户可能在上传期间切到另一张候选图；仍按点上传时的目标回填，避免张冠李戴
         this.setData({ imageUploading: true });
         wx.showLoading({ title: '上传中', mask: true });
         let toastText = '';
         try {
-            const result = await api.uploadImage(this.data.familyId, picked.tempFilePath, 'profile');
+            const result = await api.uploadImage(this.data.familyId, cropped.path, 'profile');
             const patch = { imagePicker: null, imageCandidates: [], imageUploading: false };
             if (target === 'avatar') {
                 patch.avatarFileId = result.fileId;

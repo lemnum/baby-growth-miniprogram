@@ -560,6 +560,20 @@
     background: #e9e9e9;
 }
 
+/* 展开看全图时，hero 上的浮层元素一起往下移并淡出，让位给全屏图。
+   过渡写在常态上（不在 .hero-el-out 上），展开与收起两个方向都有动画，不会收起时硬切回弹。 */
+.hero-publish,
+.hero-identity,
+.hero-tools {
+    transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.hero-el-out {
+    opacity: 0;
+    transform: translateY(40rpx);
+    pointer-events: none;
+}
+
 /* 背景点击层：铺满 hero，放在最底。发布/头像/切换/工具都是它的兄弟节点且 z-index 更高，
    点在那些控件上不会落到这里；点空白才触发放大查看背景图。 */
 .hero-cover {
@@ -896,5 +910,35 @@
     border-radius: 16rpx;
     color: #ff8a4c;
     font-size: 28rpx;
+    text-align: center;
+}
+
+/* ---------------------------------------------------------------- 背景图全屏查看 */
+.cover-viewer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000000;
+}
+
+/* aspectFit：完整显示整张背景图（朋友圈点封面看全图的效果），不裁切 */
+.cover-viewer-img {
+    width: 100%;
+    height: 100%;
+}
+
+.cover-viewer-hint {
+    position: absolute;
+    bottom: 64rpx;
+    left: 0;
+    right: 0;
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 24rpx;
     text-align: center;
 }
