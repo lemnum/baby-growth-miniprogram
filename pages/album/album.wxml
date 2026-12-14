@@ -142,7 +142,7 @@
             data-child-id="{{item.id}}"
             bindtap="onPickScope"
         >
-            <image wx:if="{{item.avatar}}" class="scope-avatar" src="{{item.avatar}}" mode="aspectFill" />
+            <view wx:if="{{item.avatar}}" class="scope-avatar" style="{{item.avatarStyle}}"></view>
             <view wx:else class="scope-avatar scope-avatar-all">{{item.name[0]}}</view>
             <view class="scope-who">
                 <text class="scope-name">{{item.name}}的相册</text>

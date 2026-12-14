@@ -1,5 +1,6 @@
 const api = require('../../utils/api');
 const { ageText, initial } = require('../../utils/format');
+const { focusStyle } = require('../../utils/image');
 
 /**
  * 宝宝档案列表：进来先看有哪些孩子，点某一行才到那一屏详情。
@@ -54,6 +55,8 @@ Page({
                 initial: initial(child.name),
                 ageText: ageText(child.birthday),
                 avatar: child.avatarUrl ? api.mediaUrl(child.avatarUrl) : '',
+                avatarStyle: focusStyle(child.avatarUrl ? api.mediaUrl(child.avatarUrl) : '',
+                    child.avatarFocusX, child.avatarFocusY),
                 sortOrder: child.sortOrder,
                 pendingDelete: !!child.pendingDelete,
                 purgeAt: child.purgeAt || null,

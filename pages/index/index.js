@@ -3,6 +3,7 @@ const auth = require('../../utils/auth');
 const context = require('../../utils/context');
 const { ageText, ageAt, dayParts, initial } = require('../../utils/format');
 const { createState, pendingText } = require('../../utils/family');
+const { focusStyle } = require('../../utils/image');
 
 const PAGE_SIZE = 10;
 
@@ -29,6 +30,9 @@ Page({
         currentBabyAge: '',
         /** 孩子背景 → 家庭封面 → 空串（画默认底图），由服务端两列做回落 */
         currentBabyCover: '',
+        /** 按显示焦点拼好的 background style（image 无 object-position，改用 view） */
+        currentBabyCoverStyle: '',
+        currentBabyAvatarStyle: '',
 
         /** 宝宝列表弹层 / 家庭列表弹层 */
         babyPickerOpen: false,
@@ -206,7 +210,14 @@ Page({
                 birthday: child.birthday || '',
                 ageText: ageText(child.birthday),
                 avatar: child.avatarUrl ? api.mediaUrl(child.avatarUrl) : '',
+                avatarStyle: focusStyle(
+                    child.avatarUrl ? api.mediaUrl(child.avatarUrl) : '',
+                    child.avatarFocusX, child.avatarFocusY),
                 background: child.backgroundUrl ? api.mediaUrl(child.backgroundUrl) : '',
+                avatarFocusX: child.avatarFocusX,
+                avatarFocusY: child.avatarFocusY,
+                backgroundFocusX: child.backgroundFocusX,
+                backgroundFocusY: child.backgroundFocusY,
                 pendingDelete: !!child.pendingDelete,
             }));
 
@@ -400,6 +411,15 @@ Page({
             currentBabyCover: baby
                 ? (baby.background || familyCover || '')
                 : (familyCover || ''),
+            // 显示焦点：头像用头像自己的，背景用背景的（回落到家庭封面时焦点恒为 0.5）
+            currentBabyAvatarStyle: baby
+                ? focusStyle(baby.avatar, baby.avatarFocusX, baby.avatarFocusY)
+                : '',
+            currentBabyCoverStyle: focusStyle(
+                baby ? (baby.background || familyCover || '') : (familyCover || ''),
+                baby ? baby.backgroundFocusX : 0.5,
+                baby ? baby.backgroundFocusY : 0.5
+            ),
         };
     },
 

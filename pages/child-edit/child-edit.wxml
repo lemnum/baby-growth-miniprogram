@@ -10,12 +10,13 @@
                  待删除期间同理，只留灰罩与状态。 -->
             <view class="image-head">
                 <view class="image-background">
-                    <image wx:if="{{backgroundUrl}}" class="image-background-img" src="{{backgroundUrl}}" mode="aspectFill" />
+                    <view wx:if="{{backgroundUrl}}" class="image-background-img" style="{{backgroundStyle}}"></view>
                     <view wx:if="{{!pendingDelete && canEdit}}" class="image-background-hint" bindtap="onPickImage" data-target="background">更换背景</view>
+                    <view wx:if="{{backgroundUrl && !pendingDelete && canEdit}}" class="image-focus-hint" bindtap="onAdjustFocus" data-target="background">调整展示位置</view>
                 </view>
                 <view class="image-avatar-row">
                     <view class="image-avatar" bindtap="onPickImage" data-target="avatar">
-                        <image wx:if="{{avatarUrl}}" class="image-avatar-img" src="{{avatarUrl}}" mode="aspectFill" />
+                        <view wx:if="{{avatarUrl}}" class="image-avatar-img" style="{{avatarStyle}}"></view>
                         <text wx:else class="image-avatar-text">{{name ? name[0] : '宝'}}</text>
                         <!-- 待删除的宝宝仍然可看，但头像盖灰罩并写明状态 -->
                         <view wx:if="{{pendingDelete}}" class="image-deleting-mask">
@@ -176,7 +177,7 @@
             <text class="relation-sheet-title">选一张{{imagePicker === 'avatar' ? '头像' : '背景'}}</text>
             <view class="image-upload-entry" bindtap="onUploadImage">
                 <text class="image-upload-title">{{imageUploading ? '上传中…' : '从手机相册 / 拍照上传'}}</text>
-                <text class="image-upload-hint">选完先裁剪，点「保存」才会写进宝宝档案</text>
+                <text class="image-upload-hint">选完可挑展示位置，点「保存」才会写进宝宝档案</text>
             </view>
             <text class="image-album-label">或从家庭相册里挑一张</text>
             <scroll-view wx:if="{{imageCandidates.length > 0}}" class="image-candidates" scroll-y>
@@ -193,6 +194,30 @@
             <text wx:else class="relation-sheet-hint">家庭相册里还没有照片，可以直接从手机上传</text>
             <view class="relation-sheet-actions">
                 <view class="relation-sheet-cancel" bindtap="onCloseImagePicker">取消</view>
+            </view>
+        </view>
+    </view>
+
+    <!-- 焦点选择：原图完整显示，拖动十字挑"展示哪一块"（不是裁剪，图不会被切掉）。
+         头像框方、背景框宽幅，与首页实际展示比例一致。点完成才写回焦点。 -->
+    <view wx:if="{{focusTarget}}" class="relation-mask">
+        <view class="focus-sheet" catchtap="noopRelation">
+            <text class="relation-sheet-title">拖动圆点，选展示位置</text>
+            <text class="focus-hint">图片会完整保留，这里只决定首页显示哪一部分</text>
+            <view
+                id="focus-box"
+                class="focus-box {{focusTarget === 'avatar' ? 'focus-box-avatar' : 'focus-box-background'}}"
+                style="background-image: url('{{focusPreviewUrl}}'); background-size: cover; background-position: {{focusX * 100}}% {{focusY * 100}}%"
+                bindtouchstart="onFocusBoxReady"
+                bindtouchmove="onFocusMove"
+            >
+                <view class="focus-cross" style="left: {{focusX * 100}}%; top: {{focusY * 100}}%">
+                    <view class="focus-cross-h" />
+                    <view class="focus-cross-v" />
+                </view>
+            </view>
+            <view class="relation-sheet-actions">
+                <view class="relation-sheet-cancel" bindtap="onConfirmFocus">完成</view>
             </view>
         </view>
     </view>

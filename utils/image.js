@@ -173,6 +173,33 @@ async function saveToAlbum(url, options) {
  * 放在这里而不是各页面各写一份：发布页和编辑页用的是同一个上传接口，
  * 两份映射一旦漂移，同一个错误在两个页面会显示成两句话。
  */
+/**
+ * 把图片 + 显示焦点拼成 CSS background 样式，供 WXML 的 style 直接用。
+ *
+ * 小程序 image 的 aspectFill 固定取正中，没有 object-position；改用 view 的
+ * background-size:cover + background-position:X% Y% 才是等价的"指定焦点"写法：
+ * X% 让图片的 X% 点对齐容器的 X% 点，0=左、0.5=中、1=右（Y 同理）。
+ *
+ * 焦点缺省按 0.5（居中）处理，与 aspectFill 旧行为一致；url 为空返回空串，
+ * 让调用方据此画占位（文字头像 / 默认底图），而不是渲染一个空背景。
+ *
+ * @param {string} url 绝对图片地址（api.mediaUrl 拼好的）
+ * @param {number} [fx] 横向焦点 0..1
+ * @param {number} [fy] 纵向焦点 0..1
+ * @returns {string} style 片段
+ */
+function focusStyle(url, fx, fy) {
+    if (!url) {
+        return '';
+    }
+    const x = (typeof fx === 'number' && isFinite(fx)) ? fx : 0.5;
+    const y = (typeof fy === 'number' && isFinite(fy)) ? fy : 0.5;
+    const px = (Math.max(0, Math.min(1, x)) * 100).toFixed(2);
+    const py = (Math.max(0, Math.min(1, y)) * 100).toFixed(2);
+    // 单引号包 URL：WXML style 用双引号，且 URL 可能带 query（&）
+    return `background-image: url('${url}'); background-size: cover; background-position: ${px}% ${py}%;`;
+}
+
 function uploadErrorText(err) {
     switch (err && err.code) {
         case 1015:
@@ -190,4 +217,4 @@ function uploadErrorText(err) {
     }
 }
 
-module.exports = { saveToAlbum, uploadErrorText };
+module.exports = { saveToAlbum, uploadErrorText, focusStyle };

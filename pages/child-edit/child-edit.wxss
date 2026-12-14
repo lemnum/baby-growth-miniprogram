@@ -489,3 +489,71 @@
     margin: 0 12rpx 12rpx 0;
     border-radius: 12rpx;
 }
+
+/* ---------------------------------------------------------------- 展示焦点选择 */
+/* 背景区左下角的次级入口：和"更换背景"同层，但位置错开避免重叠 */
+.image-focus-hint {
+    position: absolute;
+    left: 16rpx;
+    bottom: 16rpx;
+    padding: 8rpx 18rpx;
+    border-radius: 999rpx;
+    background: rgba(0, 0, 0, 0.45);
+    color: #ffffff;
+    font-size: 22rpx;
+}
+
+.focus-hint {
+    display: block;
+    margin: -8rpx 0 24rpx;
+    color: #999999;
+    font-size: 22rpx;
+    line-height: 1.5;
+}
+
+/* 焦点框：封面用与首页一致的宽幅（约 1.44:1），头像用正方 */
+.focus-box {
+    position: relative;
+    width: 100%;
+    margin-bottom: 24rpx;
+    border-radius: 16rpx;
+    overflow: hidden;
+    background-color: #f1f1f1;
+    background-repeat: no-repeat;
+}
+
+.focus-box-avatar {
+    height: 0;
+    padding-bottom: 100%;
+}
+
+.focus-box-background {
+    height: 0;
+    padding-bottom: 69.4%;
+}
+
+/* 焦点十字：圆点 + 横竖线，落在焦点百分比处。transform 让圆心正对坐标 */
+.focus-cross {
+    position: absolute;
+    width: 0;
+    height: 0;
+    transform: translate(-50%, -50%);
+}
+
+.focus-cross-h {
+    position: absolute;
+    left: -24rpx;
+    top: -1rpx;
+    width: 48rpx;
+    height: 2rpx;
+    background: rgba(255, 255, 255, 0.9);
+}
+
+.focus-cross-v {
+    position: absolute;
+    left: -1rpx;
+    top: -24rpx;
+    width: 2rpx;
+    height: 48rpx;
+    background: rgba(255, 255, 255, 0.9);
+}

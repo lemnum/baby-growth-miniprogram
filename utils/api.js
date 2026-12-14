@@ -119,6 +119,11 @@ function updateChild(familyId, childId, child) {
             // 整包提交：不带上就等于把图和背景清空，即使是"这次只改名字"
             avatarFileId: child.avatarFileId == null ? null : child.avatarFileId,
             backgroundFileId: child.backgroundFileId == null ? null : child.backgroundFileId,
+            // 显示焦点（0..1）：图没换也要带上，否则整包提交会把焦点重置成居中
+            avatarFocusX: child.avatarFocusX,
+            avatarFocusY: child.avatarFocusY,
+            backgroundFocusX: child.backgroundFocusX,
+            backgroundFocusY: child.backgroundFocusY,
         },
     });
 }

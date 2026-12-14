@@ -174,6 +174,8 @@ Page({
                 id: child.id,
                 name: child.name,
                 avatar: child.avatarUrl ? api.mediaUrl(child.avatarUrl) : '',
+                avatarStyle: image.focusStyle(child.avatarUrl ? api.mediaUrl(child.avatarUrl) : '',
+                    child.avatarFocusX, child.avatarFocusY),
             }));
             this.setData({ babies });
         } catch (err) {

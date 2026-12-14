@@ -53,7 +53,7 @@
         <view class="hero">
             <!-- 背景 + 遮罩包一层：点背景空白处展开看全图；发布/头像/切换/工具都在它上层，互不干扰 -->
             <view class="hero-cover" bindtap="onExpandCover">
-                <image wx:if="{{currentBabyCover}}" class="hero-bg" src="{{currentBabyCover}}" mode="aspectFill" />
+                <view wx:if="{{currentBabyCover}}" class="hero-bg" style="{{currentBabyCoverStyle}}"></view>
                 <view class="hero-shade" />
             </view>
             <!-- 右上：发布日记 -->
@@ -68,7 +68,7 @@
             <!-- 头像点击放大；名字 + 切换箭头那块才是切换入口（点击区域缩到右边） -->
             <view class="hero-identity {{coverViewerOpen ? 'hero-el-out' : ''}}">
                 <view class="hero-avatar" bindtap="onPreviewAvatar">
-                    <image wx:if="{{babies[currentBabyIndex].avatar}}" class="hero-avatar-img" src="{{babies[currentBabyIndex].avatar}}" mode="aspectFill" />
+                    <view wx:if="{{babies[currentBabyIndex].avatar}}" class="hero-avatar-img" style="{{babies[currentBabyIndex].avatarStyle}}"></view>
                     <text wx:else class="hero-avatar-text">{{babies[currentBabyIndex].initial}}</text>
                     <view wx:if="{{currentBabyPending}}" class="hero-deleting-mask">
                         <text class="hero-deleting-text">删除中</text>
@@ -181,7 +181,7 @@
                 bindtap="onPickBaby"
             >
                 <view class="picker-avatar">
-                    <image wx:if="{{item.avatar}}" class="picker-avatar-img" src="{{item.avatar}}" mode="aspectFill" />
+                    <view wx:if="{{item.avatar}}" class="picker-avatar-img" style="{{item.avatarStyle}}"></view>
                     <text wx:else class="picker-avatar-text">{{item.initial}}</text>
                     <view wx:if="{{item.pendingDelete}}" class="hero-deleting-mask">
                         <text class="hero-deleting-text">删除中</text>

@@ -1,5 +1,6 @@
 const api = require('../../utils/api');
 const privacy = require('../../utils/privacy');
+const { focusStyle } = require('../../utils/image');
 
 /**
  * 上传图片失败的文案。这里不复用发布页的映射：3007 在发布页是"没发日记权限"，
@@ -26,33 +27,6 @@ function chooseOneImage() {
             sourceType: ['album', 'camera'],
             success: (res) => resolve((res.tempFiles || [])[0] || null),
             fail: reject,
-        });
-    });
-}
-
-/**
- * 用微信内置裁剪界面按固定比例裁一张图，返回裁剪后的本地临时路径。
- *
- * - cropScale 只有固定档：头像 1:1（展示就是方形），背景 4:3（最接近 hero 的宽幅比例）。
- * - wx.cropImage 不支持 Promise 风格，且基础库 2.26.0 起才有；老版本直接回退原图，
- *   不阻断上传（裁不了也比传不了强）。
- * - 用户点取消时 errMsg 带 cancel，按"放弃本次换图"静默处理，不能当成失败提示。
- *
- * @returns {Promise<{path?:string, canceled?:boolean}>}
- */
-function cropImage(src, cropScale) {
-    if (typeof wx.cropImage !== 'function') {
-        return Promise.resolve({ path: src });
-    }
-    return new Promise((resolve) => {
-        wx.cropImage({
-            src,
-            cropScale,
-            success: (res) => resolve({ path: res.tempFilePath || src }),
-            fail: (err) => {
-                const msg = (err && err.errMsg || '').toLowerCase();
-                resolve(msg.indexOf('cancel') >= 0 ? { canceled: true } : { path: src });
-            },
         });
     });
 }
@@ -169,13 +143,25 @@ Page({
         /** 头像与背景：来自相册已有照片，整包随档案一起提交 */
         avatarFileId: null,
         avatarUrl: '',
+        avatarStyle: '',
         backgroundFileId: null,
         backgroundUrl: '',
+        backgroundStyle: '',
+        /** 显示焦点（0..1）：图完整保留，只记展示哪一块；换图时重置为 0.5 */
+        avatarFocusX: 0.5,
+        avatarFocusY: 0.5,
+        backgroundFocusX: 0.5,
+        backgroundFocusY: 0.5,
         /** null 关闭；'avatar' | 'background' 打开对应选图弹层 */
         imagePicker: null,
         imageCandidates: [],
         /** 本地图片上传中：禁止重复点，也不让弹层被误关 */
         imageUploading: false,
+        /** 焦点选择弹层：选完图后调整展示区。focusTarget = 'avatar' | 'background' */
+        focusTarget: null,
+        focusX: 0.5,
+        focusY: 0.5,
+        focusPreviewUrl: '',
 
         /** [{ memberId, name, role, relation, mine, editable }] */
         relations: [],
@@ -264,8 +250,16 @@ Page({
             canCancelDelete: !!detail.canCancelDelete,
             avatarFileId: detail.avatarFileId == null ? null : detail.avatarFileId,
             avatarUrl: detail.avatarUrl ? api.mediaUrl(detail.avatarUrl) : '',
+            avatarStyle: focusStyle(detail.avatarUrl ? api.mediaUrl(detail.avatarUrl) : '',
+                detail.avatarFocusX, detail.avatarFocusY),
+            avatarFocusX: detail.avatarFocusX == null ? 0.5 : detail.avatarFocusX,
+            avatarFocusY: detail.avatarFocusY == null ? 0.5 : detail.avatarFocusY,
             backgroundFileId: detail.backgroundFileId == null ? null : detail.backgroundFileId,
             backgroundUrl: detail.backgroundUrl ? api.mediaUrl(detail.backgroundUrl) : '',
+            backgroundStyle: focusStyle(detail.backgroundUrl ? api.mediaUrl(detail.backgroundUrl) : '',
+                detail.backgroundFocusX, detail.backgroundFocusY),
+            backgroundFocusX: detail.backgroundFocusX == null ? 0.5 : detail.backgroundFocusX,
+            backgroundFocusY: detail.backgroundFocusY == null ? 0.5 : detail.backgroundFocusY,
             relations: (detail.relations || []).map((item) => ({
                 memberId: item.memberId,
                 // 建号时 nickname 是空串，给个兜底称呼；不暴露 userId
@@ -340,8 +334,13 @@ Page({
         }
         const isAvatar = this.data.imagePicker === 'avatar';
         this.setData(isAvatar
-            ? { avatarFileId: found.fileId, avatarUrl: found.src, imagePicker: null, imageCandidates: [] }
-            : { backgroundFileId: found.fileId, backgroundUrl: found.src, imagePicker: null, imageCandidates: [] });
+            ? { avatarFileId: found.fileId, avatarUrl: found.src, avatarFocusX: 0.5, avatarFocusY: 0.5,
+                avatarStyle: focusStyle(found.src, 0.5, 0.5), imagePicker: null, imageCandidates: [] }
+            : { backgroundFileId: found.fileId, backgroundUrl: found.src,
+                backgroundFocusX: 0.5, backgroundFocusY: 0.5,
+                backgroundStyle: focusStyle(found.src, 0.5, 0.5), imagePicker: null, imageCandidates: [] });
+        // 和手机上传一样进焦点选择：两条路径体验统一
+        this.openFocusPicker(isAvatar ? 'avatar' : 'background', found.src);
     },
 
     /**
@@ -384,43 +383,129 @@ Page({
             return;
         }
 
-        // 上传前先裁剪：头像方、背景宽幅，避免上传后被 aspectFill 裁掉主体还改不了。
-        // 取消裁剪就是放弃这次换图，静默返回；不支持裁剪的老版本回退原图照常上传。
-        const cropped = await cropImage(
-            picked.tempFilePath,
-            target === 'avatar' ? '1:1' : '4:3'
-        );
-        if (cropped.canceled) {
-            return;
-        }
-
-        // 用户可能在上传期间切到另一张候选图；仍按点上传时的目标回填，避免张冠李戴
+        // 用户可能在上传期间切到另一张候选图；仍按点上传时的目标回填，避免张冠李戴。
+        // 原图整张上传，不裁剪——展示哪块由后面的焦点选择决定。
         this.setData({ imageUploading: true });
         wx.showLoading({ title: '上传中', mask: true });
-        let toastText = '';
+        let errorText = '';
+        let uploaded;
         try {
-            const result = await api.uploadImage(this.data.familyId, cropped.path, 'profile');
-            const patch = { imagePicker: null, imageCandidates: [], imageUploading: false };
-            if (target === 'avatar') {
-                patch.avatarFileId = result.fileId;
-                patch.avatarUrl = api.mediaUrl(result.url);
-            } else {
-                patch.backgroundFileId = result.fileId;
-                patch.backgroundUrl = api.mediaUrl(result.url);
-            }
-            this.setData(patch);
-            toastText = '已上传，点保存生效';
+            uploaded = await api.uploadImage(this.data.familyId, picked.tempFilePath, 'profile');
         } catch (err) {
+            errorText = uploadImageErrorText(err);
             this.setData({ imageUploading: false });
-            toastText = uploadImageErrorText(err);
         } finally {
-            // showLoading 与 showToast 共用同一层浮层：必须先收 loading 再弹提示，
-            // 否则用户只会看到转圈消失、看不到失败原因
+            // 必须先收 loading 再弹 toast：两者共用浮层，否则只看到转圈消失
             wx.hideLoading();
         }
-        if (toastText) {
-            wx.showToast({ title: toastText, icon: 'none' });
+        if (errorText) {
+            wx.showToast({ title: errorText, icon: 'none' });
+            return;
         }
+        const url = api.mediaUrl(uploaded.url);
+        const patch = { imagePicker: null, imageCandidates: [], imageUploading: false };
+        if (target === 'avatar') {
+            patch.avatarFileId = uploaded.fileId;
+            patch.avatarUrl = url;
+        } else {
+            patch.backgroundFileId = uploaded.fileId;
+            patch.backgroundUrl = url;
+        }
+        this.setData(patch);
+        // 上传成功立刻进焦点选择：新图默认居中，让用户挑展示哪一块
+        this.openFocusPicker(target, url);
+    },
+
+    /** 打开焦点选择：新图焦点先重置居中，弹层里拖动标记挑展示区 */
+    openFocusPicker(target, url) {
+        const isAvatar = target === 'avatar';
+        this.setData({
+            focusTarget: target,
+            focusX: isAvatar ? this.data.avatarFocusX : this.data.backgroundFocusX,
+            focusY: isAvatar ? this.data.avatarFocusY : this.data.backgroundFocusY,
+            focusPreviewUrl: url,
+        });
+    },
+
+    /** 给已选的图重新调展示位置：沿用当前焦点，不重置 */
+    onAdjustFocus(e) {
+        if (this.data.pendingDelete || (this.data.editing && !this.data.canEdit)) {
+            return;
+        }
+        const target = e.currentTarget.dataset.target;
+        const isAvatar = target === 'avatar';
+        const url = isAvatar ? this.data.avatarUrl : this.data.backgroundUrl;
+        if (!url) {
+            return;
+        }
+        this.setData({
+            focusTarget: target,
+            focusX: isAvatar ? this.data.avatarFocusX : this.data.backgroundFocusX,
+            focusY: isAvatar ? this.data.avatarFocusY : this.data.backgroundFocusY,
+            focusPreviewUrl: url,
+        });
+    },
+
+    /**
+     * 触点 → 焦点比例。bounds 来自 touchstart 时缓存的 rect；若首帧还没查到，
+     * 就现场同步兜底：焦点框是 fixed 居中、宽度固定，能用窗口尺寸反推，
+     * 但优先还是 rect——反推只在异步查询没赶上的那一两帧用。
+     */
+    applyFocusTouch(touch) {
+        if (!touch) {
+            return;
+        }
+        const box = this.focusBox;
+        if (!box) {
+            return;
+        }
+        const x = (touch.clientX - box.left) / box.width;
+        const y = (touch.clientY - box.top) / box.height;
+        this.setData({
+            focusX: Math.max(0, Math.min(1, x)),
+            focusY: Math.max(0, Math.min(1, y)),
+        });
+    },
+
+    /** touchstart：先查预览框位置（异步），同时用触点即时设一次焦点（点一下也能选） */
+    onFocusBoxReady(e) {
+        wx.createSelectorQuery().in(this).select('#focus-box').boundingClientRect((rect) => {
+            if (rect) {
+                this.focusBox = rect;
+                const touch = e.touches && e.touches[0];
+                if (touch) {
+                    this.applyFocusTouch(touch);
+                }
+            }
+        }).exec();
+    },
+
+    /** touchmove：拖动时持续更新焦点 */
+    onFocusMove(e) {
+        this.applyFocusTouch(e.touches && e.touches[0]);
+    },
+
+    /** 完成焦点选择：写回对应图，重算展示 style，关弹层 */
+    onConfirmFocus() {
+        const target = this.data.focusTarget;
+        if (!target) {
+            return;
+        }
+        const patch = {
+            focusTarget: null,
+            focusPreviewUrl: '',
+        };
+        if (target === 'avatar') {
+            patch.avatarFocusX = this.data.focusX;
+            patch.avatarFocusY = this.data.focusY;
+            patch.avatarStyle = focusStyle(this.data.avatarUrl, this.data.focusX, this.data.focusY);
+        } else {
+            patch.backgroundFocusX = this.data.focusX;
+            patch.backgroundFocusY = this.data.focusY;
+            patch.backgroundStyle = focusStyle(this.data.backgroundUrl, this.data.focusX, this.data.focusY);
+        }
+        this.setData(patch);
+        this.focusBox = null;
     },
 
     onClearImage(e) {
@@ -433,8 +518,9 @@ Page({
         }
         const target = e.currentTarget.dataset.target;
         this.setData(target === 'avatar'
-            ? { avatarFileId: null, avatarUrl: '' }
-            : { backgroundFileId: null, backgroundUrl: '' });
+            ? { avatarFileId: null, avatarUrl: '', avatarStyle: '', avatarFocusX: 0.5, avatarFocusY: 0.5 }
+            : { backgroundFileId: null, backgroundUrl: '', backgroundStyle: '',
+                backgroundFocusX: 0.5, backgroundFocusY: 0.5 });
     },
 
     async onSubmit() {
@@ -464,6 +550,10 @@ Page({
             // 两种方式都会先上传拿到 fileId，这里只是引用它；整包提交时不能漏
             avatarFileId: this.data.avatarFileId,
             backgroundFileId: this.data.backgroundFileId,
+            avatarFocusX: this.data.avatarFocusX,
+            avatarFocusY: this.data.avatarFocusY,
+            backgroundFocusX: this.data.backgroundFocusX,
+            backgroundFocusY: this.data.backgroundFocusY,
         };
 
         this.setData({ submitting: true });
