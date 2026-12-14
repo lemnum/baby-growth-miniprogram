@@ -208,14 +208,7 @@
     <!-- 取景框：框的比例就是最终展示比例（头像 1:1、背景同首页头图），
          框里看到的就是首页/相册里会显示的那一块——所见即所得。
          图完整保留不裁剪；框外压暗，双指可放大看清细节；点"完成"才写回档案。 -->
-    <view
-        wx:if="{{focusTarget}}"
-        class="focus-stage"
-        catchtouchstart="onFocusStart"
-        catchtouchmove="onFocusMove"
-        catchtouchend="onFocusEnd"
-        catchtouchcancel="onFocusEnd"
-    >
+    <view wx:if="{{focusTarget}}" class="focus-stage">
         <image
             wx:if="{{focusBaseW}}"
             class="focus-image"
@@ -228,6 +221,15 @@
         <view class="focus-scrim" style="top:{{focusWinTop + focusWinH}}px;bottom:0" />
         <!-- 取景框描边：只画边，不裁图 -->
         <view class="focus-window" style="top:{{focusWinTop}}px;height:{{focusWinH}}px" />
+        <!-- 手势层单独一层、压在按钮下面：拖图/缩放只在这里吃触摸，
+             不能用 catch 绑在整屏容器上，否则会把"取消/完成"的 tap 一起吞掉 -->
+        <view
+            class="focus-gesture"
+            catchtouchstart="onFocusStart"
+            catchtouchmove="onFocusMove"
+            catchtouchend="onFocusEnd"
+            catchtouchcancel="onFocusEnd"
+        />
         <view class="focus-topbar">
             <text class="focus-topbar-title">{{focusTarget === 'avatar' ? '调整头像显示位置' : '调整背景显示位置'}}</text>
             <text class="focus-topbar-sub">框内就是最终效果：拖动选位置，双指可放大</text>

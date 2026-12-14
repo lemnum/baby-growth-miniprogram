@@ -549,6 +549,15 @@
     pointer-events: none;
 }
 
+/* 手势层：整屏透明层，专门接拖图/双指缩放；在按钮之下，不抢按钮的点击 */
+.focus-gesture {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
 /* 顶部说明 / 底部按钮：渐变叠加在图上，不挡中间拖图区 */
 .focus-topbar {
     position: absolute;
@@ -586,6 +595,8 @@
     padding: 64rpx 40rpx 64rpx;
     background: linear-gradient(to top, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0));
     box-sizing: border-box;
+    /* 只有按钮自己接触摸，其余渐变区放行给手势层 */
+    pointer-events: none;
 }
 
 .focus-btn {
@@ -595,6 +606,7 @@
     font-size: 30rpx;
     line-height: 88rpx;
     text-align: center;
+    pointer-events: auto;
 }
 
 .focus-btn-cancel {
