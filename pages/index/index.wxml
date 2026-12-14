@@ -52,7 +52,7 @@
         <!-- 朋友圈式头部：背景优先孩子的图，没设就落回家庭封面，再没设就画默认底图 -->
         <view class="hero">
             <!-- 背景 + 遮罩包一层：点背景空白处展开看全图；发布/头像/切换/工具都在它上层，互不干扰 -->
-            <view class="hero-cover" bindtap="onExpandCover">
+            <view class="hero-cover" bindtap="onExpandCover" bindlongpress="onSaveCover">
                 <view wx:if="{{currentBabyCover}}" class="hero-bg" style="{{currentBabyCoverStyle}}"></view>
                 <view class="hero-shade" />
             </view>
@@ -229,7 +229,7 @@
         bindtouchend="onCoverTouchEnd"
         catchtouchmove="noop"
     >
-        <image class="cover-viewer-img" src="{{currentBabyCover}}" mode="aspectFit" />
-        <view class="cover-viewer-hint">点击或下拉关闭</view>
+        <image class="cover-viewer-img" src="{{currentBabyCover}}" mode="aspectFit" bindlongpress="onSaveCover" />
+        <view class="cover-viewer-hint">长按保存 · 点击或下拉关闭</view>
     </view>
 </view>
