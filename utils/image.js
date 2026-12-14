@@ -188,16 +188,36 @@ async function saveToAlbum(url, options) {
  * @param {number} [fy] 纵向焦点 0..1
  * @returns {string} style 片段
  */
-function focusStyle(url, fx, fy) {
+/**
+ * 把「图地址 + 焦点 + 缩放」拼成展示层的 inline style。
+ *
+ * 语义：
+ * - background-size: cover —— 铺满容器，等价于旧版 image mode="aspectFill"；
+ * - background-position: X% Y% —— 图片的 X% 点对齐容器的 X% 点，即焦点落在这里；
+ * - transform: scale(z) + transform-origin: X% Y% —— 围绕焦点放大，焦点处内容不动。
+ *
+ * 三者组合出的可视区域，和档案页取景框里框住的那块严格一致（取景框用的就是同一份参数），
+ * 所以选图时看到的就是首页/相册里会显示的样子。
+ *
+ * 容器必须 overflow: hidden，否则放大后的背景会溢出到相邻元素上。
+ * zoom 缺失或非法按 1（纯 cover，和加缩放之前的行为一致）。
+ */
+function focusStyle(url, fx, fy, zoom) {
     if (!url) {
         return '';
     }
     const x = (typeof fx === 'number' && isFinite(fx)) ? fx : 0.5;
     const y = (typeof fy === 'number' && isFinite(fy)) ? fy : 0.5;
+    const z = (typeof zoom === 'number' && isFinite(zoom)) ? zoom : 1;
     const px = (Math.max(0, Math.min(1, x)) * 100).toFixed(2);
     const py = (Math.max(0, Math.min(1, y)) * 100).toFixed(2);
     // 单引号包 URL：WXML style 用双引号，且 URL 可能带 query（&）
-    return `background-image: url('${url}'); background-size: cover; background-position: ${px}% ${py}%;`;
+    let style = `background-image: url('${url}'); background-size: cover; background-position: ${px}% ${py}%;`;
+    const scale = Math.max(1, Math.min(4, z));
+    if (scale > 1.0001) {
+        style += ` transform: scale(${scale.toFixed(3)}); transform-origin: ${px}% ${py}%;`;
+    }
+    return style;
 }
 
 function uploadErrorText(err) {

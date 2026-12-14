@@ -3,6 +3,14 @@ const privacy = require('../../utils/privacy');
 const { focusStyle } = require('../../utils/image');
 
 /**
+ * 首页头图的宽高比：hero 高 520rpx、宽 = 屏宽（750rpx 设计宽）→ 750:520。
+ * 背景取景框用同一比例，框里看到的就是首页会显示的那一块。
+ */
+const HERO_ASPECT = 750 / 520;
+/** 取景框允许的最大放大倍率：再大就是马赛克，没有意义 */
+const MAX_ZOOM = 4;
+
+/**
  * 上传图片失败的文案。这里不复用发布页的映射：3007 在发布页是"没发日记权限"，
  * 在档案页其实是"没有图片上传权限"，两句话不能混用。
  */
@@ -152,16 +160,31 @@ Page({
         avatarFocusY: 0.5,
         backgroundFocusX: 0.5,
         backgroundFocusY: 0.5,
+        /** 显示倍率（相对 cover 铺满 = 1）：换图时重置为 1 */
+        avatarZoom: 1,
+        backgroundZoom: 1,
         /** null 关闭；'avatar' | 'background' 打开对应选图弹层 */
         imagePicker: null,
         imageCandidates: [],
         /** 本地图片上传中：禁止重复点，也不让弹层被误关 */
         imageUploading: false,
-        /** 焦点选择弹层：选完图后调整展示区。focusTarget = 'avatar' | 'background' */
+        /**
+         * 取景框弹层：选完图后调整展示区。focusTarget = 'avatar' | 'background'
+         * 框的比例就是展示比例（头像 1:1、背景同首页头图），框里的样子就是最终效果。
+         */
         focusTarget: null,
         focusX: 0.5,
         focusY: 0.5,
+        focusZoom: 1,
         focusPreviewUrl: '',
+        /** 取景框几何（px）：框宽高、框顶、图片基准尺寸（cover 铺满那档）、图片位移 */
+        focusWinW: 0,
+        focusWinH: 0,
+        focusWinTop: 0,
+        focusBaseW: 0,
+        focusBaseH: 0,
+        focusImgX: 0,
+        focusImgY: 0,
 
         /** [{ memberId, name, role, relation, mine, editable }] */
         relations: [],
@@ -251,15 +274,17 @@ Page({
             avatarFileId: detail.avatarFileId == null ? null : detail.avatarFileId,
             avatarUrl: detail.avatarUrl ? api.mediaUrl(detail.avatarUrl) : '',
             avatarStyle: focusStyle(detail.avatarUrl ? api.mediaUrl(detail.avatarUrl) : '',
-                detail.avatarFocusX, detail.avatarFocusY),
+                detail.avatarFocusX, detail.avatarFocusY, detail.avatarZoom),
             avatarFocusX: detail.avatarFocusX == null ? 0.5 : detail.avatarFocusX,
             avatarFocusY: detail.avatarFocusY == null ? 0.5 : detail.avatarFocusY,
+            avatarZoom: detail.avatarZoom == null ? 1 : detail.avatarZoom,
             backgroundFileId: detail.backgroundFileId == null ? null : detail.backgroundFileId,
             backgroundUrl: detail.backgroundUrl ? api.mediaUrl(detail.backgroundUrl) : '',
             backgroundStyle: focusStyle(detail.backgroundUrl ? api.mediaUrl(detail.backgroundUrl) : '',
-                detail.backgroundFocusX, detail.backgroundFocusY),
+                detail.backgroundFocusX, detail.backgroundFocusY, detail.backgroundZoom),
             backgroundFocusX: detail.backgroundFocusX == null ? 0.5 : detail.backgroundFocusX,
             backgroundFocusY: detail.backgroundFocusY == null ? 0.5 : detail.backgroundFocusY,
+            backgroundZoom: detail.backgroundZoom == null ? 1 : detail.backgroundZoom,
             relations: (detail.relations || []).map((item) => ({
                 memberId: item.memberId,
                 // 建号时 nickname 是空串，给个兜底称呼；不暴露 userId
@@ -335,10 +360,12 @@ Page({
         const isAvatar = this.data.imagePicker === 'avatar';
         this.setData(isAvatar
             ? { avatarFileId: found.fileId, avatarUrl: found.src, avatarFocusX: 0.5, avatarFocusY: 0.5,
-                avatarStyle: focusStyle(found.src, 0.5, 0.5), imagePicker: null, imageCandidates: [] }
+                avatarZoom: 1, avatarStyle: focusStyle(found.src, 0.5, 0.5, 1),
+                imagePicker: null, imageCandidates: [] }
             : { backgroundFileId: found.fileId, backgroundUrl: found.src,
-                backgroundFocusX: 0.5, backgroundFocusY: 0.5,
-                backgroundStyle: focusStyle(found.src, 0.5, 0.5), imagePicker: null, imageCandidates: [] });
+                backgroundFocusX: 0.5, backgroundFocusY: 0.5, backgroundZoom: 1,
+                backgroundStyle: focusStyle(found.src, 0.5, 0.5, 1),
+                imagePicker: null, imageCandidates: [] });
         // 和手机上传一样进焦点选择：两条路径体验统一
         this.openFocusPicker(isAvatar ? 'avatar' : 'background', found.src, true);
     },
@@ -409,13 +436,15 @@ Page({
             patch.avatarUrl = url;
             patch.avatarFocusX = 0.5;
             patch.avatarFocusY = 0.5;
-            patch.avatarStyle = focusStyle(url, 0.5, 0.5);
+            patch.avatarZoom = 1;
+            patch.avatarStyle = focusStyle(url, 0.5, 0.5, 1);
         } else {
             patch.backgroundFileId = uploaded.fileId;
             patch.backgroundUrl = url;
             patch.backgroundFocusX = 0.5;
             patch.backgroundFocusY = 0.5;
-            patch.backgroundStyle = focusStyle(url, 0.5, 0.5);
+            patch.backgroundZoom = 1;
+            patch.backgroundStyle = focusStyle(url, 0.5, 0.5, 1);
         }
         this.setData(patch);
         // 上传成功立刻进全屏焦点选择：新图默认居中，让用户拖到想展示的位置
@@ -423,43 +452,100 @@ Page({
     },
 
     /**
-     * 打开全屏焦点选择。reset=true 是刚换新图（焦点回居中），false 是给现有图重调。
-     * 图片原始尺寸用来把"手指位移"换算成 background-position 百分比：
-     * cover 下可拖范围 = 图片显示尺寸 - 屏幕尺寸；position 越大图片越靠左，所以位移取负号。
+     * 打开取景框。reset=true 是刚换新图（焦点回居中、倍率回 1），false 是给现有图重调。
+     *
+     * 框的比例就是最终展示比例（头像 1:1，背景同首页头图 750:520），
+     * 所以框里看到的就是首页/相册里会显示的那一块——所见即所得。
+     * 图片先按 cover 铺满框作为倍率 1 的基准，再叠加 transform 缩放；
+     * 用户拖动/双指改变的是图片在框内的位移与倍率，完成时换算回 (焦点, 倍率) 存库。
      */
     openFocusPicker(target, url, reset) {
         const isAvatar = target === 'avatar';
         if (reset) {
             this.setData(isAvatar
-                ? { avatarFocusX: 0.5, avatarFocusY: 0.5, avatarStyle: focusStyle(url, 0.5, 0.5) }
-                : { backgroundFocusX: 0.5, backgroundFocusY: 0.5, backgroundStyle: focusStyle(url, 0.5, 0.5) });
+                ? { avatarFocusX: 0.5, avatarFocusY: 0.5, avatarZoom: 1,
+                    avatarStyle: focusStyle(url, 0.5, 0.5, 1) }
+                : { backgroundFocusX: 0.5, backgroundFocusY: 0.5, backgroundZoom: 1,
+                    backgroundStyle: focusStyle(url, 0.5, 0.5, 1) });
         }
+
+        let win;
+        try {
+            win = wx.getWindowInfo();
+        } catch (err) {
+            win = wx.getSystemInfoSync();
+        }
+        const winW = (win && win.windowWidth) || 375;
+        const winH = (win && win.windowHeight) || 667;
+        // 背景框和首页头图同比例；头像框正方形
+        const boxH = isAvatar ? winW : winW / HERO_ASPECT;
+
         this.setData({
             focusTarget: target,
             focusX: isAvatar ? this.data.avatarFocusX : this.data.backgroundFocusX,
             focusY: isAvatar ? this.data.avatarFocusY : this.data.backgroundFocusY,
+            focusZoom: isAvatar ? this.data.avatarZoom : this.data.backgroundZoom,
             focusPreviewUrl: url,
+            focusWinW: winW,
+            focusWinH: boxH,
+            focusWinTop: Math.max(0, (winH - boxH) / 2),
+            focusBaseW: 0,
+            focusBaseH: 0,
+            focusImgX: 0,
+            focusImgY: 0,
         });
-        this.focusStart = null;
-        this.focusImg = null;
+        this.focusGesture = null;
+        // 原始尺寸用来算 cover 基准尺寸；拿不到（域名未配置等）就给兜底比例，
+        // 保证拖动仍有反馈，不会整个弹层变成拖不动。
         wx.getImageInfo({
             src: url,
             success: (res) => {
-                // 用户可能已经关掉或换了另一张图，只缓存当前这张的尺寸
-                if (this.data.focusPreviewUrl === url && res.width > 0 && res.height > 0) {
-                    this.focusImg = { w: res.width, h: res.height };
+                if (this.data.focusPreviewUrl !== url) {
+                    return;
+                }
+                if (res.width > 0 && res.height > 0) {
+                    this.applyFocusBase(res.width, res.height);
+                } else {
+                    this.applyFocusBase(isAvatar ? 1000 : 1440, 1000);
                 }
             },
             fail: () => {
-                // 拿不到尺寸（域名未配置等）时给兜底比例，保证拖动仍有反馈
                 if (this.data.focusPreviewUrl === url) {
-                    this.focusImg = isAvatar ? { w: 1000, h: 1000 } : { w: 1440, h: 1000 };
+                    this.applyFocusBase(isAvatar ? 1000 : 1440, 1000);
                 }
             },
         });
     },
 
-    /** 给已选的图重新调展示位置：沿用当前焦点，不重置 */
+    /** 用图片原始尺寸算出 cover 基准尺寸，并把已存的焦点/倍率还原成图片位移 */
+    applyFocusBase(iw, ih) {
+        const winW = this.data.focusWinW;
+        const winH = this.data.focusWinH;
+        if (!winW || !winH) {
+            return;
+        }
+        const cover = Math.max(winW / iw, winH / ih);
+        const baseW = iw * cover;
+        const baseH = ih * cover;
+        const z = this.data.focusZoom;
+        this.setData({
+            focusBaseW: baseW,
+            focusBaseH: baseH,
+            // 焦点 p 的含义是"图片可移动余量里的百分比"：位移 = -p × 余量
+            focusImgX: this.clampPan(-this.data.focusX * (baseW * z - winW), baseW * z - winW),
+            focusImgY: this.clampPan(-this.data.focusY * (baseH * z - winH), baseH * z - winH),
+        });
+    },
+
+    /** 图片位移夹在 [-余量, 0]：必须始终盖满取景框，不能露底 */
+    clampPan(value, range) {
+        if (!(range > 0)) {
+            return 0;
+        }
+        return Math.max(-range, Math.min(0, value));
+    },
+
+    /** 给已选的图重新调展示位置：沿用当前焦点和倍率，不重置 */
     onAdjustFocus(e) {
         if (this.data.pendingDelete || (this.data.editing && !this.data.canEdit)) {
             return;
@@ -470,88 +556,134 @@ Page({
         if (!url) {
             return;
         }
+        // 入口可能在选图弹层里：先把弹层收掉，别让两层浮层叠在一起
+        this.setData({ imagePicker: null, imageCandidates: [] });
         this.openFocusPicker(target, url, false);
     },
 
-    /** touchstart：记下起点和起始焦点，后面按累计位移换算 */
-    onFocusStart(e) {
-        const touch = e.touches && e.touches[0];
-        if (!touch) {
+    /**
+     * 记下手势基准：单指记起点与起始位移，双指记距离、倍率、
+     * 以及两指中点对应的"图片基准坐标"（缩放时让这一点留在指下方）。
+     */
+    beginFocusGesture(touches) {
+        const baseW = this.data.focusBaseW;
+        const baseH = this.data.focusBaseH;
+        if (!baseW || !baseH || !touches.length) {
+            this.focusGesture = null;
             return;
         }
-        this.focusStart = {
-            cx: touch.clientX,
-            cy: touch.clientY,
-            fx: this.data.focusX,
-            fy: this.data.focusY,
+        const z = this.data.focusZoom;
+        if (touches.length >= 2) {
+            const a = touches[0];
+            const b = touches[1];
+            const mx = (a.clientX + b.clientX) / 2;
+            const my = (a.clientY + b.clientY) / 2;
+            this.focusGesture = {
+                mode: 'pinch',
+                dist: Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)),
+                zoom: z,
+                u: (mx - this.data.focusImgX) / z,
+                v: (my - this.data.focusWinTop - this.data.focusImgY) / z,
+            };
+            return;
+        }
+        this.focusGesture = {
+            mode: 'drag',
+            cx: touches[0].clientX,
+            cy: touches[0].clientY,
+            tx: this.data.focusImgX,
+            ty: this.data.focusImgY,
         };
     },
 
+    onFocusStart(e) {
+        this.beginFocusGesture(e.touches || []);
+    },
+
     /**
-     * touchmove：手指往哪拖，图片就往哪走（和微信裁剪头像一致）。
-     * 图片尺寸异步拿到后才换算得准；没拿到时静默等下一帧。
+     * 单指：图片跟着手指走（和微信裁剪头像同一手感）。
+     * 双指：按两指距离比缩放，同时跟着两指中点平移——缩放时想看的细节不会跑掉。
      */
     onFocusMove(e) {
-        const touch = e.touches && e.touches[0];
-        const start = this.focusStart;
-        const img = this.focusImg;
-        if (!touch || !start || !img) {
+        const touches = e.touches || [];
+        const g = this.focusGesture;
+        if (!g || !touches.length || !this.data.focusBaseW) {
             return;
         }
-        let win;
-        try {
-            win = wx.getWindowInfo();
-        } catch (err) {
-            win = wx.getSystemInfoSync();
-        }
-        if (!win || !win.windowWidth || !win.windowHeight) {
+        // 中途加指 / 松掉一指：以当前状态重建基准，避免图片突然跳一下
+        if ((touches.length >= 2) !== (g.mode === 'pinch')) {
+            this.beginFocusGesture(touches);
             return;
         }
-        const viewW = win.windowWidth;
-        const viewH = win.windowHeight;
-        const scale = Math.max(viewW / img.w, viewH / img.h);
-        const rangeX = Math.max(0, img.w * scale - viewW);
-        const rangeY = Math.max(0, img.h * scale - viewH);
-        const dx = touch.clientX - start.cx;
-        const dy = touch.clientY - start.cy;
-        // background-position 越大图片越靠左，所以手指右移要减小 position
-        const fx = rangeX > 0 ? start.fx - dx / rangeX : start.fx;
-        const fy = rangeY > 0 ? start.fy - dy / rangeY : start.fy;
+
+        const winW = this.data.focusWinW;
+        const winH = this.data.focusWinH;
+        const baseW = this.data.focusBaseW;
+        const baseH = this.data.focusBaseH;
+
+        if (g.mode === 'drag') {
+            const touch = touches[0];
+            this.setData({
+                focusImgX: this.clampPan(g.tx + (touch.clientX - g.cx), baseW * this.data.focusZoom - winW),
+                focusImgY: this.clampPan(g.ty + (touch.clientY - g.cy), baseH * this.data.focusZoom - winH),
+            });
+            return;
+        }
+
+        const a = touches[0];
+        const b = touches[1];
+        const dist = Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY));
+        const z = Math.max(1, Math.min(MAX_ZOOM, g.zoom * dist / g.dist));
+        const mx = (a.clientX + b.clientX) / 2;
+        const my = (a.clientY + b.clientY) / 2;
         this.setData({
-            focusX: Math.max(0, Math.min(1, fx)),
-            focusY: Math.max(0, Math.min(1, fy)),
+            focusZoom: z,
+            focusImgX: this.clampPan(mx - g.u * z, baseW * z - winW),
+            focusImgY: this.clampPan(my - this.data.focusWinTop - g.v * z, baseH * z - winH),
         });
     },
 
-    /** 取消：保留已换的图，只放弃这次位置调整 */
-    onCancelFocus() {
-        this.setData({ focusTarget: null, focusPreviewUrl: '' });
-        this.focusStart = null;
-        this.focusImg = null;
+    onFocusEnd() {
+        this.focusGesture = null;
     },
 
-    /** 完成焦点选择：写回对应图，重算展示 style，关弹层 */
+    /** 取消：保留已换的图，只放弃这次位置/倍率调整 */
+    onCancelFocus() {
+        this.setData({ focusTarget: null, focusPreviewUrl: '', focusBaseW: 0, focusBaseH: 0 });
+        this.focusGesture = null;
+    },
+
+    /** 完成：把取景框里的位移/倍率换算回 (焦点, 倍率)，重算展示 style，关弹层 */
     onConfirmFocus() {
         const target = this.data.focusTarget;
         if (!target) {
             return;
         }
+        const z = this.data.focusZoom;
+        const rangeX = this.data.focusBaseW * z - this.data.focusWinW;
+        const rangeY = this.data.focusBaseH * z - this.data.focusWinH;
+        // 图片在该轴上本来就没有余量（同比且未放大）时，焦点取不取值都一样，保持居中
+        const fx = rangeX > 0.5 ? -this.data.focusImgX / rangeX : 0.5;
+        const fy = rangeY > 0.5 ? -this.data.focusImgY / rangeY : 0.5;
         const patch = {
             focusTarget: null,
             focusPreviewUrl: '',
+            focusBaseW: 0,
+            focusBaseH: 0,
         };
         if (target === 'avatar') {
-            patch.avatarFocusX = this.data.focusX;
-            patch.avatarFocusY = this.data.focusY;
-            patch.avatarStyle = focusStyle(this.data.avatarUrl, this.data.focusX, this.data.focusY);
+            patch.avatarFocusX = fx;
+            patch.avatarFocusY = fy;
+            patch.avatarZoom = z;
+            patch.avatarStyle = focusStyle(this.data.avatarUrl, fx, fy, z);
         } else {
-            patch.backgroundFocusX = this.data.focusX;
-            patch.backgroundFocusY = this.data.focusY;
-            patch.backgroundStyle = focusStyle(this.data.backgroundUrl, this.data.focusX, this.data.focusY);
+            patch.backgroundFocusX = fx;
+            patch.backgroundFocusY = fy;
+            patch.backgroundZoom = z;
+            patch.backgroundStyle = focusStyle(this.data.backgroundUrl, fx, fy, z);
         }
         this.setData(patch);
-        this.focusStart = null;
-        this.focusImg = null;
+        this.focusGesture = null;
     },
 
     onClearImage(e) {
@@ -564,9 +696,10 @@ Page({
         }
         const target = e.currentTarget.dataset.target;
         this.setData(target === 'avatar'
-            ? { avatarFileId: null, avatarUrl: '', avatarStyle: '', avatarFocusX: 0.5, avatarFocusY: 0.5 }
+            ? { avatarFileId: null, avatarUrl: '', avatarStyle: '',
+                avatarFocusX: 0.5, avatarFocusY: 0.5, avatarZoom: 1 }
             : { backgroundFileId: null, backgroundUrl: '', backgroundStyle: '',
-                backgroundFocusX: 0.5, backgroundFocusY: 0.5 });
+                backgroundFocusX: 0.5, backgroundFocusY: 0.5, backgroundZoom: 1 });
     },
 
     async onSubmit() {
@@ -598,8 +731,10 @@ Page({
             backgroundFileId: this.data.backgroundFileId,
             avatarFocusX: this.data.avatarFocusX,
             avatarFocusY: this.data.avatarFocusY,
+            avatarZoom: this.data.avatarZoom,
             backgroundFocusX: this.data.backgroundFocusX,
             backgroundFocusY: this.data.backgroundFocusY,
+            backgroundZoom: this.data.backgroundZoom,
         };
 
         this.setData({ submitting: true });

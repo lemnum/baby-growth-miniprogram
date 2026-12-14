@@ -212,12 +212,14 @@ Page({
                 avatar: child.avatarUrl ? api.mediaUrl(child.avatarUrl) : '',
                 avatarStyle: focusStyle(
                     child.avatarUrl ? api.mediaUrl(child.avatarUrl) : '',
-                    child.avatarFocusX, child.avatarFocusY),
+                    child.avatarFocusX, child.avatarFocusY, child.avatarZoom),
                 background: child.backgroundUrl ? api.mediaUrl(child.backgroundUrl) : '',
                 avatarFocusX: child.avatarFocusX,
                 avatarFocusY: child.avatarFocusY,
+                avatarZoom: child.avatarZoom,
                 backgroundFocusX: child.backgroundFocusX,
                 backgroundFocusY: child.backgroundFocusY,
+                backgroundZoom: child.backgroundZoom,
                 pendingDelete: !!child.pendingDelete,
             }));
 
@@ -411,14 +413,15 @@ Page({
             currentBabyCover: baby
                 ? (baby.background || familyCover || '')
                 : (familyCover || ''),
-            // 显示焦点：头像用头像自己的，背景用背景的（回落到家庭封面时焦点恒为 0.5）
+            // 显示焦点 + 缩放：头像用头像自己的，背景用背景的（回落到家庭封面时焦点恒为 0.5、倍率 1）
             currentBabyAvatarStyle: baby
-                ? focusStyle(baby.avatar, baby.avatarFocusX, baby.avatarFocusY)
+                ? focusStyle(baby.avatar, baby.avatarFocusX, baby.avatarFocusY, baby.avatarZoom)
                 : '',
             currentBabyCoverStyle: focusStyle(
                 baby ? (baby.background || familyCover || '') : (familyCover || ''),
                 baby ? baby.backgroundFocusX : 0.5,
-                baby ? baby.backgroundFocusY : 0.5
+                baby ? baby.backgroundFocusY : 0.5,
+                baby ? baby.backgroundZoom : 1
             ),
         };
     },

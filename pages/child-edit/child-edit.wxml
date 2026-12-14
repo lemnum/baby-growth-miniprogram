@@ -192,31 +192,45 @@
                 />
             </scroll-view>
             <text wx:else class="relation-sheet-hint">家庭相册里还没有照片，可以直接从手机上传</text>
+            <!-- 已经有图时给一条入口：不换图，只调框里显示哪一块 -->
+            <view
+                wx:if="{{imagePicker === 'avatar' ? avatarUrl : backgroundUrl}}"
+                class="image-focus-entry"
+                bindtap="onAdjustFocus"
+                data-target="{{imagePicker}}"
+            >图片不换，只调整展示位置</view>
             <view class="relation-sheet-actions">
                 <view class="relation-sheet-cancel" bindtap="onCloseImagePicker">取消</view>
             </view>
         </view>
     </view>
 
-    <!-- 焦点选择：全屏铺满图片，手指拖动图片，让要显示的内容对准中央准星。
-         图完整保留不裁剪；只有点"完成"才把焦点写回档案。 -->
-    <view wx:if="{{focusTarget}}" class="focus-mask">
-        <view
+    <!-- 取景框：框的比例就是最终展示比例（头像 1:1、背景同首页头图），
+         框里看到的就是首页/相册里会显示的那一块——所见即所得。
+         图完整保留不裁剪；框外压暗，双指可放大看清细节；点"完成"才写回档案。 -->
+    <view
+        wx:if="{{focusTarget}}"
+        class="focus-stage"
+        catchtouchstart="onFocusStart"
+        catchtouchmove="onFocusMove"
+        catchtouchend="onFocusEnd"
+        catchtouchcancel="onFocusEnd"
+    >
+        <image
+            wx:if="{{focusBaseW}}"
             class="focus-image"
-            style="background-image: url('{{focusPreviewUrl}}'); background-position: {{focusX * 100}}% {{focusY * 100}}%"
-            catchtouchstart="onFocusStart"
-            catchtouchmove="onFocusMove"
-        >
-            <!-- 中央准星固定不动：首页/档案里会显示准星圈住的这一块 -->
-            <view class="focus-reticle">
-                <view class="focus-reticle-ring" />
-                <view class="focus-reticle-h" />
-                <view class="focus-reticle-v" />
-            </view>
-        </view>
+            src="{{focusPreviewUrl}}"
+            mode="aspectFill"
+            style="width:{{focusBaseW}}px;height:{{focusBaseH}}px;top:{{focusWinTop}}px;transform:translate3d({{focusImgX}}px,{{focusImgY}}px,0) scale({{focusZoom}})"
+        />
+        <!-- 框外压暗：放大后图片会溢到框外，这里压暗，视线只落在框内 -->
+        <view class="focus-scrim" style="top:0;height:{{focusWinTop}}px" />
+        <view class="focus-scrim" style="top:{{focusWinTop + focusWinH}}px;bottom:0" />
+        <!-- 取景框描边：只画边，不裁图 -->
+        <view class="focus-window" style="top:{{focusWinTop}}px;height:{{focusWinH}}px" />
         <view class="focus-topbar">
             <text class="focus-topbar-title">{{focusTarget === 'avatar' ? '调整头像显示位置' : '调整背景显示位置'}}</text>
-            <text class="focus-topbar-sub">拖动图片，让要显示的部分对准中间圆圈</text>
+            <text class="focus-topbar-sub">框内就是最终效果：拖动选位置，双指可放大</text>
         </view>
         <view class="focus-bottombar">
             <view class="focus-btn focus-btn-cancel" bindtap="onCancelFocus">取消</view>

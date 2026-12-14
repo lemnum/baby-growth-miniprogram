@@ -503,69 +503,50 @@
     font-size: 22rpx;
 }
 
-/* 全屏焦点选择：图片铺满整屏，手指拖图，中央准星固定 */
-.focus-mask {
+/* 选图弹层里的"只调位置"入口：次要操作，弱化成一行文字链 */
+.image-focus-entry {
+    margin-top: 8rpx;
+    padding: 20rpx;
+    color: #ff8a4c;
+    font-size: 26rpx;
+    text-align: center;
+}
+
+/* 取景框：整屏黑底，中间一块与展示同比的框，框外压暗，图片可拖可缩 */
+.focus-stage {
     position: fixed;
     left: 0;
     top: 0;
     right: 0;
     bottom: 0;
-    background: #000000;
+    background: #111111;
+    overflow: hidden;
     z-index: 200;
 }
 
+/* 图片按 cover 基准尺寸 + transform 位移/缩放；原点在左上角，换算是纯平移缩放 */
 .focus-image {
     position: absolute;
     left: 0;
-    top: 0;
-    width: 100%;
-    height: 100%;
-    background-color: #111111;
-    background-size: cover;
-    background-repeat: no-repeat;
+    transform-origin: 0 0;
 }
 
-/* 中央准星：固定不动，圈住的就是首页会显示的那块 */
-.focus-reticle {
+/* 框外压暗：上下两条把取景框以外压暗，放大溢出的部分也会被压住 */
+.focus-scrim {
     position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 0;
-    height: 0;
-    transform: translate(-50%, -50%);
+    left: 0;
+    right: 0;
+    background: rgba(17, 17, 17, 0.72);
     pointer-events: none;
 }
 
-.focus-reticle-ring {
+/* 取景框描边：只画边不裁图，所以用 box-shadow 而不是 border，避免影响布局 */
+.focus-window {
     position: absolute;
-    left: -80rpx;
-    top: -80rpx;
-    width: 160rpx;
-    height: 160rpx;
-    border: 4rpx solid rgba(255, 255, 255, 0.95);
-    border-radius: 50%;
-    box-sizing: border-box;
-    box-shadow: 0 0 0 2rpx rgba(0, 0, 0, 0.35), inset 0 0 0 2rpx rgba(0, 0, 0, 0.2);
-}
-
-.focus-reticle-h {
-    position: absolute;
-    left: -46rpx;
-    top: -1rpx;
-    width: 92rpx;
-    height: 2rpx;
-    background: rgba(255, 255, 255, 0.95);
-    box-shadow: 0 0 2rpx rgba(0, 0, 0, 0.5);
-}
-
-.focus-reticle-v {
-    position: absolute;
-    left: -1rpx;
-    top: -46rpx;
-    width: 2rpx;
-    height: 92rpx;
-    background: rgba(255, 255, 255, 0.95);
-    box-shadow: 0 0 2rpx rgba(0, 0, 0, 0.5);
+    left: 0;
+    right: 0;
+    box-shadow: 0 0 0 2rpx rgba(255, 255, 255, 0.85);
+    pointer-events: none;
 }
 
 /* 顶部说明 / 底部按钮：渐变叠加在图上，不挡中间拖图区 */

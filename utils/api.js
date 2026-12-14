@@ -122,8 +122,10 @@ function updateChild(familyId, childId, child) {
             // 显示焦点（0..1）：图没换也要带上，否则整包提交会把焦点重置成居中
             avatarFocusX: child.avatarFocusX,
             avatarFocusY: child.avatarFocusY,
+            avatarZoom: child.avatarZoom,
             backgroundFocusX: child.backgroundFocusX,
             backgroundFocusY: child.backgroundFocusY,
+            backgroundZoom: child.backgroundZoom,
         },
     });
 }

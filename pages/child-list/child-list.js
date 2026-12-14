@@ -56,7 +56,7 @@ Page({
                 ageText: ageText(child.birthday),
                 avatar: child.avatarUrl ? api.mediaUrl(child.avatarUrl) : '',
                 avatarStyle: focusStyle(child.avatarUrl ? api.mediaUrl(child.avatarUrl) : '',
-                    child.avatarFocusX, child.avatarFocusY),
+                    child.avatarFocusX, child.avatarFocusY, child.avatarZoom),
                 sortOrder: child.sortOrder,
                 pendingDelete: !!child.pendingDelete,
                 purgeAt: child.purgeAt || null,
