@@ -7,8 +7,8 @@ const api = require('../../utils/api');
  * 前端做一份重复的规则，等于养两套会漂移的判断：改了一边忘了另一边，
  * 用户就会遇到"输入框说可以、保存时说不行"。
  *
- * 三种编辑形态由 `valueType` 决定：bool 二选一、int 数字、list 多选。
- * 不在模板里按 key 逐个写 if，加一项配置就得改一遍模板。
+ * 四种编辑形态由 `valueType` 决定：bool 二选一、enum 单选（选项与文案由服务端下发）、
+ * int 数字、list 多选。不在模板里按 key 逐个写 if，加一项配置就得改一遍模板。
  */
 Page({
     data: {
@@ -90,6 +90,11 @@ Page({
         this.setData({ editValue: e.currentTarget.dataset.value });
     },
 
+    /** enum 单选：选项来自 `editing.options`（服务端给 value + 中文 label） */
+    onPickOption(e) {
+        this.setData({ editValue: e.currentTarget.dataset.value });
+    },
+
     onToggleChannel(e) {
         const value = e.currentTarget.dataset.value;
         const current = this.data.editChannels.slice();
@@ -162,6 +167,11 @@ function valueText(item) {
         return splitList(item.value)
             .map((code) => CHANNEL_LABELS[code] || code)
             .join('、');
+    }
+    if (item.valueType === 'enum') {
+        // 值域与文案都由服务端给（options），这里只做查找；找不到就退回原值，不猜
+        const option = (item.options || []).find((one) => one.value === item.value);
+        return option ? option.label : item.value;
     }
     return item.value;
 }

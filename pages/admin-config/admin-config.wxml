@@ -84,6 +84,20 @@
                 </view>
             </block>
 
+            <!-- enum：单选。选项与中文文案都由服务端下发（editing.options），前端不维护值域副本 -->
+            <block wx:elif="{{editing.valueType === 'enum'}}">
+                <view
+                    wx:for="{{editing.options}}"
+                    wx:key="value"
+                    class="opt {{editValue === item.value ? 'on' : ''}}"
+                    data-value="{{item.value}}"
+                    bindtap="onPickOption"
+                >
+                    <text class="opt-label">{{item.label}}</text>
+                    <text class="opt-desc">{{editValue === item.value ? '当前' : '未选'}}</text>
+                </view>
+            </block>
+
             <!-- int：数字输入 -->
             <block wx:else>
                 <input
