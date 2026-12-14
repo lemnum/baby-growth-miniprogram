@@ -52,9 +52,18 @@
         <!-- 朋友圈式头部：背景优先孩子的图，没设就落回家庭封面，再没设就画默认底图 -->
         <view class="hero">
             <!-- 背景 + 遮罩包一层：点背景空白处展开看全图；发布/头像/切换/工具都在它上层，互不干扰 -->
-            <view class="hero-cover" bindtap="onExpandCover" bindlongpress="onSaveCover">
+            <view class="hero-cover" bindtap="onExpandCover">
                 <view wx:if="{{currentBabyCover}}" class="hero-bg" style="{{currentBabyCoverStyle}}"></view>
                 <view class="hero-shade" />
+                <!-- 透明 image 只负责长按弹微信原生菜单（保存图片/转发/收藏），
+                     和头像点开后长按是同一套菜单；视觉仍由上面的 .hero-bg 负责焦点/缩放 -->
+                <image
+                    wx:if="{{currentBabyCover}}"
+                    class="hero-menu-img"
+                    src="{{currentBabyCover}}"
+                    mode="aspectFill"
+                    show-menu-by-longpress="{{true}}"
+                />
             </view>
             <!-- 右上：发布日记 -->
             <!-- 冻结家庭：整块隐藏（用户改不了）；没有 diary.post：置灰（家人可以给你开） -->
@@ -229,7 +238,7 @@
         bindtouchend="onCoverTouchEnd"
         catchtouchmove="noop"
     >
-        <image class="cover-viewer-img" src="{{currentBabyCover}}" mode="aspectFit" bindlongpress="onSaveCover" />
-        <view class="cover-viewer-hint">长按保存 · 点击或下拉关闭</view>
+        <image class="cover-viewer-img" src="{{currentBabyCover}}" mode="aspectFit" show-menu-by-longpress="{{true}}" />
+        <view class="cover-viewer-hint">长按可保存/转发 · 点击或下拉关闭</view>
     </view>
 </view>

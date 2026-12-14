@@ -3,8 +3,7 @@ const auth = require('../../utils/auth');
 const context = require('../../utils/context');
 const { ageText, ageAt, dayParts, initial } = require('../../utils/format');
 const { createState, pendingText } = require('../../utils/family');
-const image = require('../../utils/image');
-const { focusStyle } = image;
+const { focusStyle } = require('../../utils/image');
 
 const PAGE_SIZE = 10;
 
@@ -507,19 +506,6 @@ Page({
             return;
         }
         this.setData({ coverViewerOpen: true });
-    },
-
-    /**
-     * 长按背景图保存到相册：头像长按能保存（wx.previewImage 自带），背景也补上。
-     * 首页 hero 背景和全屏查看层都绑这一条：hero 背景是 view 的 background-image，
-     * 没有原生长按菜单，只能自己下载再写相册（走 utils/image.saveToAlbum 的统一权限流程）。
-     */
-    onSaveCover() {
-        const cover = this.data.currentBabyCover;
-        if (!cover) {
-            return;
-        }
-        image.saveToAlbum(cover);
     },
 
     /** 收起全屏背景：点图或下拉都走这一条 */

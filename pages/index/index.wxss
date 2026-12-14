@@ -593,6 +593,16 @@
     height: 100%;
 }
 
+/* 透明长按层：只为让 image 的原生长按菜单响应（不改变任何视觉） */
+.hero-menu-img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0.001;
+}
+
 .hero-shade {
     position: absolute;
     top: 0;
