@@ -4,6 +4,7 @@
     "pages/album/album",
     "pages/me/me",
     "pages/profile/profile",
+    "pages/settings/settings",
     "pages/login/login",
     "pages/post/post",
     "pages/diary/diary",

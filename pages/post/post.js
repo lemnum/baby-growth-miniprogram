@@ -1,5 +1,6 @@
 const api = require('../../utils/api');
 const image = require('../../utils/image');
+const notify = require('../../utils/notification');
 const privacy = require('../../utils/privacy');
 const context = require('../../utils/context');
 const {
@@ -92,6 +93,8 @@ Page({
             timeIndex: timeIndexOf(initialClock),
             today,
         });
+        // 预热通知开关/模板缓存（5 分钟节流）：发布时据此判断要不要顺便补充次数
+        notify.refresh().catch(() => {});
         this.loadChildren();
     },
 
@@ -474,9 +477,13 @@ Page({
             }
         }
 
+        // 发布是用户点击：若推送开关已开，同步拉起订阅授权补充次数。
+        // 必须在点击同步栈里发起；先等弹窗处理完再提交，避免弹窗还开着页面就返回上一页
+        const accrue = notify.accrueFromAction();
         this.setData({ submitting: true });
-        wx.showLoading({ title: '发布中', mask: true });
         try {
+            await accrue;
+            wx.showLoading({ title: '发布中', mask: true });
             const result = await api.postDiary(familyId, {
                 childId,
                 title: title.trim(),

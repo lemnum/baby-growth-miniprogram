@@ -1,6 +1,7 @@
 const api = require('../../utils/api');
 const emoji = require('../../utils/emoji');
 const image = require('../../utils/image');
+const notify = require('../../utils/notification');
 const privacy = require('../../utils/privacy');
 const {
     formatClock,
@@ -134,6 +135,8 @@ Page({
         if (typeof wx.showShareMenu === 'function') {
             wx.showShareMenu({ menus: ['shareAppMessage'] });
         }
+        // 预热通知开关/模板缓存（5 分钟节流）：点赞/评论时据此判断要不要顺便补充次数
+        notify.refresh().catch(() => {});
         this.load();
     },
 
@@ -1203,6 +1206,10 @@ Page({
             return;
         }
         const next = !liked;
+        if (next) {
+            // 点赞是用户点击：若推送开关已开，顺手请求订阅授权补充次数（失败静默，不影响点赞）
+            notify.accrueFromAction();
+        }
         this.setData({
             liked: next,
             likeCount: Math.max(0, likeCount + (next ? 1 : -1)),
@@ -1363,6 +1370,8 @@ Page({
         if (sendingComment) {
             return;
         }
+        // 评论是用户点击：若推送开关已开，顺手请求订阅授权补充次数（失败静默，不影响评论）
+        notify.accrueFromAction();
         this.setData({ sendingComment: true });
         try {
             const result = await api.postComment(familyId, diaryId, {

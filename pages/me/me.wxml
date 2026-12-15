@@ -108,38 +108,12 @@
             </view>
         </view>
 
-        <!-- 设置：一个卡片两个标签（显示 / 推送），不新增页面、不加 tab -->
-        <view class="group settings-card">
-            <view class="settings-tabs">
-                <view class="settings-tab {{settingTab === 'display' ? 'active' : ''}}"
-                      data-tab="display" bindtap="onSettingTab">显示</view>
-                <view class="settings-tab {{settingTab === 'push' ? 'active' : ''}}"
-                      data-tab="push" bindtap="onSettingTab">推送</view>
-            </view>
-
-            <!-- 显示标签：原「首页布局」一行，逻辑不变 -->
-            <view wx:if="{{settingTab === 'display'}}">
-                <view class="row" bindtap="onOpenLayoutPicker">
-                    <text class="row-label">首页布局</text>
-                    <text class="row-value">{{layoutName}}</text>
-                    <text class="chev">›</text>
-                </view>
-            </view>
-
-            <!-- 推送标签：两个开关 + 授权按钮 + 剩余次数状态 -->
-            <view wx:else>
-                <view wx:for="{{pushItems}}" wx:key="sceneKey" class="row push-row">
-                    <view class="push-row-main">
-                        <text class="row-label">{{item.label}}</text>
-                        <text class="push-status">{{item.statusText}}</text>
-                    </view>
-                    <switch checked="{{item.enabled}}" data-index="{{index}}"
-                            bindchange="onTogglePush" color="#ff7043" />
-                </view>
-                <view class="push-hint">微信规定一次授权只能发一条，多按几次可以攒次数。</view>
-                <button class="push-grant-btn" loading="{{pushBusy}}" bindtap="onGrantPush">
-                    开启 / 补充通知次数
-                </button>
+        <!-- 设置：只保留一个入口，显示与推送都在独立设置页里 -->
+        <view class="group">
+            <view class="row" bindtap="onOpenSettings">
+                <text class="row-label">设置</text>
+                <text class="row-value">显示 · 推送</text>
+                <text class="chev">›</text>
             </view>
         </view>
 

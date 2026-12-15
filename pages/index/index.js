@@ -6,6 +6,7 @@ const { mapEntries } = require('../../utils/diary');
 const { createState, pendingText } = require('../../utils/family');
 const { focusStyle } = require('../../utils/image');
 const layout = require('../../utils/home-layout');
+const notify = require('../../utils/notification');
 const privacy = require('../../utils/privacy');
 
 const PAGE_SIZE = 10;
@@ -145,6 +146,8 @@ Page({
         this.checkPrivacyUpdate();
         // 布局是本地偏好：从「我的」切完回来先换布局，不用等时间轴重拉
         this.syncLayout();
+        // 预热通知开关/模板缓存（5 分钟节流）：首页卡片点赞时据此判断要不要顺便补充次数
+        notify.refresh().catch(() => {});
         // 相册空态的「去记录」跨 tab 回来：意图只消费一次，否则每次回首页都会弹发布页。
         // 必须等 bootstrap 落地再唤起——首屏数据还没回来时 babies 是空的，点了也是空动作。
         const intent = context.takeIntent();
@@ -660,6 +663,10 @@ Page({
         }
 
         const next = !prev.liked;
+        if (next) {
+            // 点赞是用户点击：若推送开关已开，顺手请求订阅授权补充次数（失败静默，不影响点赞）
+            notify.accrueFromAction();
+        }
         const prevLikers = (prev.likers || []).slice();
         const likers = prevLikers.slice();
         if (next) {

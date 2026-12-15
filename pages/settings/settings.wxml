@@ -1,0 +1,48 @@
+<view class="page">
+    <view class="card tabs-card">
+        <view class="settings-tabs">
+            <view class="settings-tab {{tab === 'display' ? 'active' : ''}}"
+                  data-tab="display" bindtap="onTab">显示</view>
+            <view class="settings-tab {{tab === 'push' ? 'active' : ''}}"
+                  data-tab="push" bindtap="onTab">推送</view>
+        </view>
+    </view>
+
+    <!-- 显示：首页布局 -->
+    <block wx:if="{{tab === 'display'}}">
+        <view class="group">
+            <view class="row" bindtap="onOpenLayoutPicker">
+                <text class="row-label">首页布局</text>
+                <text class="row-value">{{layoutName}}</text>
+                <text class="chev">›</text>
+            </view>
+        </view>
+        <view class="page-hint">首页布局只保存在这台手机上，切换家庭不会重置。</view>
+    </block>
+
+    <!-- 推送：两个开关 + 授权按钮 + 剩余次数状态 -->
+    <block wx:else>
+        <view class="group">
+            <view wx:if="{{pushError}}" class="row" bindtap="loadPushSettings">
+                <text class="row-label">加载失败</text>
+                <text class="row-value">{{pushError}}</text>
+                <text class="chev">›</text>
+            </view>
+            <view wx:elif="{{!pushItems.length}}" class="row">
+                <text class="row-label">正在加载…</text>
+            </view>
+            <view wx:for="{{pushItems}}" wx:key="sceneKey" class="row push-row">
+                <view class="push-row-main">
+                    <text class="row-label">{{item.label}}</text>
+                    <text class="push-status">{{item.statusText}}</text>
+                </view>
+                <switch checked="{{item.enabled}}" data-index="{{index}}"
+                        bindchange="onTogglePush" color="#ff7043" />
+            </view>
+        </view>
+        <view class="push-hint">微信规定一次授权只能发一条。打开开关后，日常点赞、评论、发日记时也会顺便弹出授权补充次数；多按几次就能攒起来。</view>
+        <button class="push-grant-btn" loading="{{pushBusy}}" bindtap="onGrantPush">
+            开启 / 补充通知次数
+        </button>
+    </block>
+</view>
