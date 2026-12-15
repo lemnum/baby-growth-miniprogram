@@ -75,6 +75,21 @@
                     <text class="cell-retry">点此重试</text>
                 </view>
                 <view class="cell-remove" data-key="{{item.key}}" catchtap="onRemoveImage">×</view>
+                <!-- 调顺序：‹ 前移一位、› 后移一位；首位不显示 ‹、末位不显示 › -->
+                <view
+                    wx:if="{{index > 0}}"
+                    class="cell-move cell-move-prev"
+                    data-index="{{index}}"
+                    data-dir="-1"
+                    catchtap="onMoveImage"
+                >‹</view>
+                <view
+                    wx:if="{{index < images.length - 1}}"
+                    class="cell-move cell-move-next"
+                    data-index="{{index}}"
+                    data-dir="1"
+                    catchtap="onMoveImage"
+                >›</view>
             </view>
 
             <view wx:if="{{images.length < maxImages}}" class="cell cell-add" bindtap="onChooseImage">
@@ -83,7 +98,7 @@
             </view>
         </view>
 
-        <view class="tip">图片逐张上传，全部传完才能发表。发出去之后想换图，打开那条记录点「编辑」。</view>
+        <view class="tip">点图片上的 ‹ › 可调整顺序，第一张作为封面；顺序会按选择顺序保存。图片逐张上传，全部传完才能发表。发出去之后想换图，打开那条记录点「编辑」。</view>
     </scroll-view>
 
     <!-- 写给谁：从底部弹一层，选中即切换。内容与图片都保留，只换归属 -->

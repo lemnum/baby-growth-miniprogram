@@ -969,6 +969,26 @@ Page({
         this.setData({ editImages: this.data.editImages.filter((item) => item.key !== key) });
     },
 
+    /**
+     * 调整图片顺序：与前/后一位交换，数组顺序就是保存后的 sort_no 与封面顺序。
+     * 只改本地顺序，不上传也不重审；保存时 editImagesChanged() 会按位置比较，
+     * 把新顺序作为 fileIds 整组提交。
+     */
+    onMoveEditImage(e) {
+        const index = Number(e.currentTarget.dataset.index);
+        const dir = Number(e.currentTarget.dataset.dir);
+        const target = index + dir;
+        const editImages = this.data.editImages.slice();
+        if (!Number.isInteger(index) || !Number.isInteger(target)
+            || target < 0 || target >= editImages.length) {
+            return;
+        }
+        const tmp = editImages[index];
+        editImages[index] = editImages[target];
+        editImages[target] = tmp;
+        this.setData({ editImages });
+    },
+
     onRetryEditUpload(e) {
         const key = e.currentTarget.dataset.key;
         // 重新标回"待传"，队列才会再次捡起它

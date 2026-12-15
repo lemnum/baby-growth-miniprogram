@@ -128,6 +128,21 @@
                     </view>
                     <view wx:if="{{item.auditStatus === 'reject'}}" class="photo-flag">未通过</view>
                     <view class="edit-cell-remove" data-key="{{item.key}}" catchtap="onRemoveEditImage">×</view>
+                    <!-- 调顺序：‹ 前移一位、› 后移一位；首位不显示 ‹、末位不显示 › -->
+                    <view
+                        wx:if="{{index > 0}}"
+                        class="edit-cell-move edit-cell-move-prev"
+                        data-index="{{index}}"
+                        data-dir="-1"
+                        catchtap="onMoveEditImage"
+                    >‹</view>
+                    <view
+                        wx:if="{{index < editImages.length - 1}}"
+                        class="edit-cell-move edit-cell-move-next"
+                        data-index="{{index}}"
+                        data-dir="1"
+                        catchtap="onMoveEditImage"
+                    >›</view>
                 </view>
 
                 <view
@@ -139,7 +154,7 @@
                 </view>
             </view>
 
-            <view class="edit-hint">保存后会重新审核，审核期间家人看不到。换下的图会一并清理。</view>
+            <view class="edit-hint">点图片上的 ‹ › 可调整顺序，第一张作为封面。只重新审核改动过的文字或新增的图片，纯调顺序不会重审；换下的图会一并清理。</view>
             <view class="actions">
                 <view class="btn btn-ghost" bindtap="onCancelEdit">取消</view>
                 <view class="btn btn-primary {{submitting ? 'disabled' : ''}}" bindtap="onSave">保存</view>

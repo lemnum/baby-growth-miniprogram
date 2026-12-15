@@ -380,6 +380,25 @@ Page({
         this.setData({ images: this.data.images.filter((item) => item.key !== key) }, this.refreshCanSubmit);
     },
 
+    /**
+     * 调整图片顺序：与前/后一位交换。数组顺序就是提交时的 fileIds 顺序，
+     * 第一张会成为时间轴/相册的封面；上传中的图也能调，上传队列按 key 追踪不受影响。
+     */
+    onMoveImage(e) {
+        const index = Number(e.currentTarget.dataset.index);
+        const dir = Number(e.currentTarget.dataset.dir);
+        const target = index + dir;
+        const images = this.data.images.slice();
+        if (!Number.isInteger(index) || !Number.isInteger(target)
+            || target < 0 || target >= images.length) {
+            return;
+        }
+        const tmp = images[index];
+        images[index] = images[target];
+        images[target] = tmp;
+        this.setData({ images });
+    },
+
     onRetryUpload(e) {
         this.uploadOne(e.currentTarget.dataset.key);
     },

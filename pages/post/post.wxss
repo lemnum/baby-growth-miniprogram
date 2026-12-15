@@ -210,6 +210,28 @@
     color: #ffffff;
 }
 
+.cell-move {
+    position: absolute;
+    bottom: 8rpx;
+    z-index: 2;
+    width: 44rpx;
+    height: 44rpx;
+    line-height: 40rpx;
+    text-align: center;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.5);
+    font-size: 32rpx;
+    color: #ffffff;
+}
+
+.cell-move-prev {
+    left: 8rpx;
+}
+
+.cell-move-next {
+    right: 8rpx;
+}
+
 .cell-add {
     display: flex;
     flex-direction: column;
