@@ -16,7 +16,7 @@
                     <text class="li-dot">•</text>
                     <text class="li-text">{{blk.text}}</text>
                 </view>
-                <text wx:else-if="{{blk.t === 'p'}}" class="para">{{blk.text}}</text>
+                <text wx:elif="{{blk.t === 'p'}}" class="para">{{blk.text}}</text>
                 <text wx:else class="para">{{blk}}</text>
             </block>
         </view>
