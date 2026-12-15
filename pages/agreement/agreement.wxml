@@ -1,0 +1,26 @@
+<view class="page">
+    <view wx:if="{{doc}}" class="doc">
+        <view class="doc-head">
+            <text class="doc-title">{{doc.title}}</text>
+            <text class="doc-meta">更新日期：{{doc.updatedAt}}　生效日期：{{doc.effectiveAt}}</text>
+        </view>
+
+        <view class="doc-intro">
+            <text wx:for="{{doc.intro}}" wx:key="*this" class="para">{{item}}</text>
+        </view>
+
+        <view wx:for="{{doc.sections}}" wx:key="title" class="section">
+            <text class="sec-title">{{item.title}}</text>
+            <block wx:for="{{item.items}}" wx:for-item="blk" wx:key="text">
+                <view wx:if="{{blk.t === 'li'}}" class="li-row">
+                    <text class="li-dot">•</text>
+                    <text class="li-text">{{blk.text}}</text>
+                </view>
+                <text wx:else-if="{{blk.t === 'p'}}" class="para">{{blk.text}}</text>
+                <text wx:else class="para">{{blk}}</text>
+            </block>
+        </view>
+
+        <view class="doc-foot">{{doc.footer}}</view>
+    </view>
+</view>

@@ -292,6 +292,17 @@ Page({
         wx.navigateTo({ url: '/pages/settings/settings' });
     },
 
+    // ------------------------------------------------------------------ 协议
+
+    /** 用户协议与隐私政策：同一页，用 type 区分（纯静态，未登录也能看） */
+    onOpenUserAgreement() {
+        wx.navigateTo({ url: '/pages/agreement/agreement?type=user' });
+    },
+
+    onOpenPrivacyPolicy() {
+        wx.navigateTo({ url: '/pages/agreement/agreement?type=privacy' });
+    },
+
     // ------------------------------------------------------------------ 其他
 
     /** 管理员专区：入口按 `me.isAdmin` 渲染，页面自己还会再校验一次（403/3021） */

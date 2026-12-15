@@ -117,6 +117,19 @@
             </view>
         </view>
 
+        <!-- 协议组：提审合规项（09 清单 C5），审核员从「我的」找这两个入口 -->
+        <view class="group">
+            <view class="row" bindtap="onOpenUserAgreement">
+                <text class="row-label">用户协议</text>
+                <text class="chev">›</text>
+            </view>
+            <view class="divider" />
+            <view class="row" bindtap="onOpenPrivacyPolicy">
+                <text class="row-label">隐私政策</text>
+                <text class="chev">›</text>
+            </view>
+        </view>
+
         <!-- 管理员专区：只有 isAdmin 才渲染，整行橙色提醒（运营要顺手处理邀请） -->
         <view wx:if="{{me.isAdmin}}" class="admin-entry" bindtap="onOpenAdmin">
             <text class="admin-entry-label">管理员专区</text>

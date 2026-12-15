@@ -33,7 +33,8 @@
     "pages/vaccine-custom/vaccine-custom",
     "pages/diary-search/diary-search",
     "pages/on-this-day/on-this-day",
-    "pages/album-today/album-today"
+    "pages/album-today/album-today",
+    "pages/agreement/agreement"
   ],
   "window": {
     "backgroundTextStyle": "light",

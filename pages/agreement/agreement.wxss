@@ -1,0 +1,87 @@
+.page {
+    min-height: 100vh;
+    padding: 24rpx 24rpx 64rpx;
+    background: #f7f7f7;
+    box-sizing: border-box;
+}
+
+.doc {
+    padding: 40rpx 32rpx 48rpx;
+    border-radius: 24rpx;
+    background: #ffffff;
+}
+
+.doc-head {
+    padding-bottom: 24rpx;
+    border-bottom: 1rpx solid #f2f2f2;
+}
+
+.doc-title {
+    display: block;
+    font-size: 40rpx;
+    font-weight: 600;
+    color: #333333;
+}
+
+.doc-meta {
+    display: block;
+    margin-top: 12rpx;
+    font-size: 22rpx;
+    color: #999999;
+}
+
+.doc-intro {
+    padding-top: 8rpx;
+}
+
+.section {
+    margin-top: 36rpx;
+}
+
+.sec-title {
+    display: block;
+    margin-bottom: 12rpx;
+    font-size: 30rpx;
+    font-weight: 600;
+    line-height: 1.6;
+    color: #333333;
+}
+
+.para {
+    display: block;
+    margin-top: 12rpx;
+    font-size: 26rpx;
+    line-height: 1.8;
+    color: #555555;
+    text-align: justify;
+}
+
+.li-row {
+    display: flex;
+    margin-top: 10rpx;
+}
+
+.li-dot {
+    flex: none;
+    width: 28rpx;
+    font-size: 26rpx;
+    line-height: 1.8;
+    color: #ff8a4c;
+}
+
+.li-text {
+    flex: 1;
+    font-size: 26rpx;
+    line-height: 1.8;
+    color: #555555;
+    text-align: justify;
+}
+
+.doc-foot {
+    margin-top: 48rpx;
+    padding-top: 24rpx;
+    border-top: 1rpx solid #f2f2f2;
+    font-size: 22rpx;
+    line-height: 1.7;
+    color: #999999;
+}
