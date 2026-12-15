@@ -10,6 +10,8 @@ const notify = require('../../utils/notification');
 const privacy = require('../../utils/privacy');
 
 const PAGE_SIZE = 10;
+/** 「下次接种」提醒条只在距计划日 7 天内（或已过期）才出现，平时不打扰 */
+const NEXT_DOSE_NOTICE_DAYS = 7;
 
 Page({
     data: {
@@ -91,7 +93,7 @@ Page({
 
         /** 逾期未接种的剂数：>0 时「疫苗接种」入口后带数字 */
         vaccineBadge: 0,
-        /** 一行提醒（逾期优先，其次下次接种）；为空则整条不渲染 */
+        /** 一行提醒（逾期优先；下次接种仅在 7 天内/已过期时出现）；为空则整条不渲染 */
         vaccineBanner: '',
         /** 「下次接种」那一剂的 id：点提醒条进接种表时要滚到它，空则落在顶部 */
         vaccineNextId: null,
@@ -1131,6 +1133,10 @@ Page({
      *
      * 文案优先级照设计稿：逾期 > 下次接种。**`skipped` 既不进逾期也不算"下次"**，
      * 但算"已处理"，否则把剩余几针全标了不接种的宝宝，首页会永远写"还有 3 剂未安排"。
+     *
+     * 「下次接种」只在计划日进入 7 天内（`daysUntil <= 7`）或已过期时才显示——
+     * 下个月才打的那一针天天挂在首页只会变成噪音。`daysUntil` 由服务端按同一个
+     * "今天"算好（负数＝已过期），前端不自己比日期，免得和逾期判断差一天。
      */
     async loadVaccineTip() {
         const baby = this.data.babies[this.data.currentBabyIndex];
@@ -1145,7 +1151,7 @@ Page({
             let banner = '';
             if (overdue > 0) {
                 banner = `有 ${overdue} 剂疫苗逾期未接种，尽快补种`;
-            } else if (next) {
+            } else if (next && typeof next.daysUntil === 'number' && next.daysUntil <= NEXT_DOSE_NOTICE_DAYS) {
                 banner = `下次接种：${next.title} ${next.doseLabel} · ${shortDate(next.plannedOn)}`;
             }
             // 逾期时也带上 next.itemId：服务端在"全表逾期"时会把 next 退回最早那一剂，
@@ -1153,7 +1159,7 @@ Page({
             this.setData({
                 vaccineBadge: overdue,
                 vaccineBanner: banner,
-                vaccineNextId: next ? next.itemId : null,
+                vaccineNextId: banner && next ? next.itemId : null,
             });
         } catch (err) {
             this.setData({ vaccineBadge: 0, vaccineBanner: '', vaccineNextId: null });
