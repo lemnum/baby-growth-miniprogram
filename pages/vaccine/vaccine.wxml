@@ -75,15 +75,19 @@
                         wx:for-item="item"
                         class="card"
                         id="v-{{item.id}}"
-                        data-id="{{item.id}}"
-                        bindtap="onOpenActions"
+                        data-group="{{item.groupKey}}"
+                        bindtap="onOpenPlan"
                     >
                         <view class="card-top">
                             <view class="card-title-line">
                                 <text class="card-title">{{item.title}}</text>
                                 <text wx:if="{{item.groupTag}}" class="tag tag-group">{{item.groupTag}}</text>
                             </view>
-                            <view class="status status-{{item.statusClass}}">{{item.statusText}}</view>
+                            <view class="card-side">
+                                <view class="status status-{{item.statusClass}}">{{item.statusText}}</view>
+                                <!-- 操作单入口：单独 catchtap，避免冒泡到卡片的"进详情" -->
+                                <view class="card-more" data-id="{{item.id}}" catchtap="onOpenActions">⋯</view>
+                            </view>
                         </view>
 
                         <view class="card-tags">

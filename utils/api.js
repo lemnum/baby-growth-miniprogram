@@ -697,7 +697,13 @@ function addVaccinePlan(familyId, childId, payload) {
     return call({ url: vaccinePath(familyId, childId), method: 'POST', data: payload });
 }
 
-/** 添加自定义疫苗 → 同上。`{name, doseNo, doseTotal, plannedOn, confirm}`，一次只加一剂。 */
+/**
+ * 添加自定义疫苗 → 同上。
+ *
+ * 新式 payload `{name, doses:[{doseNo, plannedOn}], confirm}`：一次提交一组多剂
+ * （第 1 剂起连续，`plannedOn` 可空），同组共享 `groupKey`，详情页按组列出每一剂。
+ * 旧式 `{name, doseNo, doseTotal, plannedOn, confirm}` 仍兼容（只加一剂、自成一组）。
+ */
 function addCustomVaccine(familyId, childId, payload) {
     return call({ url: vaccinePath(familyId, childId) + '/custom', method: 'POST', data: payload });
 }

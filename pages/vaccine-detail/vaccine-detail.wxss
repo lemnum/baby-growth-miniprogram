@@ -238,6 +238,14 @@
     color: #bbbbbb;
 }
 
+.group-arrow {
+    flex: none;
+    margin-left: 8rpx;
+    font-size: 28rpx;
+    line-height: 1;
+    color: #cccccc;
+}
+
 .kv {
     display: flex;
     margin-top: 14rpx;

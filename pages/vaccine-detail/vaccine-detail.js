@@ -198,6 +198,18 @@ Page({
         });
     },
 
+    /** 已在计划中的组：点进「接种详情」按组看每一剂的时间与年龄 */
+    onOpenGroup(event) {
+        const groupKey = event.currentTarget.dataset.group;
+        if (!groupKey) {
+            return;
+        }
+        wx.navigateTo({
+            url: `/pages/vaccine-plan/vaccine-plan?familyId=${this.data.familyId}`
+                + `&childId=${this.data.childId}&groupKey=${encodeURIComponent(groupKey)}`,
+        });
+    },
+
     onPreviewDose(event) {
         const index = Number(event.currentTarget.dataset.index);
         const doses = (this.data.scheme && this.data.scheme.doses) || [];

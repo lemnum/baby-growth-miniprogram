@@ -1,0 +1,86 @@
+<view class="page">
+    <view wx:if="{{state === 'loading'}}" class="state-box">
+        <view class="state-icon">· · ·</view>
+        <text class="state-title">正在读取接种详情</text>
+    </view>
+
+    <view wx:elif="{{state === 'error'}}" class="state-box">
+        <view class="state-icon">!</view>
+        <text class="state-title">{{errorText}}</text>
+        <view class="state-button" bindtap="onRetry">重试</view>
+    </view>
+
+    <block wx:else>
+        <view class="head">
+            <view class="head-main">
+                <text class="head-name">{{title}}</text>
+                <text wx:if="{{isFree === true}}" class="tag tag-free">免费</text>
+                <text wx:elif="{{isFree === false}}" class="tag tag-self">自费</text>
+                <text wx:if="{{custom}}" class="tag tag-custom">自定义</text>
+                <text wx:if="{{groupTag}}" class="tag tag-group">{{groupTag}}</text>
+            </view>
+            <text class="head-sub">{{groupSummary}}</text>
+        </view>
+
+        <!-- 本组计划：同一 groupKey 的每一剂，按剂次收拢展示 -->
+        <view class="card">
+            <text class="card-title">本组计划</text>
+            <view wx:for="{{planDoses}}" wx:key="id" class="dose-row">
+                <view class="dose-head">
+                    <text class="dose-label">{{item.doseLabel}}</text>
+                    <view class="status status-{{item.statusClass}}">{{item.statusText}}</view>
+                </view>
+                <view class="dose-meta">
+                    <text class="dose-date">{{item.dateText}}</text>
+                    <text class="dose-age">{{item.ageText}}</text>
+                </view>
+            </view>
+            <text wx:if="{{custom}}" class="card-tip">自定义疫苗没有目录简介，这里只列出计划中每一剂的时间与对应年龄。</text>
+        </view>
+
+        <block wx:if="{{vaccine}}">
+            <view class="card">
+                <text class="card-title">疫苗简介</text>
+                <view class="kv"><text class="kv-k">预防疾病</text><text class="kv-v">{{vaccine.preventDiseases || '—'}}</text></view>
+                <view class="kv"><text class="kv-k">接种对象</text><text class="kv-v">{{vaccine.targetGroup || '—'}}</text></view>
+                <view class="kv"><text class="kv-k">接种途径</text><text class="kv-v">{{vaccine.routeText || '—'}}</text></view>
+                <view class="kv"><text class="kv-k">疫苗费用</text><text class="kv-v">{{vaccine.priceText || '—'}}</text></view>
+                <text wx:if="{{vaccine.introText}}" class="card-text">{{vaccine.introText}}</text>
+            </view>
+
+            <view wx:if="{{vaccine.contraText}}" class="card">
+                <text class="card-title">注意事项</text>
+                <text class="card-text">{{vaccine.contraText}}</text>
+            </view>
+
+            <view wx:if="{{schemes.length > 0}}" class="card">
+                <text class="card-title">国家推荐的剂次时间</text>
+
+                <view wx:if="{{schemes.length > 1}}" class="schemes">
+                    <view
+                        wx:for="{{schemes}}"
+                        wx:key="schemeId"
+                        class="scheme {{schemeIndex === index ? 'scheme-active' : ''}}"
+                        data-index="{{index}}"
+                        bindtap="onSwitchScheme"
+                    >{{item.name}}</view>
+                </view>
+                <view wx:if="{{scheme && scheme.descText}}" class="scheme-desc">{{scheme.descText}}</view>
+
+                <view class="rec-list">
+                    <view wx:for="{{scheme.doses}}" wx:key="doseNo" class="rec-row">
+                        <view class="rec-main">
+                            <text class="rec-dose">第{{item.doseNo}}剂</text>
+                            <text class="rec-age">{{item.ageLabel}}</text>
+                            <text class="rec-fee">{{item.isFree ? '免费' : '自费'}}</text>
+                        </view>
+                        <text wx:if="{{item.note}}" class="rec-note">{{item.note}}</text>
+                    </view>
+                </view>
+                <text class="card-tip">推荐月龄来自国家免疫程序与疫苗说明书，各接种门诊可能按实际排针调整。</text>
+            </view>
+
+            <text class="foot-note">{{vaccine.disclaimer}}</text>
+        </block>
+    </block>
+</view>

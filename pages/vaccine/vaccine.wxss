@@ -322,6 +322,23 @@
     text-overflow: ellipsis;
 }
 
+.card-side {
+    display: flex;
+    flex: none;
+    align-items: center;
+}
+
+/* 操作单入口：小一号的灰色圆点按钮，不抢状态标签的注意力 */
+.card-more {
+    margin-left: 8rpx;
+    padding: 6rpx 12rpx;
+    border-radius: 999rpx;
+    background: #f7f7f7;
+    font-size: 24rpx;
+    line-height: 1;
+    color: #999999;
+}
+
 .card-tags {
     display: flex;
     flex-wrap: wrap;

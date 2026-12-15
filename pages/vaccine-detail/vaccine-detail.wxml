@@ -68,9 +68,16 @@
         <!-- 已在计划中的组：没有这块，用户不知道点「添加」会变成第几组 -->
         <view wx:if="{{scheme && scheme.groupCount > 0}}" class="card">
             <text class="card-title">已在计划中：{{scheme.groupCount}} 组</text>
-            <view wx:for="{{scheme.groups}}" wx:key="groupKey" class="group-row">
+            <view
+                wx:for="{{scheme.groups}}"
+                wx:key="groupKey"
+                class="group-row"
+                data-group="{{item.groupKey}}"
+                bindtap="onOpenGroup"
+            >
                 <text class="group-title">第{{item.groupIndex}}组 · {{item.doseCount}} 剂</text>
                 <text class="group-sub">已接种 {{item.doneCount}} · 待接种 {{item.pendingCount}}</text>
+                <text class="group-arrow">›</text>
             </view>
         </view>
 

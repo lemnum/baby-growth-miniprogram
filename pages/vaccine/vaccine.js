@@ -1,7 +1,10 @@
 /**
  * 接种表：概览卡 + 按月龄分段的卡片 +「显示全部不接种」开关。
  *
- * 五条定得比较硬的：
+ * 六条定得比较硬的：
+ *   0. **默认点卡片 → 进「接种详情」**（按同一组看整组计划 + 疫苗简介 + 注意事项 +
+ *      国家推荐剂次时间）。操作单收进卡片右侧的「⋯」按钮（`catchtap`，不触发跳转）——
+ *      点卡片是"看看这针是什么"，不是"要改什么"。
  *   1. **"能不能点"只看服务端给的 `can*`**（`canRecord` / `canUndo` / `canSkip` / `canRemove` /
  *      `canRemoveGroup` / `canShift`）。前端不自己扫同组行判断"前面还有没有没打的"——
  *      两处判断必然漂移，漂移之后"这针为什么点不了"就没有唯一答案了。
@@ -273,6 +276,19 @@ Page({
 
     // ------------------------------------------------------------------ 卡片与操作单
 
+    /** 默认点卡片：进「接种详情」（同一组 groupKey） */
+    onOpenPlan(event) {
+        const groupKey = event.currentTarget.dataset.group;
+        if (!groupKey) {
+            return;
+        }
+        wx.navigateTo({
+            url: `/pages/vaccine-plan/vaccine-plan?familyId=${this.data.familyId}`
+                + `&childId=${this.data.childId}&groupKey=${encodeURIComponent(groupKey)}`,
+        });
+    },
+
+    /** 卡片右侧「⋯」：打开操作单（catchtap，不会触发进详情） */
     onOpenActions(event) {
         const itemId = Number(event.currentTarget.dataset.id);
         const item = findItem(this.data.groups, itemId);

@@ -14,45 +14,48 @@
         <text class="counter">{{name.length}}/20</text>
 
         <view class="row">
-            <text class="label">第几剂 <text class="required">*</text></text>
-            <input
-                class="input"
-                type="number"
-                value="{{doseNo}}"
-                bindinput="onDoseNo"
-                placeholder="如 2"
-                placeholder-class="placeholder"
-            />
-            <text class="unit">共</text>
+            <text class="label">共几剂 <text class="required">*</text></text>
             <input
                 class="input input-total"
                 type="number"
                 value="{{doseTotal}}"
+                maxlength="2"
                 bindinput="onDoseTotal"
-                placeholder="选填"
+                placeholder="如 3"
                 placeholder-class="placeholder"
             />
             <text class="unit">剂</text>
         </view>
 
-        <picker mode="date" value="{{plannedOn}}" bindchange="onPlannedOn">
-            <view class="row">
-                <text class="label">计划日期</text>
-                <text class="value">{{plannedOn || '选填，不填就是还没定日子'}}</text>
-                <text class="chev">›</text>
+        <view wx:if="{{doses.length > 0}}" class="doses">
+            <view wx:for="{{doses}}" wx:key="doseNo" class="dose-item">
+                <picker
+                    mode="date"
+                    value="{{item.plannedOn}}"
+                    data-index="{{index}}"
+                    bindchange="onDoseDate"
+                >
+                    <view class="row dose-row">
+                        <text class="label">第{{item.doseNo}}剂</text>
+                        <text class="value {{item.plannedOn ? '' : 'value-empty'}}">{{item.plannedOn || '计划日期（选填）'}}</text>
+                        <text
+                            wx:if="{{item.plannedOn}}"
+                            class="dose-clear"
+                            data-index="{{index}}"
+                            catchtap="onClearDoseDate"
+                        >清除</text>
+                        <text wx:else class="chev">›</text>
+                    </view>
+                </picker>
             </view>
-        </picker>
-
-        <view wx:if="{{plannedOn}}" class="row row-clear" bindtap="onClearPlannedOn">
-            <text class="clear">清除日期</text>
         </view>
     </view>
 
     <text class="tip">目录里没有的疫苗可以这样记录；名称请照接种证填写，方便日后核对。</text>
-    <text class="tip">一次只加一剂：连着打了两针，就加完第一针再点一次「添加疫苗」。</text>
+    <text class="tip">同一疫苗的多剂会放进同一组：填好共几剂，再按接种证或门诊安排填每一剂的计划日期（不填就是还没定日子）。</text>
     <text wx:if="{{errorText}}" class="error">{{errorText}}</text>
 
     <view class="save {{saving ? 'disabled' : ''}}" bindtap="onSubmit">
-        {{saving ? '添加中…' : '添加到接种表'}}
+        {{saving ? '添加中…' : (doses.length > 0 ? '添加到接种表（共 ' + doses.length + ' 剂）' : '添加到接种表')}}
     </view>
 </view>

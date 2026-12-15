@@ -1,12 +1,13 @@
 /**
- * 自定义疫苗：目录里没有的品种，靠「名称 + 第几剂」自描述。
+ * 自定义疫苗：目录里没有的品种，靠「名称 + 共几剂 + 每剂计划日」自描述。
  *
  * 四条：
- *   1. **一次只加一剂**。建"一次加几剂"这个字段很容易，但服务端的自定义添加不接
- *      `doseCount`（设计稿 §7 偏差 2）：连着打两针就连着加两次，比一个"批量"按钮更不容易错。
+ *   1. **一次提交一整组**。同一疫苗的多剂共用同一个 `groupKey`，详情页才能按组列出「每一剂的
+ *      时间与对应年纪」；只加一剂时共几剂填 1 即可。服务端按 `doses[]` 一次写完，不再由前端
+ *      循环逐剂提交（中途失败会留下一半，而家长看不出加到第几剂）。
  *   2. **名称照接种证填**。这是日后唯一能核对上的凭据，提示必须固定写在表单里。
- *   3. `plannedOn` 选填：不填就是"还没定日子"，那一剂不进「下次接种」也不进逾期统计——
- *      比编一个日期诚实。
+ *   3. 每一剂的 `plannedOn` 都选填：不填就是"还没定日子"，那一剂不进「下次接种」也不进逾期
+ *      统计——比编一个日期诚实。
  *   4. 同名重复**不拦，只提醒**（`409/5021`）：两针不同牌子是真实发生的，确认后照加。
  */
 const api = require('../../utils/api');
@@ -21,9 +22,11 @@ Page({
         childId: null,
 
         name: '',
-        doseNo: '',
-        doseTotal: '',
-        plannedOn: '',
+        /** 共几剂（输入框原值，提交时再校验） */
+        doseTotal: '1',
+        /** 每一剂的计划日：`[{doseNo, plannedOn}]`，与"共几剂"联动增删 */
+        doses: [{ doseNo: 1, plannedOn: '' }],
+
         saving: false,
         errorText: '',
     },
@@ -42,20 +45,31 @@ Page({
         this.setData({ name: event.detail.value, errorText: '' });
     },
 
-    onDoseNo(event) {
-        this.setData({ doseNo: event.detail.value, errorText: '' });
-    },
-
+    /** 改「共几剂」：按新的数量增减日期行，已经填过的日期保留 */
     onDoseTotal(event) {
-        this.setData({ doseTotal: event.detail.value, errorText: '' });
+        const raw = event.detail.value;
+        const count = parseDoseCount(raw);
+        this.setData({
+            doseTotal: raw,
+            doses: resizeDoses(this.data.doses, count),
+            errorText: '',
+        });
     },
 
-    onPlannedOn(event) {
-        this.setData({ plannedOn: event.detail.value });
+    onDoseDate(event) {
+        const index = Number(event.currentTarget.dataset.index);
+        if (!Number.isFinite(index) || index < 0 || index >= this.data.doses.length) {
+            return;
+        }
+        this.setData({ [`doses[${index}].plannedOn`]: event.detail.value, errorText: '' });
     },
 
-    onClearPlannedOn() {
-        this.setData({ plannedOn: '' });
+    onClearDoseDate(event) {
+        const index = Number(event.currentTarget.dataset.index);
+        if (!Number.isFinite(index) || index < 0 || index >= this.data.doses.length) {
+            return;
+        }
+        this.setData({ [`doses[${index}].plannedOn`]: '' });
     },
 
     async onSubmit() {
@@ -63,11 +77,9 @@ Page({
             return;
         }
         const name = (this.data.name || '').trim();
-        const doseNo = Number(this.data.doseNo);
-        const doseTotalRaw = (this.data.doseTotal || '').trim();
-        const doseTotal = doseTotalRaw ? Number(doseTotalRaw) : null;
+        const doseTotal = Number(this.data.doseTotal);
 
-        // 只拦"不需要问服务端就能判断"的三条：范围、必填、总剂次不小于当前剂次。
+        // 只拦"不需要问服务端就能判断"的三条：名称、剂数范围、每剂日期已在选择器里受限。
         // 敏感词之类的判断一律交给服务端，前端再抄一份就是养两套会漂移的规则。
         if (!name) {
             this.setData({ errorText: '请填写疫苗名称' });
@@ -77,25 +89,27 @@ Page({
             this.setData({ errorText: `名称最多 ${NAME_MAX} 个字` });
             return;
         }
-        if (!Number.isFinite(doseNo) || doseNo < 1 || doseNo > DOSE_MAX) {
-            this.setData({ errorText: `第几剂需在 1–${DOSE_MAX} 之间` });
-            return;
-        }
-        if (doseTotal != null && (!Number.isFinite(doseTotal) || doseTotal < doseNo || doseTotal > DOSE_MAX)) {
-            this.setData({ errorText: '总剂次不能小于第几剂' });
+        if (!Number.isInteger(doseTotal) || doseTotal < 1 || doseTotal > DOSE_MAX) {
+            this.setData({ errorText: `共几剂需在 1–${DOSE_MAX} 之间` });
             return;
         }
 
+        // 以"共几剂"为准重建一次剂次清单：输入框里没回车、日期行还没同步时也不漏剂
+        const doses = resizeDoses(this.data.doses, doseTotal).map((dose) => ({
+            doseNo: dose.doseNo,
+            plannedOn: dose.plannedOn || null,
+        }));
+
         this.setData({ saving: true, errorText: '' });
         try {
-            const added = await this.post(false, name, doseNo, doseTotal);
+            const added = await this.post(false, name, doses);
             this.finish(added);
         } catch (error) {
             if (error && error.code === 5021) {
                 const confirmed = await confirmDuplicate(error);
                 if (confirmed) {
                     try {
-                        const added = await this.post(true, name, doseNo, doseTotal);
+                        const added = await this.post(true, name, doses);
                         this.finish(added);
                     } catch (inner) {
                         wx.showModal({ title: '没有添加成功', content: inner.message || '请重试', showCancel: false });
@@ -110,12 +124,10 @@ Page({
         }
     },
 
-    post(confirm, name, doseNo, doseTotal) {
+    post(confirm, name, doses) {
         return api.addCustomVaccine(this.data.familyId, this.data.childId, {
             name,
-            doseNo,
-            doseTotal,
-            plannedOn: this.data.plannedOn || null,
+            doses,
             confirm,
         });
     },
@@ -138,15 +150,43 @@ Page({
     },
 });
 
+/** 输入框里的「共几剂」→ 1..20 的整数；空/非法/超上限返回 0（不渲染日期行） */
+function parseDoseCount(raw) {
+    const text = String(raw == null ? '' : raw).trim();
+    if (!text || !/^\d+$/.test(text)) {
+        return 0;
+    }
+    const count = Number(text);
+    return count >= 1 && count <= DOSE_MAX ? count : 0;
+}
+
+/** 按新的剂数增减日期行：已有的日期原样保留，新加的行计划日为空 */
+function resizeDoses(current, count) {
+    const source = current || [];
+    const list = [];
+    for (let i = 0; i < count; i += 1) {
+        const existing = source[i];
+        list.push({
+            doseNo: i + 1,
+            plannedOn: existing ? existing.plannedOn || '' : '',
+        });
+    }
+    return list;
+}
+
 /**
- * 同名重复确认。服务端 message 已经写清"已在表里了"，这里只补一句"确认后会单独成一组"，
- * 不重复列已有组——自定义项的名字是用户自己起的，列出来反而更长。
+ * 同名重复确认。服务端 message 已经写清"已在表里了"，这里补一句"确认后会单独成一组"，
+ * 并写明这次会新增几剂——不重复列已有组，自定义项的名字是用户自己起的，列出来反而更长。
  */
 function confirmDuplicate(error) {
+    const data = (error && error.data) || {};
+    const willCreate = data.willCreate || {};
+    const count = willCreate.doseCount || 1;
+    const range = count > 1 ? `第1–${count}剂` : '第1剂';
     return new Promise((resolve) => {
         wx.showModal({
             title: '这个名字已经在表里了',
-            content: `${error.message || ''}\n确认后会新增一剂，作为新的一组单独计算进度。`,
+            content: `${error.message || ''}\n确认后会新增 ${count} 剂（${range}），作为新的一组单独计算进度。`,
             confirmText: '仍要添加',
             cancelText: '取消',
             success: (result) => resolve(Boolean(result.confirm)),
