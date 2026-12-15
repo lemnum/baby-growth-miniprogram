@@ -132,12 +132,44 @@
             <text wx:if="{{currentIsOwner}}" class="readonly-action" bindtap="onOpenFamilySettings">去处理</text>
         </view>
 
+        <!-- 那年今日：有往年同月日记录才出现；空数组/失败整条不渲染，不占位 -->
+        <view wx:if="{{onThisDay}}" class="today-banner" bindtap="onOpenOnThisDay">
+            <view class="today-banner-main">
+                <text class="today-banner-title">{{onThisDay.label}} · {{onThisDay.count}} 条记录</text>
+                <text wx:if="{{onThisDay.subtitle}}" class="today-banner-sub">{{onThisDay.subtitle}}</text>
+            </view>
+            <view class="today-banner-side">
+                <image
+                    wx:for="{{onThisDay.covers}}"
+                    wx:key="*this"
+                    class="today-banner-thumb"
+                    src="{{item}}"
+                    mode="aspectFill"
+                    lazy-load
+                />
+                <text class="today-banner-arrow">›</text>
+            </view>
+        </view>
+
+        <!-- 归档筛选态：明确告诉用户在"只看某个月/某一天"，并留一个出口 -->
+        <view wx:if="{{filterLabel}}" class="archive-filter">
+            <text class="archive-filter-text">只看 {{filterLabel}}</text>
+            <text class="archive-filter-clear" bindtap="onClearFilter">看全部</text>
+        </view>
+
         <!-- 时间轴空态：直接给按钮，不再让人找右下角 -->
         <view wx:if="{{emptyTimeline}}" class="empty-box">
-            <text class="empty-title">还没有记录</text>
-            <text class="empty-hint">写下宝宝的第一条成长记录吧</text>
-            <view wx:if="{{writable && !currentBabyPending}}" class="empty-button" bindtap="onCreatePost">添加日记</view>
-            <view class="empty-link" bindtap="onOpenChildProfile">宝宝档案</view>
+            <block wx:if="{{filterLabel}}">
+                <text class="empty-title">这个时间还没有记录</text>
+                <text class="empty-hint">可能记录已删除或改了日期，换个时间看看</text>
+                <view class="empty-button" bindtap="onClearFilter">看全部记录</view>
+            </block>
+            <block wx:else>
+                <text class="empty-title">还没有记录</text>
+                <text class="empty-hint">写下宝宝的第一条成长记录吧</text>
+                <view wx:if="{{writable && !currentBabyPending}}" class="empty-button" bindtap="onCreatePost">添加日记</view>
+                <view class="empty-link" bindtap="onOpenChildProfile">宝宝档案</view>
+            </block>
         </view>
 
         <!-- 单列时间轴：一行一条，左侧日期+年龄，行底一条细线 -->
@@ -174,9 +206,77 @@
         </view>
 
         <view wx:if="{{loadingMore}}" class="load-more">加载中…</view>
-        <view wx:elif="{{!hasMore && !emptyTimeline}}" class="load-more">没有更多了</view>
+        <view wx:elif="{{!hasMore && !emptyTimeline}}" class="load-more">{{filterLabel ? '这个时间看完了' : '没有更多了'}}</view>
+
+        <!-- 找日记：首页唯一的新入口；弹层里按年/月/日跳转 + 进搜索页 -->
+        <view wx:if="{{!emptyTimeline}}" class="find-fab" bindtap="onOpenArchive">找日记</view>
 
     </block>
+
+    <!-- 找日记弹层：年 chips → 月网格（带条数）→ 该月有记录的日子 → 跳转 -->
+    <view wx:if="{{archiveOpen}}" class="picker-mask" bindtap="onCloseArchive">
+        <view class="picker-sheet archive-sheet" catchtap="noop">
+            <text class="picker-title">找日记</text>
+            <view class="archive-search" bindtap="onOpenSearch">
+                <text class="archive-search-icon">🔍</text>
+                <text class="archive-search-placeholder">搜索标题或内容</text>
+                <text class="archive-search-arrow">›</text>
+            </view>
+
+            <view wx:if="{{calendarLoading}}" class="archive-state">正在整理记录…请稍候</view>
+            <view wx:elif="{{archiveError}}" class="archive-state" bindtap="loadCalendar">加载失败，点这里重试</view>
+            <view wx:elif="{{!calendarYears.length}}" class="archive-state">还没有记录，写第一条后再来找吧</view>
+
+            <block wx:else>
+                <!-- 年份条：横向滚动，只有有记录的年份才出现 -->
+                <scroll-view class="archive-years" scroll-x enable-flex>
+                    <view
+                        wx:for="{{calendarYears}}"
+                        wx:key="year"
+                        class="archive-year-chip {{archiveYear === item.year ? 'archive-year-chip-active' : ''}}"
+                        data-year="{{item.year}}"
+                        bindtap="onPickArchiveYear"
+                    >{{item.year}}年</view>
+                </scroll-view>
+
+                <!-- 月份网格：条数来自服务端日历（各日 count 之和），不是已加载条数 -->
+                <view class="archive-months">
+                    <view
+                        wx:for="{{archiveMonths}}"
+                        wx:key="month"
+                        class="archive-month-chip {{archiveMonth === item.month ? 'archive-month-chip-active' : ''}}"
+                        data-month="{{item.month}}"
+                        bindtap="onPickArchiveMonth"
+                    >
+                        <text class="archive-month-label">{{item.label}}</text>
+                        <text class="archive-month-count">{{item.count}} 条</text>
+                    </view>
+                </view>
+
+                <!-- 选了月份才展开：整月 + 该月有记录的日子 -->
+                <view wx:if="{{archiveMonth}}" class="archive-days">
+                    <text class="archive-days-title">这个月有记录的日子</text>
+                    <view class="archive-day-chips">
+                        <view class="archive-day-chip archive-day-whole" bindtap="onPickArchiveMonthWhole">
+                            看整月
+                        </view>
+                        <view
+                            wx:for="{{archiveDays}}"
+                            wx:key="date"
+                            class="archive-day-chip"
+                            data-date="{{item.date}}"
+                            bindtap="onPickArchiveDay"
+                        >{{item.label}} · {{item.count}}条</view>
+                    </view>
+                </view>
+
+                <view class="archive-footer">
+                    <text class="archive-footer-text">共 {{calendarYears.length}} 年 · {{calendarTotal}} 条记录</text>
+                    <text class="archive-footer-latest" bindtap="onBackToLatest">回到最新</text>
+                </view>
+            </block>
+        </view>
+    </view>
 
     <!-- 宝宝列表：每行左头像右名字，最下方是家庭切换 -->
     <view wx:if="{{babyPickerOpen}}" class="picker-mask" bindtap="onCloseBabyPicker">

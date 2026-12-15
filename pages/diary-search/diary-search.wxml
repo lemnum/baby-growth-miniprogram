@@ -1,0 +1,91 @@
+<view class="page">
+    <!-- 页面参数不对：只能返回首页重进，不给一个点了也没用的重试 -->
+    <view wx:if="{{state === 'error'}}" class="state-box">
+        <view class="state-icon">!</view>
+        <text class="state-title">{{errorText}}</text>
+        <view class="state-button" bindtap="onBackHome">返回首页</view>
+    </view>
+
+    <block wx:else>
+        <!-- 搜索栏：回车或点「搜索」才请求，不做输入即查 -->
+        <view class="search-wrap">
+            <view class="search">
+                <text class="search-icon">🔍</text>
+                <input
+                    class="search-input"
+                    value="{{keyword}}"
+                    placeholder="搜索标题或内容"
+                    placeholder-class="search-placeholder"
+                    confirm-type="search"
+                    maxlength="50"
+                    focus="{{autoFocus}}"
+                    bindinput="onInput"
+                    bindconfirm="onSearch"
+                />
+                <text wx:if="{{keyword}}" class="search-clear" bindtap="onClearInput">清除</text>
+            </view>
+            <view class="search-btn" bindtap="onSearch">搜索</view>
+        </view>
+
+        <!-- 还没搜：引导态（与"没有结果"分开，否则会以为一进来就搜空了） -->
+        <view wx:if="{{!searched}}" class="state-box">
+            <view class="state-icon">🔍</view>
+            <text class="state-title">在日记里找一找</text>
+            <text class="state-hint">输入关键词，搜索日记的标题和正文</text>
+        </view>
+
+        <!-- 搜索失败：保留上次的词，给行内重试 -->
+        <view wx:elif="{{loadError}}" class="state-box">
+            <view class="state-icon">!</view>
+            <text class="state-title">{{loadError}}</text>
+            <view wx:if="{{canRetry}}" class="state-button" bindtap="onRetry">重试</view>
+            <view wx:else class="state-button" bindtap="onBackHome">返回首页</view>
+        </view>
+
+        <block wx:else>
+            <view class="result-head">
+                <text class="result-head-text">包含「{{query}}」的记录</text>
+            </view>
+
+            <view wx:if="{{empty}}" class="empty-box">
+                <text class="empty-title">没有找到相关记录</text>
+                <text class="empty-hint">换个关键词试试，搜的是标题和正文</text>
+            </view>
+
+            <view wx:else class="timeline">
+                <view
+                    wx:for="{{entries}}"
+                    wx:key="id"
+                    class="tl-row"
+                    data-id="{{item.id}}"
+                    bindtap="onOpenPost"
+                >
+                    <view class="tl-left">
+                        <view class="tl-dot" />
+                        <text class="tl-day">{{item.day}}</text>
+                        <text wx:if="{{item.year}}" class="tl-year">{{item.year}}</text>
+                        <text wx:if="{{item.age}}" class="tl-age">{{item.age}}</text>
+                    </view>
+                    <view class="tl-body">
+                        <view class="tl-texts">
+                            <text wx:if="{{item.title}}" class="tl-title">{{item.title}}</text>
+                            <text wx:if="{{item.text}}" class="tl-text">{{item.text}}</text>
+                            <view wx:if="{{item.auditing || item.rejected}}" class="tl-flags">
+                                <text wx:if="{{item.auditing}}" class="tl-flag">审核中</text>
+                                <text wx:else class="tl-flag reject">未通过</text>
+                            </view>
+                        </view>
+                        <view wx:if="{{item.cover}}" class="tl-thumb-wrap">
+                            <image class="tl-thumb" src="{{item.cover}}" mode="aspectFill" lazy-load />
+                            <text wx:if="{{item.imageCount > 1}}" class="tl-thumb-count">{{item.imageCount}}</text>
+                        </view>
+                    </view>
+                </view>
+            </view>
+
+            <view wx:if="{{searching}}" class="load-more">搜索中…</view>
+            <view wx:elif="{{loadingMore}}" class="load-more">加载中…</view>
+            <view wx:elif="{{!empty && !hasMore}}" class="load-more">没有更多了</view>
+        </block>
+    </block>
+</view>

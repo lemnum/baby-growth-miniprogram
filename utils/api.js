@@ -186,18 +186,65 @@ function setChildRelation(familyId, childId, memberId, relation) {
 
 /**
  * 时间轴（游标分页，**没有 total / hasMore**：返回条数 < limit 即到底）。
+ *
+ * `month` / `day` 是可选的归档筛选（跳到某个月 / 某一天）：都是**本地时间**串
+ * （`yyyy-MM` / `yyyy-MM-dd`），服务端按 `app.album.tz-offset-minutes` 换算边界。
+ * 前端不要自己算时间戳——那是两套时区算法，月末月初必错一格。两者最多传一个。
+ *
  * @param {number} familyId
- * @param {{childId:number, limit?:number, cursorTime?:number, cursorId?:number}} params
+ * @param {{childId:number, limit?:number, month?:string, day?:string,
+ *          cursorTime?:number, cursorId?:number}} params
  * @returns {Promise<Array<{id:number,title:string,textContent:string,imageCount:number,postTime:number}>>}
  */
 function timeline(familyId, params) {
-    const { childId, limit = 10, cursorTime, cursorId } = params;
+    const { childId, limit = 10, month, day, cursorTime, cursorId } = params;
     let url = `/families/${familyId}/diaries?childId=${childId}&limit=${limit}`;
+    if (month) {
+        url += `&month=${encodeURIComponent(month)}`;
+    }
+    if (day) {
+        url += `&day=${encodeURIComponent(day)}`;
+    }
     // 游标必须成对出现：只传一个会让后端按"从头开始"或"跨过边界"，翻页会重或漏
     if (cursorTime != null && cursorId != null) {
         url += `&cursorTime=${cursorTime}&cursorId=${cursorId}`;
     }
     return call({ url });
+}
+
+/**
+ * 归档日历：有记录的本地日 + 准确条数，倒序。
+ *
+ * 返回 `[{date:'2026-11-01', count:2}]`；年 / 月两级索引由前端按 `date` 前缀分组。
+ * 条数必须用这里的 count 显示，不能数已加载的条目——数出来的数一定偏小。
+ */
+function diaryCalendar(familyId, childId) {
+    return call({ url: `/families/${familyId}/diaries/calendar?childId=${childId}` });
+}
+
+/**
+ * 关键词搜索：标题或正文包含 `q`，游标分页同时间轴。
+ *
+ * 空白关键词不要发请求（服务端回 400/1000）；页面用回车/点搜索才调用，
+ * 不做输入即查——中文输入法每个按键都发一次，同 IP 频控会先被打满。
+ *
+ * @param {{childId:number, q:string, limit?:number, cursorTime?:number, cursorId?:number}} params
+ */
+function searchDiaries(familyId, params) {
+    const { childId, q, limit = 10, cursorTime, cursorId } = params;
+    let url = `/families/${familyId}/diaries/search?childId=${childId}`
+        + `&q=${encodeURIComponent(q)}&limit=${limit}`;
+    if (cursorTime != null && cursorId != null) {
+        url += `&cursorTime=${cursorTime}&cursorId=${cursorId}`;
+    }
+    return call({ url });
+}
+
+/**
+ * 历史上的今天：往年同月日的记录（时间倒序，最多 50 条）。没有历史时返回空数组。
+ */
+function onThisDay(familyId, childId) {
+    return call({ url: `/families/${familyId}/diaries/on-this-day?childId=${childId}` });
 }
 
 /**
@@ -1095,6 +1142,9 @@ module.exports = {
     unbindChildAccount,
     setChildRelation,
     timeline,
+    diaryCalendar,
+    searchDiaries,
+    onThisDay,
     postDiary,
     albumImages,
     albumMonths,

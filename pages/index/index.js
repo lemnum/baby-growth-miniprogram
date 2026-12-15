@@ -1,7 +1,8 @@
 const api = require('../../utils/api');
 const auth = require('../../utils/auth');
 const context = require('../../utils/context');
-const { ageText, ageAt, dayParts, initial } = require('../../utils/format');
+const { ageText, initial } = require('../../utils/format');
+const { mapEntries } = require('../../utils/diary');
 const { createState, pendingText } = require('../../utils/family');
 const { focusStyle } = require('../../utils/image');
 
@@ -45,6 +46,26 @@ Page({
         loadingMore: false,
         hasMore: true,
         emptyTimeline: false,
+
+        /** 归档筛选态：跳到某个月/某一天后只显示这一段，触底即停，不跨进相邻月/日 */
+        filterMonth: '',
+        filterDay: '',
+        /** 过滤条上的中文文案，如「2025年3月」「2025年3月8日」 */
+        filterLabel: '',
+
+        /** 「找日记」弹层：年 chips → 月网格（条数）→ 该月有记录的日子 */
+        archiveOpen: false,
+        calendarLoading: false,
+        archiveError: false,
+        calendarYears: [],
+        calendarTotal: 0,
+        archiveYear: '',
+        archiveMonths: [],
+        archiveMonth: '',
+        archiveDays: [],
+
+        /** 首页「那年今日」横幅：null 时整条不渲染（没有往年同日记录很常见，不占位） */
+        onThisDay: null,
 
         /** 待处理邀请条数。没有推送，这是唯一能让人想起去看一眼的地方 */
         pendingCount: 0,
@@ -232,6 +253,14 @@ Page({
                 index = found >= 0 ? found : 0;
             }
 
+            // 同一个家庭/宝宝刷新（如从日记详情返回）时保留归档筛选：
+            // 只在筛选月里点开一条日记，回来就掉回全部时间轴，等于把刚找的位置丢了。
+            // 切宝宝、切家庭、上下文变化（如被移出后落回第一个）才清掉。
+            const prevBaby = this.data.babies[this.data.currentBabyIndex];
+            const keepFilter = this.data.state === 'ready'
+                && this.data.currentFamilyId === family.familyId
+                && !!prevBaby && !!babies[index] && prevBaby.id === babies[index].id;
+
             this.setData({
                 state: 'ready',
                 families: data.families,
@@ -247,6 +276,11 @@ Page({
                 ...this.babyHeader(index, babies, family.coverUrl ? api.mediaUrl(family.coverUrl) : ''),
                 entries: [],
                 emptyTimeline: false,
+                filterMonth: keepFilter ? this.data.filterMonth : '',
+                filterDay: keepFilter ? this.data.filterDay : '',
+                filterLabel: keepFilter ? this.data.filterLabel : '',
+                onThisDay: null,
+                archiveOpen: false,
             });
             this.applyNavTitle(family.name);
             context.set({
@@ -261,6 +295,7 @@ Page({
             // 不 await：首页首屏不该等这两个第二请求，失败了也只是没有红点 / 没有提醒条
             this.loadPendingCount();
             this.loadVaccineTip();
+            this.loadOnThisDay();
 
             if (!family.writable) {
                 wx.showToast({ title: '该家庭已申请删除，仅可查看', icon: 'none' });
@@ -326,10 +361,14 @@ Page({
 
     /**
      * 拉时间轴。
-     * @param {boolean} reset true=首屏/刷新，false=翻页
+     *
+     * 有归档筛选（`filterMonth` / `filterDay`）时始终带着它翻页：服务端按本地时区算区间，
+     * 翻到该月/该日最后一条就返回不足 `PAGE_SIZE`，`hasMore=false` 即停，不会跨进相邻月/日。
+     *
+     * @param {boolean} reset true=首屏/刷新/换筛选，false=翻页
      */
     async loadTimeline(reset) {
-        const { currentFamilyId, babies, currentBabyIndex } = this.data;
+        const { currentFamilyId, babies, currentBabyIndex, filterMonth, filterDay } = this.data;
         const baby = babies[currentBabyIndex];
         if (!currentFamilyId || !baby) {
             return;
@@ -338,41 +377,23 @@ Page({
             return;
         }
 
+        // 重置型请求自增序号：快速连点不同月份时，慢到的旧响应不能盖掉新筛选的结果
+        const seq = reset ? (this.timelineSeq = (this.timelineSeq || 0) + 1) : this.timelineSeq;
         this.setData({ loadingMore: !reset });
         try {
             const items = await api.timeline(currentFamilyId, {
                 childId: baby.id,
                 limit: PAGE_SIZE,
+                month: filterMonth || undefined,
+                day: filterDay || undefined,
                 cursorTime: reset ? null : this.cursor.time,
                 cursorId: reset ? null : this.cursor.id,
             });
+            if (seq !== this.timelineSeq) {
+                return;
+            }
 
-            const rows = items.map((item) => {
-                // coverUrl 是站内相对路径，拼成绝对地址才能直接放进 <image>
-                const cover = item.coverUrl ? api.mediaUrl(item.coverUrl) : '';
-                // 人工审核压在机器结论之上（与详情页 apply() 同一口径）：人工通过后，
-                // 机器那句 reject 不改写，列表不能只按 auditStatus 画角标，否则会出现
-                // "内容已经能看了，卡片还写着未通过"。人工拒绝则直接显示未通过。
-                const manualPassed = item.manualAuditStatus === 'pass';
-                const manualRejected = item.manualAuditStatus === 'reject';
-                // 日期拆两段给左栏排版（年份单独一行），年龄按"这条记录那天"算
-                const when = dayParts(item.postTime);
-                return {
-                    id: item.id,
-                    title: item.title || '',
-                    text: item.textContent || '',
-                    day: when.label,
-                    year: when.year,
-                    age: baby.birthday ? ageAt(baby.birthday, item.postTime) : '',
-                    cover,
-                    imageCount: item.imageCount || 0,
-                    // 审核是异步的：作者能在时间轴里看到自己那条待审记录，
-                    // 不标出来他会以为家人都看见了
-                    auditing: manualPassed || manualRejected ? false : item.auditStatus === 'auditing',
-                    rejected: manualPassed ? false
-                        : (manualRejected || item.auditStatus === 'reject'),
-                };
-            });
+            const rows = mapEntries(items, baby.birthday);
 
             // 游标记最后一条：后端按 (post_time, id) 倒序，游标必须成对带回去
             if (items.length > 0) {
@@ -388,6 +409,9 @@ Page({
                 emptyTimeline: reset && items.length === 0,
             });
         } catch (err) {
+            if (seq !== this.timelineSeq) {
+                return;
+            }
             if (err.isAuth) {
                 this.setData({ state: 'needLogin' });
                 wx.navigateTo({ url: '/pages/login/login' });
@@ -395,7 +419,9 @@ Page({
             }
             wx.showToast({ title: err.message || '加载失败', icon: 'none' });
         } finally {
-            this.setData({ loadingMore: false });
+            if (seq === this.timelineSeq) {
+                this.setData({ loadingMore: false });
+            }
         }
     },
 
@@ -448,6 +474,12 @@ Page({
             entries: [],
             emptyTimeline: false,
             hasMore: true,
+            // 筛选态是按"这个宝宝的这一月"看的，换宝宝必须清掉——否则会停在上一个孩子的月份里
+            filterMonth: '',
+            filterDay: '',
+            filterLabel: '',
+            onThisDay: null,
+            archiveOpen: false,
         });
         // 相册读的是同一份上下文，这里不写就等于没切（切了首页，相册还是上一个宝宝）
         const baby = this.data.babies[index];
@@ -463,6 +495,8 @@ Page({
         this.loadTimeline(true);
         // 疫苗提醒跟着宝宝走：换了宝宝还留着上一个的下次接种日期，是最容易被当成 bug 的那种错
         this.loadVaccineTip();
+        // 那年今日也是按宝宝算的：换人后要重拉，不然横幅会拿上一个孩子去年的记录
+        this.loadOnThisDay();
     },
 
     /** 弹层内容区阻止冒泡：catchtap 必须指向具名方法，空串挡不住点击 */
@@ -587,6 +621,12 @@ Page({
             entries: [],
             emptyTimeline: false,
             hasMore: true,
+            // 切家庭同样清掉归档筛选与那年今日：它们都是上一个家庭/宝宝的上下文
+            filterMonth: '',
+            filterDay: '',
+            filterLabel: '',
+            onThisDay: null,
+            archiveOpen: false,
             state: babies.length === 0 ? 'noChild' : 'ready',
         });
         this.applyNavTitle(picked.name);
@@ -599,6 +639,7 @@ Page({
         this.cursor = { time: null, id: null };
         if (babies.length > 0) {
             this.loadTimeline(true);
+            this.loadOnThisDay();
         }
     },
 
@@ -655,6 +696,260 @@ Page({
     /** 宝宝档案先进列表：拖动排序、点某一行才到那一屏详情 */
     onOpenChildProfile() {
         wx.navigateTo({ url: `/pages/child-list/child-list?familyId=${this.data.currentFamilyId}` });
+    },
+
+    // ------------------------------------------------------------------ 找日记（归档 / 搜索 / 那年今日）
+
+    /** 右下角「找日记」：打开弹层并拉归档日历（只在打开时拉，不拖首屏） */
+    onOpenArchive() {
+        const baby = this.data.babies[this.data.currentBabyIndex];
+        if (!baby || !this.data.currentFamilyId) {
+            return;
+        }
+        this.setData({ archiveOpen: true, archiveError: false });
+        this.loadCalendar();
+    },
+
+    onCloseArchive() {
+        this.setData({ archiveOpen: false });
+    },
+
+    /**
+     * 拉归档日历（有记录的本地日 + 准确条数）。
+     *
+     * 条数直接用服务端给的 count：数已加载的条目一定偏小（同相册月份索引的原则）。
+     * 拉到旧宝宝的结果直接丢掉——弹层开着时切换宝宝，旧响应后到会盖掉新列表。
+     */
+    async loadCalendar() {
+        const baby = this.data.babies[this.data.currentBabyIndex];
+        const familyId = this.data.currentFamilyId;
+        if (!baby || !familyId || this.data.calendarLoading) {
+            return;
+        }
+        this.setData({ calendarLoading: true, archiveError: false });
+        try {
+            const list = await api.diaryCalendar(familyId, baby.id);
+            const current = this.data.babies[this.data.currentBabyIndex];
+            if (familyId !== this.data.currentFamilyId || !current || current.id !== baby.id) {
+                return;
+            }
+            this.buildArchiveCalendar(list || []);
+        } catch (err) {
+            this.setData({ archiveError: true });
+        } finally {
+            this.setData({ calendarLoading: false });
+        }
+    },
+
+    /** 把按日倒序的 `[{date, count}]` 折叠成 年 → 月 → 日 三级，并保留当前选中项 */
+    buildArchiveCalendar(list) {
+        const years = [];
+        const byYear = {};
+        let total = 0;
+        list.forEach((item) => {
+            const date = item.date || '';
+            if (!date) {
+                return;
+            }
+            const year = date.slice(0, 4);
+            const month = date.slice(0, 7);
+            const count = item.count || 0;
+            total += count;
+            let bucket = byYear[year];
+            if (!bucket) {
+                bucket = { year, months: [] };
+                byYear[year] = bucket;
+                years.push(bucket);
+            }
+            let monthItem = bucket.months.find((one) => one.month === month);
+            if (!monthItem) {
+                monthItem = {
+                    month,
+                    label: `${Number(month.slice(5, 7))}月`,
+                    count: 0,
+                    days: [],
+                };
+                bucket.months.push(monthItem);
+            }
+            monthItem.count += count;
+            monthItem.days.push({
+                date,
+                label: `${Number(date.slice(5, 7))}月${Number(date.slice(8, 10))}日`,
+                count,
+            });
+        });
+
+        // 默认停在最近一年；之前选过的年份还在就保留，重开弹层不跳回顶部
+        let year = this.data.archiveYear;
+        if (!byYear[year]) {
+            year = years.length ? years[0].year : '';
+        }
+        const months = byYear[year] ? byYear[year].months : [];
+        const keptMonth = months.find((one) => one.month === this.data.archiveMonth);
+        this.setData({
+            calendarYears: years,
+            calendarTotal: total,
+            archiveYear: year,
+            archiveMonths: months,
+            archiveMonth: keptMonth ? keptMonth.month : '',
+            archiveDays: keptMonth ? keptMonth.days : [],
+        });
+    },
+
+    onPickArchiveYear(e) {
+        const year = e.currentTarget.dataset.year || '';
+        const bucket = this.data.calendarYears.find((one) => one.year === year);
+        this.setData({
+            archiveYear: year,
+            archiveMonths: bucket ? bucket.months : [],
+            archiveMonth: '',
+            archiveDays: [],
+        });
+    },
+
+    /** 点月份 = 选中它并展开"有记录的日子"；点月内某天 / 底下「看整月」才真正跳转 */
+    onPickArchiveMonth(e) {
+        const month = e.currentTarget.dataset.month || '';
+        const picked = this.data.archiveMonths.find((one) => one.month === month);
+        if (!picked) {
+            return;
+        }
+        this.setData({ archiveMonth: month, archiveDays: picked.days || [] });
+    },
+
+    onPickArchiveDay(e) {
+        const date = e.currentTarget.dataset.date || '';
+        if (!date) {
+            return;
+        }
+        this.applyArchiveFilter(date.slice(0, 7), date);
+    },
+
+    onPickArchiveMonthWhole() {
+        if (!this.data.archiveMonth) {
+            return;
+        }
+        this.applyArchiveFilter(this.data.archiveMonth, '');
+    },
+
+    /** 应用归档筛选：清空当前列表与游标，按本地月/日重拉（边界由服务端算） */
+    applyArchiveFilter(month, day) {
+        if (!month) {
+            return;
+        }
+        let label = `${month.slice(0, 4)}年${Number(month.slice(5, 7))}月`;
+        if (day) {
+            label += `${Number(day.slice(8, 10))}日`;
+        }
+        this.setData({
+            archiveOpen: false,
+            filterMonth: month,
+            filterDay: day || '',
+            filterLabel: label,
+            entries: [],
+            emptyTimeline: false,
+            hasMore: true,
+        });
+        this.cursor = { time: null, id: null };
+        this.loadTimeline(true);
+    },
+
+    /** 过滤条上的「看全部」：清掉筛选，回到完整时间轴 */
+    onClearFilter() {
+        if (!this.data.filterMonth && !this.data.filterDay) {
+            return;
+        }
+        this.clearFilterAndReload();
+    },
+
+    /** 弹层底部「回到最新」：清筛选 + 回顶部（停在 2024 年时这是唯一的出口） */
+    onBackToLatest() {
+        this.setData({ archiveOpen: false });
+        this.clearFilterAndReload();
+        wx.pageScrollTo({ scrollTop: 0, duration: 0 });
+    },
+
+    clearFilterAndReload() {
+        this.setData({
+            filterMonth: '',
+            filterDay: '',
+            filterLabel: '',
+            entries: [],
+            emptyTimeline: false,
+            hasMore: true,
+        });
+        this.cursor = { time: null, id: null };
+        this.loadTimeline(true);
+    },
+
+    /** 弹层里的搜索入口：独立搜索页（键盘/分页/返回都在那一页处理，不塞进底部弹层） */
+    onOpenSearch() {
+        const baby = this.data.babies[this.data.currentBabyIndex];
+        if (!baby || !this.data.currentFamilyId) {
+            return;
+        }
+        this.setData({ archiveOpen: false });
+        wx.navigateTo({
+            url: `/pages/diary-search/diary-search?familyId=${this.data.currentFamilyId}`
+                + `&childId=${baby.id}&birthday=${encodeURIComponent(baby.birthday || '')}`,
+        });
+    },
+
+    /** 那年今日横幅 → 当日列表页 */
+    onOpenOnThisDay() {
+        const baby = this.data.babies[this.data.currentBabyIndex];
+        if (!baby || !this.data.onThisDay) {
+            return;
+        }
+        wx.navigateTo({
+            url: `/pages/on-this-day/on-this-day?familyId=${this.data.currentFamilyId}`
+                + `&childId=${baby.id}&birthday=${encodeURIComponent(baby.birthday || '')}`,
+        });
+    },
+
+    /**
+     * 拉「历史上的今天」：空数组 / 失败都清成 null（整条横幅不渲染，首页不当错误态）。
+     * 请求回来时若已切了宝宝/家庭，结果作废——按新上下文重新拉的那次为准。
+     */
+    async loadOnThisDay() {
+        const baby = this.data.babies[this.data.currentBabyIndex];
+        const familyId = this.data.currentFamilyId;
+        if (!baby || !familyId) {
+            this.setData({ onThisDay: null });
+            return;
+        }
+        try {
+            const items = await api.onThisDay(familyId, baby.id);
+            const current = this.data.babies[this.data.currentBabyIndex];
+            if (familyId !== this.data.currentFamilyId || !current || current.id !== baby.id) {
+                return;
+            }
+            if (!items || !items.length) {
+                this.setData({ onThisDay: null });
+                return;
+            }
+            const rows = mapEntries(items, baby.birthday);
+            const years = Array.from(new Set(items.map((it) => new Date(it.postTime).getFullYear())));
+            const currentYear = new Date().getFullYear();
+            let label = '往年的今天';
+            if (years.length === 1) {
+                const diff = currentYear - years[0];
+                label = diff === 1 ? '去年的今天' : `${diff} 年前的今天`;
+            }
+            const first = rows[0];
+            const rawSub = first.title || first.text || '';
+            const subtitle = rawSub.length > 16 ? `${rawSub.slice(0, 16)}…` : rawSub;
+            this.setData({
+                onThisDay: {
+                    label,
+                    count: rows.length,
+                    subtitle,
+                    covers: rows.filter((row) => row.cover).slice(0, 2).map((row) => row.cover),
+                },
+            });
+        } catch (err) {
+            this.setData({ onThisDay: null });
+        }
     },
 
     onRetry() {

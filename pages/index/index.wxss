@@ -1,6 +1,7 @@
 .page {
     min-height: 100vh;
-    padding-bottom: 48rpx;
+    /* 底部多留一截：右下「找日记」悬浮按钮不盖住最后一行与"没有更多了" */
+    padding-bottom: 150rpx;
     background: #f7f7f7;
 }
 
@@ -952,4 +953,257 @@
     color: rgba(255, 255, 255, 0.7);
     font-size: 24rpx;
     text-align: center;
+}
+
+/* ---------------------------------------------------------------- 那年今日横幅
+   有往年同月日记录才渲染；与邀请条同一套形态（暖色卡），但带两张封面缩略图，
+   一眼能认出"这是以前的照片"，不是系统通知 */
+.today-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 12rpx 24rpx 0;
+    padding: 20rpx 24rpx;
+    border-radius: 16rpx;
+    background: #fff4ec;
+}
+
+.today-banner-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.today-banner-title {
+    font-size: 28rpx;
+    font-weight: 600;
+    color: #d97a3c;
+}
+
+.today-banner-sub {
+    margin-top: 6rpx;
+    overflow: hidden;
+    font-size: 24rpx;
+    color: #b26a2c;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.today-banner-side {
+    flex: none;
+    display: flex;
+    align-items: center;
+    margin-left: 16rpx;
+}
+
+.today-banner-thumb {
+    width: 72rpx;
+    height: 72rpx;
+    margin-left: 8rpx;
+    border-radius: 10rpx;
+    background: #ffe2cf;
+}
+
+.today-banner-arrow {
+    margin-left: 8rpx;
+    font-size: 30rpx;
+    color: #d97a3c;
+}
+
+/* ---------------------------------------------------------------- 归档筛选条
+   明确告诉用户"现在只看某月/某天"，并给一个一眼能找到的出口 */
+.archive-filter {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 12rpx 24rpx 0;
+    padding: 16rpx 24rpx;
+    border-radius: 12rpx;
+    background: #fff4ec;
+}
+
+.archive-filter-text {
+    flex: 1;
+    font-size: 24rpx;
+    color: #d97a3c;
+}
+
+.archive-filter-clear {
+    flex: none;
+    padding-left: 24rpx;
+    font-size: 24rpx;
+    font-weight: 600;
+    color: #ff8a4c;
+}
+
+/* ---------------------------------------------------------------- 找日记悬浮入口
+   固定在右下，不随列表滚动；弹层打开时被 mask（z-index 100）盖住 */
+.find-fab {
+    position: fixed;
+    right: 32rpx;
+    bottom: 56rpx;
+    z-index: 20;
+    height: 72rpx;
+    padding: 0 28rpx;
+    line-height: 72rpx;
+    border-radius: 999rpx;
+    background: #ff8a4c;
+    box-shadow: 0 8rpx 24rpx rgba(255, 138, 76, 0.35);
+    font-size: 26rpx;
+    color: #ffffff;
+}
+
+/* ---------------------------------------------------------------- 找日记弹层
+   年（横滚）→ 月网格（带服务端条数）→ 该月有记录的日子；搜索入口在最上面 */
+.archive-sheet {
+    max-height: 78vh;
+    padding-bottom: 40rpx;
+}
+
+.archive-search {
+    display: flex;
+    align-items: center;
+    margin-bottom: 24rpx;
+    padding: 20rpx 24rpx;
+    border-radius: 16rpx;
+    background: #f5f5f5;
+}
+
+.archive-search-icon {
+    margin-right: 12rpx;
+    font-size: 26rpx;
+}
+
+.archive-search-placeholder {
+    flex: 1;
+    font-size: 26rpx;
+    color: #999999;
+}
+
+.archive-search-arrow {
+    flex: none;
+    font-size: 30rpx;
+    color: #bbbbbb;
+}
+
+.archive-state {
+    padding: 64rpx 0;
+    text-align: center;
+    font-size: 26rpx;
+    color: #999999;
+}
+
+.archive-years {
+    display: flex;
+    margin-bottom: 20rpx;
+    white-space: nowrap;
+}
+
+.archive-year-chip {
+    flex: none;
+    margin-right: 16rpx;
+    padding: 10rpx 28rpx;
+    border-radius: 999rpx;
+    background: #f5f5f5;
+    font-size: 26rpx;
+    color: #666666;
+}
+
+.archive-year-chip-active {
+    background: #fff0e6;
+    font-weight: 600;
+    color: #ff8a4c;
+}
+
+/* 四列月网格：每条只放"几月 + 几条"，点中才展开该月有记录的日子 */
+.archive-months {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16rpx;
+}
+
+.archive-month-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: calc(25% - 12rpx);
+    padding: 18rpx 0;
+    border-radius: 16rpx;
+    background: #f7f7f7;
+    box-sizing: border-box;
+}
+
+.archive-month-chip-active {
+    background: #fff0e6;
+}
+
+.archive-month-label {
+    font-size: 28rpx;
+    color: #333333;
+}
+
+.archive-month-chip-active .archive-month-label {
+    font-weight: 600;
+    color: #ff8a4c;
+}
+
+.archive-month-count {
+    margin-top: 6rpx;
+    font-size: 20rpx;
+    color: #999999;
+}
+
+.archive-days {
+    margin-top: 24rpx;
+    padding-top: 24rpx;
+    border-top: 1rpx solid #f2f2f2;
+}
+
+.archive-days-title {
+    display: block;
+    margin-bottom: 16rpx;
+    font-size: 24rpx;
+    color: #999999;
+}
+
+.archive-day-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16rpx;
+}
+
+.archive-day-chip {
+    padding: 10rpx 22rpx;
+    border-radius: 999rpx;
+    background: #f7f7f7;
+    font-size: 24rpx;
+    color: #555555;
+}
+
+.archive-day-whole {
+    background: #fff0e6;
+    font-weight: 600;
+    color: #ff8a4c;
+}
+
+.archive-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 32rpx;
+    padding-top: 24rpx;
+    border-top: 1rpx solid #f2f2f2;
+}
+
+.archive-footer-text {
+    font-size: 24rpx;
+    color: #999999;
+}
+
+.archive-footer-latest {
+    padding: 8rpx 0 8rpx 24rpx;
+    font-size: 26rpx;
+    color: #ff8a4c;
 }

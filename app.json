@@ -28,7 +28,9 @@
     "pages/vaccine/vaccine",
     "pages/vaccine-catalog/vaccine-catalog",
     "pages/vaccine-detail/vaccine-detail",
-    "pages/vaccine-custom/vaccine-custom"
+    "pages/vaccine-custom/vaccine-custom",
+    "pages/diary-search/diary-search",
+    "pages/on-this-day/on-this-day"
   ],
   "window": {
     "backgroundTextStyle": "light",
