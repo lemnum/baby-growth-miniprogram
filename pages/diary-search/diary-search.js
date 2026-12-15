@@ -216,12 +216,23 @@ Page({
     /** 点结果行 → 详情页；记下"回来要刷新"，详情的编辑/删除才会反映在结果里 */
     async onOpenPost(e) {
         const diaryId = Number(e.currentTarget.dataset.id);
-        if (!diaryId || !this.data.familyId) {
+        if (!diaryId || !this.data.familyId || this._openingDetail) {
             return;
         }
         this.needRefresh = true;
+        // 防重入：await 订阅弹窗期间再点一次会抢先 navigateTo，await 结束后又跳一次
+        this._openingDetail = true;
         // 查看日记也是用户点击：若推送开关已开，顺手请求订阅授权补充次数
-        await notify.accrueFromAction();
+        try {
+            await notify.accrueFromAction();
+        } finally {
+            this._openingDetail = false;
+        }
+        // 授权过程中用户可能已返回/切走：本页不在栈顶就别再补跳
+        const pages = getCurrentPages();
+        if (!pages.length || pages[pages.length - 1] !== this) {
+            return;
+        }
         wx.navigateTo({
             url: `/pages/diary/diary?familyId=${this.data.familyId}&diaryId=${diaryId}`,
         });

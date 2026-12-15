@@ -1282,12 +1282,25 @@ Page({
 
     async onOpenPost(e) {
         const diaryId = Number(e.currentTarget.dataset.id);
-        if (!diaryId || !this.data.currentFamilyId) {
+        if (!diaryId || !this.data.currentFamilyId || this._openingDetail) {
             return;
         }
+        // 防重入：await 订阅弹窗期间页面还在用户眼前，再点一次会立刻走到 navigateTo
+        // （authorizing 为真时 accrueFromAction 直接 resolve），第一下 await 结束后
+        // 又跳一次，详情页就叠了两层。
+        this._openingDetail = true;
         // 查看日记也是用户点击：若推送开关已开，顺手请求订阅授权补充次数。
         // 先等弹窗处理完再跳转，避免弹窗还开着页面就切走了
-        await notify.accrueFromAction();
+        try {
+            await notify.accrueFromAction();
+        } finally {
+            this._openingDetail = false;
+        }
+        // 授权过程中用户可能已返回/切走：本页不在栈顶就别再补跳
+        const pages = getCurrentPages();
+        if (!pages.length || pages[pages.length - 1] !== this) {
+            return;
+        }
         wx.navigateTo({
             url: `/pages/diary/diary?familyId=${this.data.currentFamilyId}&diaryId=${diaryId}`,
         });
