@@ -316,4 +316,13 @@
         <image class="cover-viewer-img" src="{{currentBabyCover}}" mode="aspectFit" show-menu-by-longpress="{{true}}" />
         <view class="cover-viewer-hint">长按可保存/转发 · 点击或下拉关闭</view>
     </view>
+
+    <!-- 隐私指引更新提示：新增隐私类型后老用户需要重新同意；同意按钮必须走 open-type -->
+    <privacy-update
+        show="{{showPrivacyUpdate}}"
+        contract-name="{{privacyContractName}}"
+        bind:agree="onPrivacyAgree"
+        bind:later="onPrivacyLater"
+        bind:contract="onPrivacyContract"
+    />
 </view>

@@ -6,6 +6,7 @@ const { mapEntries } = require('../../utils/diary');
 const { createState, pendingText } = require('../../utils/family');
 const { focusStyle } = require('../../utils/image');
 const layout = require('../../utils/home-layout');
+const privacy = require('../../utils/privacy');
 
 const PAGE_SIZE = 10;
 
@@ -93,6 +94,10 @@ Page({
         vaccineBanner: '',
         /** 「下次接种」那一剂的 id：点提醒条进接种表时要滚到它，空则落在顶部 */
         vaccineNextId: null,
+
+        /** 隐私保护指引更新提示：needAuthorization 为 true 时展示 */
+        showPrivacyUpdate: false,
+        privacyContractName: '',
     },
 
     /** 游标：只放实例上，不进 data（setData 传输无意义） */
@@ -103,6 +108,8 @@ Page({
     likingIds: null,
     /** 401 自动重登的额度：一次启动只自愈一次，重登后仍失败就老实回登录页 */
     authRetried: false,
+    /** 隐私更新检查一次就够；用户点「暂不同意」后不反复打扰，真要用定位时再由官方弹窗兜底 */
+    privacyChecked: false,
 
     /**
      * 接受邀请后会用 `reLaunch('/pages/index/index?familyId=N')` 回到这里，
@@ -134,6 +141,8 @@ Page({
     },
 
     onShow() {
+        // 隐私指引新增收集类型后，老用户的 needAuthorization 会重新变 true。
+        this.checkPrivacyUpdate();
         // 布局是本地偏好：从「我的」切完回来先换布局，不用等时间轴重拉
         this.syncLayout();
         // 相册空态的「去记录」跨 tab 回来：意图只消费一次，否则每次回首页都会弹发布页。
@@ -151,6 +160,42 @@ Page({
         if (id !== this.data.homeLayout) {
             this.setData({ homeLayout: id, layoutTemplate: layout.templateOf(id) });
         }
+    },
+
+    /**
+     * 主动告知协议更新：只查一次，弹窗的同意按钮由组件里的
+     * `open-type="agreePrivacyAuthorization"` 同步给微信；不注册 onNeedPrivacyAuthorization，
+     * 用户暂不同意后直接去选地点，仍由 privacy.ensure() 触发官方弹窗兜底。
+     */
+    checkPrivacyUpdate() {
+        if (this.privacyChecked || typeof wx.getPrivacySetting !== 'function') {
+            return;
+        }
+        this.privacyChecked = true;
+        privacy.getSetting()
+            .then((res) => {
+                if (res && res.needAuthorization) {
+                    this.setData({
+                        showPrivacyUpdate: true,
+                        privacyContractName: res.privacyContractName || '',
+                    });
+                }
+            })
+            .catch(() => {
+                this.privacyChecked = false;
+            });
+    },
+
+    onPrivacyContract() {
+        privacy.openContract();
+    },
+
+    onPrivacyAgree() {
+        this.setData({ showPrivacyUpdate: false });
+    },
+
+    onPrivacyLater() {
+        this.setData({ showPrivacyUpdate: false });
     },
 
     onPullDownRefresh() {

@@ -1,5 +1,7 @@
 {
   "navigationBarTitleText": "宝宝成长日记",
   "enablePullDownRefresh": true,
-  "usingComponents": {}
+  "usingComponents": {
+    "privacy-update": "/pages/index/components/privacy-update/index"
+  }
 }

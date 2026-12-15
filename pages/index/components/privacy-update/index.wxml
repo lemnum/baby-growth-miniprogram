@@ -1,0 +1,17 @@
+<view wx:if="{{show}}" class="mask" bindtap="onLater" catchtouchmove="noop">
+    <view class="dialog" catchtap="noop">
+        <text class="dialog-tag">协议更新</text>
+        <text class="dialog-title">{{contractName || '《用户隐私保护指引》'}}已更新</text>
+        <text class="dialog-text">本次新增「选择的位置信息」，仅用于在日记中记录发生地点，且只在你主动选择地点后使用。</text>
+        <button
+            id="privacy-agree-btn"
+            class="agree-btn"
+            open-type="agreePrivacyAuthorization"
+            bindagreeprivacyauthorization="onAgree"
+        >同意并继续</button>
+        <view class="dialog-row">
+            <view class="dialog-link" bindtap="onContract">查看完整协议</view>
+            <view class="dialog-link dialog-link-later" bindtap="onLater">暂不同意</view>
+        </view>
+    </view>
+</view>
