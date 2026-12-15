@@ -54,7 +54,8 @@ miniprogram/
 ├── app.json            页面注册、窗口样式
 ├── app.wxss            全局样式
 ├── pages/
-│   ├── index/          首页 Tab：当前家庭 → 宝宝栏 → 日记瀑布流（唯一有切换入口的页）
+│   ├── index/          首页 Tab：当前家庭 → 宝宝栏 → 日记流（时间轴 / 图文卡片两种布局，唯一有切换入口的页）
+│   │   └── layouts/    首页布局模板：timeline.wxml（经典时间轴）、cards.wxml（竖线+大图卡片）
 │   ├── album/          相册 Tab：按月宫格 + 年份/月份筛选 + 历史上的今天入口；切换看全家 / 某个宝宝
 │   ├── album-today/    相册·历史上的今天：往年同月日的图片流（按日分节 + 三列宫格）
 │   ├── me/             我的 Tab：账号卡 → 当前家庭 → 家庭组 → 内容组 → 管理员专区 / 退出
@@ -87,6 +88,7 @@ miniprogram/
 │   ├── request.js      唯一网络出口：解壳 {code,message,data}、抛业务错误、401 清 token
 │   ├── auth.js         静默登录 / 发码 / 校验码 / 退出；ensureLogin 单飞
 │   ├── context.js      当前家庭与宝宝（首页、相册、我的共用一份）+ 跨 tab 一次性意图
+│   ├── home-layout.js  首页布局注册表 + 本机偏好（timeline / cards）；新布局在此登记
 │   ├── api.js          业务接口薄封装（字段名对齐 docs/api 契约）
 │   ├── image.js        保存到相册（含授权）+ 上传失败文案
 │   └── format.js       年龄、日期、首字
@@ -126,6 +128,9 @@ miniprogram/
   `FamilyCapabilities` 与页面能力位、两处 `PERMS`。中文文案放前端，别指望后端给。
 - **角色档位只回给创建者**：非创建者拿到 `role = null`（成员列表、点赞/评论列表、
   称谓列表都一样），前端不要补一个默认值把它画出来。
+- **首页布局只走 `utils/home-layout.js` + `pages/index/layouts/*.wxml`**：新增布局在注册表加一项、
+  在 `layouts/` 加一个模板、首页 `<import>` 一次；不要在 `index.js` 里写两套加载/翻页逻辑。
+  布局是设备级个人偏好（存 `wx.setStorageSync('homeLayout')`），首页 `onShow` 重读，`我的` 页切换。
 - **tabBar 只有三个页（首页 / 相册 / 我的）**。tab 页之间只能 `wx.switchTab`，
   **不能 `navigateTo`，也带不了 query 参数**；"当前家庭 / 宝宝"一律走 `utils/context.js`，
   页面不要各记一套。"去记录"这类跨 tab 动作靠 `context.setIntent()` + 首页 onShow 消费。

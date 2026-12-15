@@ -108,6 +108,15 @@
             </view>
         </view>
 
+        <!-- 显示偏好：布局存在本机，切换后回首页即时生效 -->
+        <view class="group">
+            <view class="row" bindtap="onOpenLayoutPicker">
+                <text class="row-label">首页布局</text>
+                <text class="row-value">{{layoutName}}</text>
+                <text class="chev">›</text>
+            </view>
+        </view>
+
         <!-- 管理员专区：只有 isAdmin 才渲染，整行橙色提醒（运营要顺手处理邀请） -->
         <view wx:if="{{me.isAdmin}}" class="admin-entry" bindtap="onOpenAdmin">
             <text class="admin-entry-label">管理员专区</text>

@@ -1,0 +1,34 @@
+<template name="homeTimeline">
+    <!-- 单列时间轴：一行一条，左侧日期+年龄，行底一条细线 -->
+    <view class="timeline">
+        <view
+            wx:for="{{entries}}"
+            wx:key="id"
+            class="tl-row"
+            data-id="{{item.id}}"
+            bindtap="onOpenPost"
+        >
+            <view class="tl-left">
+                <view class="tl-dot" />
+                <text class="tl-day">{{item.day}}</text>
+                <text wx:if="{{item.year}}" class="tl-year">{{item.year}}</text>
+                <text wx:if="{{item.age}}" class="tl-age">{{item.age}}</text>
+            </view>
+            <view class="tl-body">
+                <view class="tl-texts">
+                    <text wx:if="{{item.title}}" class="tl-title">{{item.title}}</text>
+                    <text wx:if="{{item.text}}" class="tl-text">{{item.text}}</text>
+                    <!-- 异步审核：作者自己能在时间轴看到待审记录，要标出来 -->
+                    <view wx:if="{{item.auditing || item.rejected}}" class="tl-flags">
+                        <text wx:if="{{item.auditing}}" class="tl-flag">审核中</text>
+                        <text wx:else class="tl-flag reject">未通过</text>
+                    </view>
+                </view>
+                <view wx:if="{{item.cover}}" class="tl-thumb-wrap">
+                    <image class="tl-thumb" src="{{item.cover}}" mode="aspectFill" lazy-load />
+                    <text wx:if="{{item.imageCount > 1}}" class="tl-thumb-count">{{item.imageCount}}</text>
+                </view>
+            </view>
+        </view>
+    </view>
+</template>

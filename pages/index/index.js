@@ -5,6 +5,7 @@ const { ageText, initial } = require('../../utils/format');
 const { mapEntries } = require('../../utils/diary');
 const { createState, pendingText } = require('../../utils/family');
 const { focusStyle } = require('../../utils/image');
+const layout = require('../../utils/home-layout');
 
 const PAGE_SIZE = 10;
 
@@ -40,6 +41,15 @@ Page({
         familyPickerOpen: false,
         /** 背景图全屏查看：展开时 hero 上的元素下移淡出 */
         coverViewerOpen: false,
+
+        /**
+         * 首页布局：id 与模板名都来自 utils/home-layout.js，WXML 按 layoutTemplate 分发到
+         * pages/index/layouts/*.wxml。个人在「我的」里切换，首页 onShow 重读即时生效。
+         */
+        homeLayout: layout.current(),
+        layoutTemplate: layout.templateOf(layout.current()),
+        /** 家庭能力位：false 时已赞的人仍可取消，未赞的人点按钮只提示（与详情页同规则） */
+        canLike: false,
 
         /** 单列时间轴：每条日记一行，左侧日期 + 年龄，行底一条细线 */
         entries: [],
@@ -89,6 +99,8 @@ Page({
     cursor: { time: null, id: null },
     /** 防止 onShow 与下拉刷新同时进入 */
     booting: false,
+    /** 图文卡片里正在请求点赞的记录 id（防连点锁，不需要渲染成界面状态） */
+    likingIds: null,
     /** 401 自动重登的额度：一次启动只自愈一次，重登后仍失败就老实回登录页 */
     authRetried: false,
 
@@ -122,12 +134,22 @@ Page({
     },
 
     onShow() {
+        // 布局是本地偏好：从「我的」切完回来先换布局，不用等时间轴重拉
+        this.syncLayout();
         // 相册空态的「去记录」跨 tab 回来：意图只消费一次，否则每次回首页都会弹发布页。
         // 必须等 bootstrap 落地再唤起——首屏数据还没回来时 babies 是空的，点了也是空动作。
         const intent = context.takeIntent();
         const booting = Promise.resolve(this.bootstrap());
         if (intent === 'publish') {
             booting.then(() => this.onCreatePost());
+        }
+    },
+
+    /** 个人设置可能在「我的」里改过：与当前渲染不一致时才 setData，避免 onShow 无效渲染 */
+    syncLayout() {
+        const id = layout.current();
+        if (id !== this.data.homeLayout) {
+            this.setData({ homeLayout: id, layoutTemplate: layout.templateOf(id) });
         }
     },
 
@@ -270,6 +292,7 @@ Page({
                 currentIsOwner: Boolean(family.isOwner),
                 // 能力集：false 时「＋」置灰而不是消失（他不是没登录，是家人没给这个权限）
                 canPost: Boolean(family.capabilities && family.capabilities.canPost),
+                canLike: Boolean(family.capabilities && family.capabilities.canLike),
                 writable: family.writable,
                 babies,
                 currentBabyIndex: index,
@@ -560,6 +583,87 @@ Page({
         this.coverTouchStartY = 0;
         if (touch && touch.clientY - startY > 80) {
             this.setData({ coverViewerOpen: false });
+        }
+    },
+
+    // ------------------------------------------------------------------ 卡片点赞（图文卡片布局）
+
+    /**
+     * 卡片右下角的点赞按钮：本地先行、失败回滚，权威计数用接口返回值覆盖。
+     *
+     * <p>与详情页同一套规则：开关只约束"再点赞"，已经赞过的人永远能取消；
+     * 防连点锁放实例上（Set），不进 data——界面不需要画"请求中"。
+     * 点赞后把 {@code myRelation} 本地补进点赞人身份，不用等整页刷新才看到"爸爸"。
+     */
+    async onToggleLike(e) {
+        const id = Number(e.currentTarget.dataset.id);
+        const familyId = this.data.currentFamilyId;
+        const index = this.data.entries.findIndex((item) => item.id === id);
+        if (!familyId || index < 0) {
+            return;
+        }
+        if (!this.likingIds) {
+            this.likingIds = new Set();
+        }
+        if (this.likingIds.has(id)) {
+            return;
+        }
+        const prev = this.data.entries[index];
+        if (!prev.liked && this.data.canLike === false) {
+            wx.showToast({ title: '点赞已被家庭创建者关闭', icon: 'none' });
+            return;
+        }
+
+        const next = !prev.liked;
+        const prevLikers = (prev.likers || []).slice();
+        const likers = prevLikers.slice();
+        if (next) {
+            if (prev.myRelation && !likers.includes(prev.myRelation)) {
+                likers.push(prev.myRelation);
+            }
+        } else if (prev.myRelation) {
+            const pos = likers.lastIndexOf(prev.myRelation);
+            if (pos >= 0) {
+                likers.splice(pos, 1);
+            }
+        }
+        this.setData({
+            [`entries[${index}].liked`]: next,
+            [`entries[${index}].likeCount`]: Math.max(0, prev.likeCount + (next ? 1 : -1)),
+            [`entries[${index}].likers`]: likers,
+            [`entries[${index}].likerText`]: likers.length ? `${likers.join('、')} 赞过` : '',
+        });
+
+        this.likingIds.add(id);
+        try {
+            const state = next
+                ? await api.likeDiary(familyId, id)
+                : await api.unlikeDiary(familyId, id);
+            // 响应回来时时间轴可能已重置/换宝宝：按 id 重新定位，别按旧下标写
+            const currentIndex = this.data.entries.findIndex((item) => item.id === id);
+            if (currentIndex >= 0) {
+                this.setData({
+                    [`entries[${currentIndex}].liked`]: Boolean(state.liked),
+                    [`entries[${currentIndex}].likeCount`]: state.likeCount || 0,
+                });
+            }
+        } catch (err) {
+            const currentIndex = this.data.entries.findIndex((item) => item.id === id);
+            if (currentIndex >= 0) {
+                this.setData({
+                    [`entries[${currentIndex}].liked`]: prev.liked,
+                    [`entries[${currentIndex}].likeCount`]: prev.likeCount,
+                    [`entries[${currentIndex}].likers`]: prevLikers,
+                    [`entries[${currentIndex}].likerText`]: prev.likerText || '',
+                });
+            }
+            if (err.isAuth) {
+                wx.showToast({ title: err.message || '登录已过期，请重新进入', icon: 'none' });
+                return;
+            }
+            wx.showToast({ title: err.message || '操作失败，请重试', icon: 'none' });
+        } finally {
+            this.likingIds.delete(id);
         }
     },
 

@@ -1207,3 +1207,180 @@
     font-size: 26rpx;
     color: #ff8a4c;
 }
+
+/* ---------------------------------------------------------------- 图文卡片布局（首页可切换）
+   左侧竖线 + 圆点，右侧：发布时间+标题 → 大图 → 一行正文 → 点赞人身份 + 点赞按钮 */
+.feed {
+    margin: 16rpx 24rpx 0;
+    padding: 0 24rpx;
+    border-radius: 24rpx;
+    background: #ffffff;
+    box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.03);
+}
+
+.feed-row {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    padding: 28rpx 0;
+}
+
+/* 竖线画在整行上（不是左栏），否则每行之间会断一截 */
+.feed-row::before {
+    content: '';
+    position: absolute;
+    left: 11rpx;
+    top: 0;
+    bottom: 0;
+    width: 2rpx;
+    background: #eeeeee;
+}
+
+.feed-row:first-child::before {
+    top: 28rpx;
+}
+
+.feed-row:last-child::before {
+    bottom: 28rpx;
+}
+
+.feed-rail {
+    position: relative;
+    flex: none;
+    width: 40rpx;
+}
+
+.feed-dot {
+    position: absolute;
+    left: 2rpx;
+    top: 8rpx;
+    width: 14rpx;
+    height: 14rpx;
+    border: 3rpx solid #f0b940;
+    border-radius: 50%;
+    background: #ffffff;
+    box-sizing: content-box;
+    z-index: 1;
+}
+
+.feed-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.feed-head {
+    display: flex;
+    align-items: baseline;
+}
+
+.feed-time {
+    flex: none;
+    margin-right: 16rpx;
+    font-size: 22rpx;
+    line-height: 1.5;
+    color: #999999;
+}
+
+.feed-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 30rpx;
+    font-weight: 600;
+    line-height: 1.5;
+    color: #333333;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.feed-flags {
+    margin-top: 4rpx;
+}
+
+.feed-cover-wrap {
+    position: relative;
+    margin-top: 16rpx;
+    border-radius: 16rpx;
+    overflow: hidden;
+}
+
+.feed-cover {
+    display: block;
+    width: 100%;
+    height: 360rpx;
+    background: #f5f5f5;
+}
+
+.feed-cover-count {
+    position: absolute;
+    right: 16rpx;
+    bottom: 16rpx;
+    padding: 4rpx 16rpx;
+    border-radius: 999rpx;
+    background: rgba(0, 0, 0, 0.45);
+    font-size: 20rpx;
+    color: #ffffff;
+}
+
+.feed-text {
+    display: block;
+    margin-top: 16rpx;
+    overflow: hidden;
+    font-size: 26rpx;
+    line-height: 1.6;
+    color: #666666;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.feed-foot {
+    display: flex;
+    align-items: center;
+    margin-top: 16rpx;
+}
+
+.feed-likers {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 22rpx;
+    color: #999999;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.feed-likers-empty {
+    color: #bbbbbb;
+}
+
+.feed-like {
+    flex: none;
+    display: flex;
+    align-items: center;
+    margin-left: 16rpx;
+    padding: 6rpx 18rpx;
+    border-radius: 999rpx;
+    background: #f7f7f7;
+    color: #999999;
+}
+
+.feed-like-on {
+    background: #fff1e6;
+    color: #ff8a4c;
+}
+
+/* 没有点赞权限：置灰但仍可点，点了给提示（已赞的取消不受限） */
+.feed-like-off {
+    opacity: 0.5;
+}
+
+.feed-like-icon {
+    font-size: 26rpx;
+    line-height: 1;
+}
+
+.feed-like-count {
+    margin-left: 6rpx;
+    font-size: 22rpx;
+    line-height: 1;
+}

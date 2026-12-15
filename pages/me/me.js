@@ -3,6 +3,7 @@ const auth = require('../../utils/auth');
 const context = require('../../utils/context');
 const { initial } = require('../../utils/format');
 const { createState, pendingText } = require('../../utils/family');
+const layout = require('../../utils/home-layout');
 
 /**
  * 「我的」Tab：账号 → 当前家庭 → 家庭组 → 内容组 → 其他。
@@ -33,6 +34,9 @@ Page({
         pendingText: '',
         /** 创建家庭入口状态：join / full / create，见 utils/family.js */
         familyCreate: { mode: 'create', label: '创建家庭', newLabel: '+ 新建', hint: '', disabled: false },
+
+        /** 首页布局偏好（本机）：行末显示当前布局名，点开切换 */
+        layoutName: '',
     },
 
     onShow() {
@@ -85,6 +89,7 @@ Page({
                 pendingCount,
                 pendingText: pendingText(pendingCount),
                 familyCreate: createState(data.quotaLimit, data.quotaUsed),
+                layoutName: layout.nameOf(layout.current()),
             });
 
             // 上下文对齐：这里选出来的家庭就是首页/相册该看的那个。
@@ -283,6 +288,29 @@ Page({
             return;
         }
         wx.navigateTo({ url: `/pages/recycle/recycle?familyId=${current.familyId}` });
+    },
+
+    // ------------------------------------------------------------------ 显示设置
+
+    /**
+     * 首页布局切换：当前项带「（当前）」；选中写本机偏好，回首页 onShow 重新读取即生效。
+     * 存的是设备级偏好，与家庭/宝宝无关，切家庭不会重置。
+     */
+    onOpenLayoutPicker() {
+        const options = layout.list();
+        const currentId = layout.current();
+        wx.showActionSheet({
+            itemList: options.map((item) => `${item.name}${item.id === currentId ? '（当前）' : ''}`),
+            success: (res) => {
+                const picked = options[res.tapIndex];
+                if (!picked || picked.id === currentId) {
+                    return;
+                }
+                layout.set(picked.id);
+                this.setData({ layoutName: picked.name });
+                wx.showToast({ title: `已切换为${picked.name}`, icon: 'none' });
+            },
+        });
     },
 
     // ------------------------------------------------------------------ 其他

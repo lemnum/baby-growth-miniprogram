@@ -1,0 +1,46 @@
+<template name="homeCards">
+    <!--
+      图文卡片布局：左侧一条竖线 + 圆点，右侧从上到下：
+      发布时间 + 标题 → 大图 → 一行正文 → 点赞人身份 + 点赞按钮。
+      图片流按发布时间倒序（与接口一致），点整行进详情，点赞按钮 catchtap 不冒泡。
+    -->
+    <view class="feed">
+        <view
+            wx:for="{{entries}}"
+            wx:key="id"
+            class="feed-row"
+            data-id="{{item.id}}"
+            bindtap="onOpenPost"
+        >
+            <view class="feed-rail">
+                <view class="feed-dot" />
+            </view>
+            <view class="feed-body">
+                <view class="feed-head">
+                    <text class="feed-time">{{item.timeText}}</text>
+                    <text wx:if="{{item.title}}" class="feed-title">{{item.title}}</text>
+                </view>
+                <view wx:if="{{item.auditing || item.rejected}}" class="feed-flags">
+                    <text wx:if="{{item.auditing}}" class="tl-flag">审核中</text>
+                    <text wx:else class="tl-flag reject">未通过</text>
+                </view>
+                <view wx:if="{{item.cover}}" class="feed-cover-wrap">
+                    <image class="feed-cover" src="{{item.cover}}" mode="aspectFill" lazy-load />
+                    <text wx:if="{{item.imageCount > 1}}" class="feed-cover-count">{{item.imageCount}} 张</text>
+                </view>
+                <text wx:if="{{item.text}}" class="feed-text">{{item.text}}</text>
+                <view class="feed-foot">
+                    <text class="feed-likers {{item.likerText ? '' : 'feed-likers-empty'}}">{{item.likerText || '还没有人点赞'}}</text>
+                    <view
+                        class="feed-like {{item.liked ? 'feed-like-on' : ''}} {{!item.liked && !canLike ? 'feed-like-off' : ''}}"
+                        data-id="{{item.id}}"
+                        catchtap="onToggleLike"
+                    >
+                        <text class="feed-like-icon">{{item.liked ? '♥' : '♡'}}</text>
+                        <text class="feed-like-count">{{item.likeCount > 0 ? item.likeCount : '赞'}}</text>
+                    </view>
+                </view>
+            </view>
+        </view>
+    </view>
+</template>
