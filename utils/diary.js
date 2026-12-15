@@ -5,21 +5,7 @@
  * 封面地址迟早漂移，而漂移出来的是"同一个宝宝，这页显示 1 岁 1 个月，那页显示 1 岁"。
  */
 const api = require('./api');
-const { ageAt, dayParts } = require('./format');
-
-function pad2(value) {
-    return value < 10 ? `0${value}` : `${value}`;
-}
-
-/** UTC 毫秒 → 'YYYY年M月D日 HH:mm'（本地时区）：图文卡片顶部那行发布时间 */
-function fullTime(timestamp) {
-    if (!timestamp) {
-        return '';
-    }
-    const date = new Date(timestamp);
-    return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 `
-        + `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
-}
+const { ageAt, dayParts, formatDay } = require('./format');
 
 /** 点赞人身份串（'妈妈、爸爸'）→ ['妈妈', '爸爸']；服务端无人点赞时给空串 */
 function splitLikers(raw) {
@@ -54,7 +40,8 @@ function toEntry(item, birthday) {
         day: when.label,
         year: when.year,
         age: birthday ? ageAt(birthday, item.postTime) : '',
-        timeText: fullTime(item.postTime),
+        // 卡片顶部只要日期：今天 / 昨天 / 前天 / N天前 / M月D日 / YYYY年M月D日，不展示时刻
+        timeText: formatDay(item.postTime),
         cover,
         covers,
         imageCount: item.imageCount || 0,

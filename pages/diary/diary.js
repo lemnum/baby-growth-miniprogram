@@ -2,7 +2,7 @@ const api = require('../../utils/api');
 const emoji = require('../../utils/emoji');
 const image = require('../../utils/image');
 const privacy = require('../../utils/privacy');
-const { formatDay, formatClock, dateOf, moveToDay, dayPickerText, ageAt } = require('../../utils/format');
+const { formatClock, formatDateTime, dateOf, moveToDay, dayPickerText, ageAt } = require('../../utils/format');
 
 const TITLE_MAX = 60;
 const CONTENT_MAX = 2000;
@@ -31,8 +31,8 @@ Page({
 
         /** 展示用的派生字段（时间串、作者兜底名） */
         diary: null,
+        /** 详情页头部：本地 'YYYY年M月D日 HH:mm'（不用"今天/昨天/N天前"） */
         dayText: '',
-        clockText: '',
         /**
          * 这条记录那天宝宝多大（'3 个月' / '12 天' 由 format.ageAt 统一算）。
          * 年龄不落库：拿 childBirthday + postTime 现算，补录半年前的事才不会被写成今天的月龄。
@@ -218,8 +218,8 @@ Page({
         ctx.font = '24px "PingFang SC", sans-serif';
         // 卡片也带年龄：分享出去的人只看图，少了「这是几个月大」就丢一半信息
         const stamp = this.data.ageText
-            ? `${this.data.dayText} ${this.data.clockText} · ${this.data.ageText}`
-            : `${this.data.dayText} ${this.data.clockText}`;
+            ? `${this.data.dayText} · ${this.data.ageText}`
+            : this.data.dayText;
         ctx.fillText(stamp, 48, 108);
 
         ctx.fillStyle = '#ffb74d';
@@ -450,8 +450,7 @@ Page({
         const manualRejected = diary.manualAuditStatus === 'reject';
         this.setData({
             diary,
-            dayText: formatDay(diary.postTime),
-            clockText: formatClock(diary.postTime),
+            dayText: formatDateTime(diary.postTime),
             // 按「这条算哪天」（postTime）算，不是按今天：补录的旧记录标今天的月龄等于撒谎。
             // 不满月的只回「N 天」，直接摆在日期旁边会被读成「N 天前」，补一个「出生」定住语义
             ageText: withBirthPrefix(ageAt(diary.childBirthday, diary.postTime)),

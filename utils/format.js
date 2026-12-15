@@ -199,6 +199,23 @@ function formatClock(timestamp) {
 }
 
 /**
+ * UTC 毫秒 → 'YYYY年M月D日 HH:mm'（本地时区）。
+ *
+ * 详情页用绝对时刻，不用"今天/昨天/N天前"：详情页头部有宝宝年龄，
+ * 相对日期和年龄并排会让人误读成"那条记录发生在几天前"；日历/归档点进来
+ * 更要能一眼确认是哪年哪月哪日。不带秒。
+ */
+function formatDateTime(timestamp) {
+    if (!timestamp) {
+        return '';
+    }
+    const date = new Date(timestamp);
+    const pad = (n) => (n < 10 ? `0${n}` : `${n}`);
+    return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 `
+        + `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/**
  * 幂等键：8–64 位字母/数字/下划线/横线（后端 1013 的约束）。
  * 每次进发布页生成一次，重试（弱网、用户连点）复用同一个。
  */
@@ -213,6 +230,7 @@ module.exports = {
     formatDay,
     dayParts,
     formatClock,
+    formatDateTime,
     dateOf,
     moveToDay,
     daysAgo,

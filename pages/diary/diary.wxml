@@ -27,7 +27,7 @@
         <view class="head">
             <view class="head-main">
                 <text class="child">{{diary.childName}}</text>
-                <text class="time">{{dayText}} {{clockText}}</text>
+                <text class="time">{{dayText}}</text>
                 <!-- 那天宝宝多大。比日期更有用：日期要说"多久以前"，月龄直接就是答案 -->
                 <text wx:if="{{ageText}}" class="head-age">{{ageText}}</text>
             </view>
