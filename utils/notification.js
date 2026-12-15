@@ -62,37 +62,44 @@ function templates() {
     }).then((data) => (data && data.templates) || []);
 }
 
+/** 预取模板进缓存：wx.requestSubscribeMessage 必须在点击的同步调用栈内发起 */
+let templateCache = [];
+function loadTemplates() {
+    return templates().then((list) => {
+        templateCache = list;
+        return list;
+    });
+}
+
 /**
- * 发起订阅授权。必须在用户点击的同步调用栈里调用 wx.requestSubscribeMessage。
- * 只把 accept / acceptWithAudio 的结果上报服务端记配额，其余忽略。
+ * 发起订阅授权。必须在用户点击的同步调用栈里调用 wx.requestSubscribeMessage，
+ * 不能先 await 网络再弹窗（会丢手势上下文，微信报 can only be invoked by user TAP gesture）。
+ * 模板在设置页加载时已由 loadTemplates() 预取。
  */
 function requestAuthorization() {
-    return templates().then((list) => {
-        const byScene = {};
-        list.forEach((item) => { byScene[item.sceneKey] = item.tmplId; });
-        const tmplIds = list.map((item) => item.tmplId).filter(Boolean);
-        if (!tmplIds.length) {
-            return Promise.reject(new Error('通知模板未配置，请联系管理员'));
-        }
-        return new Promise((resolve, reject) => {
-            wx.requestSubscribeMessage({
-                tmplIds,
-                success(res) {
-                    const grants = list.map((item) => ({
-                        sceneKey: item.sceneKey,
-                        result: res[item.tmplId] || 'reject',
-                    }));
-                    const context = currentContext();
-                    request({
-                        url: `/me/notification/grants?channel=${CHANNEL}`,
-                        method: 'POST',
-                        data: { context, grants },
-                    }).then(resolve).catch(reject);
-                },
-                fail(err) {
-                    reject(new Error((err && err.errMsg) || '授权失败'));
-                },
-            });
+    const list = templateCache;
+    const tmplIds = list.map((item) => item.tmplId).filter(Boolean);
+    if (!tmplIds.length) {
+        return Promise.reject(new Error('通知模板未加载或未配置，请稍后重试'));
+    }
+    return new Promise((resolve, reject) => {
+        wx.requestSubscribeMessage({
+            tmplIds,
+            success(res) {
+                const grants = list.map((item) => ({
+                    sceneKey: item.sceneKey,
+                    result: res[item.tmplId] || 'reject',
+                }));
+                const context = currentContext();
+                request({
+                    url: `/me/notification/grants?channel=${CHANNEL}`,
+                    method: 'POST',
+                    data: { context, grants },
+                }).then(resolve).catch(reject);
+            },
+            fail(err) {
+                reject(new Error((err && err.errMsg) || '授权失败'));
+            },
         });
     });
 }
@@ -104,5 +111,6 @@ module.exports = {
     currentContext,
     preferences,
     updateSwitches,
+    loadTemplates,
     requestAuthorization,
 };

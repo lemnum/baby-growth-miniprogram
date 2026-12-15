@@ -323,6 +323,8 @@ Page({
     },
 
     async loadPushSettings() {
+        // 预取模板 ID：授权点击时必须同步调 wx.requestSubscribeMessage，不能临时联网
+        notify.loadTemplates().catch(() => {});
         try {
             const data = await notify.preferences();
             const items = (data.items || []).map((item) => ({
