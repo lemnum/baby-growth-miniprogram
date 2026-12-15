@@ -10,6 +10,7 @@
  */
 const api = require('../../utils/api');
 const { mapEntries } = require('../../utils/diary');
+const notify = require('../../utils/notification');
 
 const PAGE_SIZE = 10;
 const KEYWORD_MAX = 50;
@@ -65,6 +66,8 @@ Page({
             childId,
             birthday: query.birthday ? decodeURIComponent(query.birthday) : '',
         });
+        // 预热通知开关/模板缓存（5 分钟节流）：点开日记时据此判断要不要顺便补充次数
+        notify.refresh().catch(() => {});
     },
 
     onShow() {
@@ -211,12 +214,14 @@ Page({
     },
 
     /** 点结果行 → 详情页；记下"回来要刷新"，详情的编辑/删除才会反映在结果里 */
-    onOpenPost(e) {
+    async onOpenPost(e) {
         const diaryId = Number(e.currentTarget.dataset.id);
         if (!diaryId || !this.data.familyId) {
             return;
         }
         this.needRefresh = true;
+        // 查看日记也是用户点击：若推送开关已开，顺手请求订阅授权补充次数
+        await notify.accrueFromAction();
         wx.navigateTo({
             url: `/pages/diary/diary?familyId=${this.data.familyId}&diaryId=${diaryId}`,
         });

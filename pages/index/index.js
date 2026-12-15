@@ -1280,11 +1280,14 @@ Page({
         });
     },
 
-    onOpenPost(e) {
+    async onOpenPost(e) {
         const diaryId = Number(e.currentTarget.dataset.id);
         if (!diaryId || !this.data.currentFamilyId) {
             return;
         }
+        // 查看日记也是用户点击：若推送开关已开，顺手请求订阅授权补充次数。
+        // 先等弹窗处理完再跳转，避免弹窗还开着页面就切走了
+        await notify.accrueFromAction();
         wx.navigateTo({
             url: `/pages/diary/diary?familyId=${this.data.currentFamilyId}&diaryId=${diaryId}`,
         });

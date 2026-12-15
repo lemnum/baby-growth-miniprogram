@@ -15,6 +15,8 @@ const SCENE_DIGEST = 'interaction_digest';
 const MAX_CREDIT = 50;
 /** 偏好/模板缓存有效期：日常操作前不必每次都问服务端，避免每次切页都写一次 binding */
 const REFRESH_TTL_MS = 5 * 60 * 1000;
+/** 满额后的静默复核间隔：同一进程长留时最多每 10 分钟校准一次剩余次数 */
+const FULL_RECHECK_MS = 10 * 60 * 1000;
 
 /**
  * 平台无关的客户端上下文。
@@ -88,6 +90,15 @@ function isAccepted(result) {
     return result === 'accept' || result === 'acceptWithAudio';
 }
 
+/**
+ * 还能补充次数的场景：开关已打开且剩余次数未满 50。
+ * 空数组＝没开推送、或开的场景都已攒满——日常操作不该再弹授权，非设置页也不需要再拉通知接口。
+ */
+function scenesWithRoom(data) {
+    const items = (data && data.items) || [];
+    return items.filter((item) => item && item.enabled && (item.remaining || 0) < MAX_CREDIT);
+}
+
 // ------------------------------------------------------------------ contract
 
 /** 读取通知偏好 + 配额状态（设置页推送标签的数据源） */
@@ -143,13 +154,31 @@ function loadTemplates() {
 /**
  * 刷新缓存（模板 + 偏好）。
  * 默认按 TTL 节流：首页 onShow / 详情页 onLoad 调它，不必每次都写服务端 binding。
+ * 缓存显示已无可补充次数的场景（全关或都已攒满）时：窗口内直接返回缓存、不请求接口；
+ * 过了 FULL_RECHECK_MS 才静默拉一次 /preferences 校准（服务端消耗过的次数在这里被看到）。
+ * 冷启动时缓存为空，走整拉一遍，本身就是校准。设置页直连 preferences()/loadTemplates()，不受限。
  * @param {boolean} [force] 设置页进入时强制刷新
  */
 function refresh(force) {
     ensureUserScope();
     const now = Date.now();
-    if (!force && preferenceCache && templatesLoaded && now - lastRefreshAt < REFRESH_TTL_MS) {
-        return Promise.resolve(preferenceCache);
+    if (!force && preferenceCache) {
+        if (!scenesWithRoom(preferenceCache).length) {
+            if (templatesLoaded && now - lastRefreshAt < FULL_RECHECK_MS) {
+                return Promise.resolve(preferenceCache);
+            }
+            return preferences().then((data) => {
+                lastRefreshAt = Date.now();
+                if (!scenesWithRoom(data).length || templatesLoaded) {
+                    return preferenceCache;
+                }
+                // 校准发现又有可补次数的场景了：模板没缓存就补拉，否则下一次点击弹不出授权
+                return loadTemplates().then(() => preferenceCache, () => preferenceCache);
+            });
+        }
+        if (templatesLoaded && now - lastRefreshAt < REFRESH_TTL_MS) {
+            return Promise.resolve(preferenceCache);
+        }
     }
     return Promise.all([loadTemplates(), preferences()]).then(() => {
         lastRefreshAt = Date.now();
@@ -225,11 +254,12 @@ function requestAuthorization() {
 }
 
 /**
- * 日常操作（点赞 / 评论 / 发日记）顺手补充次数。
+ * 日常操作（点赞 / 评论 / 发日记 / 查看日记）顺手补充次数。
  *
  * <p>只在"开关已打开且还有待补充的场景"时拉起订阅弹窗：只请求打开了的场景模板，
  * 关闭的场景不打扰；已经攒满 50 次的场景也不再弹。必须在点击的同步调用栈里调用。
- * 失败/拒绝全部静默吞掉，绝不阻塞点赞、评论、发布本身。
+ * 全部已满/未开时直接返回，不弹窗也不请求任何接口（设置页的授权按钮不受此限）。
+ * 失败/拒绝全部静默吞掉，绝不阻塞点赞、评论、发布、查看本身。
  * @returns {Promise<object|null>}
  */
 function accrueFromAction() {
@@ -237,12 +267,9 @@ function accrueFromAction() {
     if (authorizing || !preferenceCache) {
         return Promise.resolve(null);
     }
-    const items = preferenceCache.items || [];
     const enabledByScene = {};
-    for (const item of items) {
-        if (item && item.enabled && (item.remaining || 0) < MAX_CREDIT) {
-            enabledByScene[item.sceneKey] = item;
-        }
+    for (const item of scenesWithRoom(preferenceCache)) {
+        enabledByScene[item.sceneKey] = item;
     }
     if (!Object.keys(enabledByScene).length) {
         return Promise.resolve(null);
