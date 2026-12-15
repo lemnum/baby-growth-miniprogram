@@ -68,9 +68,30 @@
 /* 日子一行：字号压到 24rpx、放在标题上方，不跟正文抢注意力——
    十条里有九条是"今天"的，它是补录时才用的入口 */
 .day-row {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    padding: 4rpx 12rpx 12rpx 0;
+    padding: 4rpx 0 12rpx;
+}
+
+.loc-row {
+    padding-bottom: 20rpx;
+}
+
+.loc-value {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.loc-clear {
+    flex: none;
+    margin-left: 12rpx;
+    padding: 0 8rpx;
+    font-size: 32rpx;
+    line-height: 1;
+    color: #bbbbbb;
 }
 
 .day-label {

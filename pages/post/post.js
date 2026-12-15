@@ -2,7 +2,16 @@ const api = require('../../utils/api');
 const image = require('../../utils/image');
 const privacy = require('../../utils/privacy');
 const context = require('../../utils/context');
-const { makeRequestId, dateOf, moveToDay, dayPickerText } = require('../../utils/format');
+const {
+    makeRequestId,
+    dateOf,
+    timeOf,
+    timeIndexOf,
+    timeTextOfIndexes,
+    composeDateTime,
+    timeColumns,
+    dayPickerText,
+} = require('../../utils/format');
 
 const TITLE_MAX = 60;
 const CONTENT_MAX = 2000;
@@ -25,11 +34,21 @@ Page({
 
         /**
          * 这条记录算哪天的：`postDate` 是 picker 的 'YYYY-MM-DD'，`postDateText` 是给人看的
-         * （今天 / 昨天 / 6月1日）。`today` 是 end 上限，也是"要不要带 postTime"的判断基准。
+         * （今天 / 昨天 / 6月1日）。`today` 是 end 上限。
+         *
+         * `postTime` 是 'HH:mm:ss'（本地时区），与 postDate 一起拼出 postTime 毫秒。
+         * 默认值是进页面那一刻；没动过就按"现在"提交（不传 postTime，由服务端取 now），
+         * 动过才把选中的日子 + 时分秒一起作为 postTime 提交。
          */
         postDate: '',
         postDateText: '',
+        postTime: '',
+        timeIndex: [],
+        timeRange: timeColumns,
         today: '',
+
+        /** 地点：{ name, address, latitude, longitude } 或 null（不标地点） */
+        location: null,
 
         /**
          * 已选图片。每项：{ key, tmpPath, url, fileId, uploading, failed, errorText }
@@ -59,13 +78,18 @@ Page({
         // 日子默认今天：绝大多数是当场记，只有补录才去点它。
         // 存成 'YYYY-MM-DD' 而不是时间戳——picker 要的就是这个格式，
         // 提交时才换算成毫秒，避免"选完日期还得再存一份时间"两处不同步
-        const today = dateOf(Date.now());
+        const now = Date.now();
+        const today = dateOf(now);
+        const initialClock = timeOf(now);
+        this.initialClock = initialClock;
         this.setData({
             familyId: Number(query.familyId),
             childId: Number(query.childId),
             childName: query.childName ? decodeURIComponent(query.childName) : '宝宝',
             postDate: today,
             postDateText: dayPickerText(today),
+            postTime: initialClock,
+            timeIndex: timeIndexOf(initialClock),
             today,
         });
         this.loadChildren();
@@ -144,12 +168,86 @@ Page({
     /**
      * 选日子：补录以前的事，或把选错的日期改回来。
      *
-     * picker 只能选"哪天"，时分沿用当前钟点（提交时 moveToDay 处理），
-     * 所以这里只管换日期字符串，不碰时间戳。
+     * 时刻独立由 onPickPostTime 选（精确到秒）；这里只管换日期字符串，不碰时间。
      */
     onPickPostDate(e) {
         const postDate = e.detail.value;
         this.setData({ postDate, postDateText: dayPickerText(postDate) });
+    },
+
+    /**
+     * 选时刻：多列选择器（时 / 分 / 秒），精确到秒。
+     *
+     * 微信的 `picker mode="time"` 只到分钟，没有秒；要支持时分秒只能自己用
+     * multiSelector 三列，并把选中的下标立刻换算成 'HH:mm:ss' 展示。
+     */
+    onPickPostTime(e) {
+        const indexes = (e.detail.value || []).map(Number);
+        this.setData({
+            timeIndex: indexes,
+            postTime: timeTextOfIndexes(indexes),
+        });
+    },
+
+    // ------------------------------------------------------------------ 地点
+
+    /**
+     * 选地点：用微信原生选点（wx.chooseLocation），拿 POI 名称 / 地址 / 经纬度。
+     *
+     * 不接任何第三方图片或地图图片 API：选点本身不需要 key，详情页点开位置走
+     * wx.openLocation（微信内置地图）。地点只存四列，不生成地图缩略图。
+     */
+    async onChooseLocation() {
+        try {
+            await privacy.ensure();
+        } catch (err) {
+            privacy.explain(err, { scene: '定位', items: '位置信息' });
+            return;
+        }
+        wx.chooseLocation({
+            success: (res) => {
+                const name = String(res.name || '').trim() || String(res.address || '').trim();
+                if (!name) {
+                    return;
+                }
+                this.setData({
+                    location: {
+                        name,
+                        address: String(res.address || '').trim(),
+                        latitude: res.latitude,
+                        longitude: res.longitude,
+                    },
+                });
+            },
+            fail: (err) => {
+                if (privacy.isCancel(err)) {
+                    return;
+                }
+                const msg = String((err && err.errMsg) || '');
+                if (msg.indexOf('auth deny') >= 0 || msg.indexOf('authorize') >= 0) {
+                    wx.showModal({
+                        title: '需要位置权限',
+                        content: '请在设置中允许使用位置信息，用于给日记添加地点。',
+                        confirmText: '去设置',
+                        success: (r) => {
+                            if (r.confirm) {
+                                wx.openSetting({});
+                            }
+                        },
+                    });
+                    return;
+                }
+                if (privacy.isPrivacyError(err)) {
+                    privacy.explain(err, { scene: '定位', items: '位置信息' });
+                    return;
+                }
+                wx.showToast({ title: '暂时无法选择地点', icon: 'none' });
+            },
+        });
+    },
+
+    onClearLocation() {
+        this.setData({ location: null });
     },
 
     // ------------------------------------------------------------------ 图片
@@ -320,7 +418,10 @@ Page({
     },
 
     async onSubmit() {
-        const { familyId, childId, title, content, images, submitting, postDate, today } = this.data;
+        const {
+            familyId, childId, title, content, images, submitting,
+            postDate, today, postTime, location,
+        } = this.data;
         if (submitting) {
             return;
         }
@@ -337,6 +438,23 @@ Page({
             return;
         }
 
+        // 没动过日子/时刻 → 不传 postTime，让服务端取 now（此刻才最准）；
+        // 动过就按选中的「日子 + 时分秒」拼成毫秒，并提前拦住未来时间（服务端 1012 兜底）
+        const changed = Boolean(postDate) && Boolean(postTime)
+            && (postDate !== today || postTime !== this.initialClock);
+        let postTimeMs;
+        if (changed) {
+            postTimeMs = composeDateTime(postDate, postTime);
+            if (postTimeMs == null) {
+                wx.showToast({ title: '发布时间不合法', icon: 'none' });
+                return;
+            }
+            if (postTimeMs > Date.now()) {
+                wx.showToast({ title: '发布时间不能晚于当前时间', icon: 'none' });
+                return;
+            }
+        }
+
         this.setData({ submitting: true });
         wx.showLoading({ title: '发布中', mask: true });
         try {
@@ -346,9 +464,9 @@ Page({
                 content: content.trim(),
                 // 顺序即展示顺序：服务端按数组下标写 sort_no，这里不要重排
                 fileIds: images.map((item) => item.fileId),
-                // 选了今天就不传：让服务端取 now，时分才准确到"这一分钟"。
-                // 补录才带 postTime（时分沿用当前钟点，moveToDay 只换日期）
-                ...(postDate && postDate !== today ? { postTime: moveToDay(Date.now(), postDate) } : {}),
+                // 没动过时间不传，让服务端取 now；动过才带「日子 + 时分秒」拼出的毫秒
+                ...(postTimeMs ? { postTime: postTimeMs } : {}),
+                ...(location ? { location } : {}),
                 requestId: this.requestId,
             });
             wx.hideLoading();

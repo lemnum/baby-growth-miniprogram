@@ -212,9 +212,79 @@
 
 /* 日子一行：放在标题上方、字号压小，不跟正文抢注意力 */
 .edit-day {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     padding: 16rpx 0 4rpx;
+}
+
+.edit-loc {
+    padding-bottom: 12rpx;
+}
+
+.edit-loc-value {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.edit-loc-clear {
+    flex: none;
+    margin-left: 12rpx;
+    padding: 0 8rpx;
+    font-size: 32rpx;
+    line-height: 1;
+    color: #bbbbbb;
+}
+
+/* ---------------------------------------------------------------- 地点卡片 */
+
+.loc-card {
+    display: flex;
+    align-items: center;
+    margin-top: 28rpx;
+    padding: 20rpx 24rpx;
+    border-radius: 16rpx;
+    background: #faf8f5;
+}
+
+.loc-tag {
+    flex: none;
+    margin-right: 16rpx;
+    padding: 2rpx 12rpx;
+    border-radius: 8rpx;
+    background: #fff1e3;
+    font-size: 22rpx;
+    line-height: 32rpx;
+    color: #c98a4b;
+}
+
+.loc-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.loc-name {
+    font-size: 28rpx;
+    line-height: 1.4;
+    color: #444;
+}
+
+.loc-address {
+    margin-top: 4rpx;
+    font-size: 22rpx;
+    line-height: 1.4;
+    color: #999;
+}
+
+.loc-open {
+    flex: none;
+    margin-left: 16rpx;
+    font-size: 22rpx;
+    color: #bbb;
 }
 
 .edit-day-label {

@@ -46,15 +46,22 @@ function ensure() {
     });
 }
 
-/** 给用户一个可操作的出口：看协议，或者知道为什么用不了相册 */
-function explain(err) {
+/**
+ * 给用户一个可操作的出口：看协议，或者知道为什么用不了。
+ *
+ * @param {object} [options] 可按场景改文案：`scene`（如「定位」）、`items`（如「位置信息」）。
+ *   不传时保持相册/相机的默认文案，老调用点不用改。
+ */
+function explain(err, options) {
     if (isCancel(err)) {
         return;
     }
+    const scene = (options && options.scene) || '相册';
+    const items = (options && options.items) || '相册、相机或保存图片';
     const msg = messageOf(err);
     if (msg.indexOf('not declared') >= 0 || (err && err.errno === 112)) {
         wx.showModal({
-            title: '暂不能使用相册',
+            title: `暂不能使用${scene}`,
             content: '小程序还没有在小程序后台声明这项隐私用途，请联系管理员补充《用户隐私保护指引》后再试。',
             showCancel: false,
         });
@@ -62,7 +69,7 @@ function explain(err) {
     }
     wx.showModal({
         title: '需要同意隐私协议',
-        content: '使用相册、相机或保存图片前，需要先阅读并同意《用户隐私保护指引》。',
+        content: `使用${items}前，需要先阅读并同意《用户隐私保护指引》。`,
         confirmText: '查看协议',
         cancelText: '取消',
         success(res) {

@@ -333,7 +333,8 @@ function albumTodayImages(familyId, params) {
  * **没有 `imageCount`**：数量由服务端从图里数，前端报的数字会和实际对不上。
  *
  * @param {number} familyId
- * @param {{childId:number,title?:string,content?:string,fileIds?:number[],postTime?:number,requestId?:string}} diary
+ * @param {{childId:number,title?:string,content?:string,fileIds?:number[],postTime?:number,
+ *          location?:{name:string,address:string,latitude:number,longitude:number},requestId?:string}} diary
  */
 function postDiary(familyId, diary) {
     return call({
@@ -345,6 +346,8 @@ function postDiary(familyId, diary) {
             content: diary.content || '',
             ...(diary.fileIds && diary.fileIds.length ? { fileIds: diary.fileIds } : {}),
             ...(diary.postTime ? { postTime: diary.postTime } : {}),
+            // 地点：没标就不带，服务端存四列 NULL
+            ...(diary.location ? { location: diary.location } : {}),
             // 幂等键：由发布页每次进入时生成一次，重试复用同一个
             ...(diary.requestId ? { requestId: diary.requestId } : {}),
         },
@@ -481,9 +484,13 @@ function deleteComment(familyId, diaryId, commentId) {
  * `postTime` 同样"不传 = 日期不动"（毫秒时间戳，改的是"这条算哪天"）。
  * 漏传一次就把记录挪到今天，是事后才发现的那类错误，所以这里也不做兜底。
  *
- * @param {{title?:string, content?:string, fileIds?:number[], postTime?:number}} diary
+ * `location` 是整包替换语义：**始终带上**（没有就传 null），不传等于把原地点清掉——
+ * 和 title/content 的 PUT 口径一致，不然用户永远删不掉已标的地点。
+ *
+ * @param {{title?:string, content?:string, fileIds?:number[], postTime?:number,
+ *          location?:{name:string,address?:string,latitude:number,longitude:number}|null}} diary
  */
-function updateDiary(familyId, diaryId, { title, content, fileIds, postTime }) {
+function updateDiary(familyId, diaryId, { title, content, fileIds, postTime, location }) {
     return call({
         url: `/families/${familyId}/diaries/${diaryId}`,
         method: 'PUT',
@@ -492,6 +499,7 @@ function updateDiary(familyId, diaryId, { title, content, fileIds, postTime }) {
             content: content || '',
             ...(fileIds ? { fileIds } : {}),
             ...(postTime ? { postTime } : {}),
+            location: location || null,
         },
     });
 }

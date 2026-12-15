@@ -2,7 +2,18 @@ const api = require('../../utils/api');
 const emoji = require('../../utils/emoji');
 const image = require('../../utils/image');
 const privacy = require('../../utils/privacy');
-const { formatClock, formatDateTime, dateOf, moveToDay, dayPickerText, ageAt } = require('../../utils/format');
+const {
+    formatClock,
+    formatDateTime,
+    dateOf,
+    timeOf,
+    timeIndexOf,
+    timeTextOfIndexes,
+    composeDateTime,
+    timeColumns,
+    dayPickerText,
+    ageAt,
+} = require('../../utils/format');
 
 const TITLE_MAX = 60;
 const CONTENT_MAX = 2000;
@@ -31,7 +42,7 @@ Page({
 
         /** 展示用的派生字段（时间串、作者兜底名） */
         diary: null,
-        /** 详情页头部：本地 'YYYY年M月D日 HH:mm'（不用"今天/昨天/N天前"） */
+        /** 详情页头部：本地 'YYYY年M月D日 HH:mm:ss'（不用"今天/昨天/N天前"） */
         dayText: '',
         /**
          * 这条记录那天宝宝多大（'3 个月' / '12 天' 由 format.ageAt 统一算）。
@@ -48,12 +59,18 @@ Page({
         draftTitle: '',
         draftContent: '',
         /**
-         * 编辑态的日子：`draftDate` 是 'YYYY-MM-DD'（picker 值），`draftDateText` 是给人看的。
-         * 打开编辑时拍一份 `this.originPostDate`，保存时只有它变了才带 postTime——
-         * 没动日期却带上时间，等于把"这条算哪天"重新写一遍，出错就是整条挪位。
+         * 编辑态的时间：`draftDate` 是 'YYYY-MM-DD'（日期 picker 值），`draftDateText` 是给人看的；
+         * `draftTime` 是 'HH:mm:ss'（三列时刻选择器），`draftTimeIndex` 是它的三列下标。
+         * 打开编辑时拍一份 `this.originPostDate` / `this.originPostTime`，保存时只有二者之一变了
+         * 才带 postTime——没动却带上时间，等于把"这条算哪个时刻"重新写一遍，出错就是整条挪位。
          */
         draftDate: '',
         draftDateText: '',
+        draftTime: '',
+        draftTimeIndex: [],
+        timeRange: timeColumns,
+        /** 编辑态地点：{ name, address, latitude, longitude } 或 null（不标地点） */
+        draftLocation: null,
         today: '',
         titleMax: TITLE_MAX,
         contentMax: CONTENT_MAX,
@@ -104,6 +121,9 @@ Page({
     generatingPoster: false,
     /** 进编辑态那一刻的图片 id 数组，用来判断"用户到底有没有换图" */
     originFileIds: [],
+    /** 进编辑态那一刻的日期与时刻（字符串），用来判断"用户到底有没有改时间" */
+    originPostDate: '',
+    originPostTime: '',
 
     onLoad(query) {
         this.setData({
@@ -687,14 +707,18 @@ Page({
         }
         const editImages = this.buildEditImages(diary);
         this.originFileIds = editImages.map((item) => item.fileId);
-        // 编辑前的日子：保存时只有它变了才带 postTime（没动就一个毫秒都不传）
+        // 编辑前的日子与时刻：保存时只有二者之一变了才带 postTime（没动就一个毫秒都不传）
         this.originPostDate = dateOf(diary.postTime);
+        this.originPostTime = timeOf(diary.postTime);
         this.setData({
             state: 'editing',
             draftTitle: diary.title || '',
             draftContent: diary.textContent || '',
             draftDate: this.originPostDate,
             draftDateText: dayPickerText(this.originPostDate),
+            draftTime: this.originPostTime,
+            draftTimeIndex: timeIndexOf(this.originPostTime),
+            draftLocation: diary.location ? Object.assign({}, diary.location) : null,
             today: dateOf(Date.now()),
             editImages,
         });
@@ -724,12 +748,16 @@ Page({
         // 已经上传成功但没保存的图会变成孤儿文件，由后端清理任务按保留期收走，这里不用管
         this.originFileIds = [];
         this.originPostDate = '';
+        this.originPostTime = '';
         this.setData({
             state: 'ready',
             draftTitle: '',
             draftContent: '',
             draftDate: '',
             draftDateText: '',
+            draftTime: '',
+            draftTimeIndex: [],
+            draftLocation: null,
             editImages: [],
         });
     },
@@ -742,10 +770,94 @@ Page({
         this.setData({ draftContent: e.detail.value });
     },
 
-    /** 改日子：把这条记录挪到另一天，时刻不动（补录 / 纠正选错的日期） */
+    /** 改日子：把这条记录挪到另一天（时刻由下面独立的时刻选择器改） */
     onPickDraftDate(e) {
         const draftDate = e.detail.value;
         this.setData({ draftDate, draftDateText: dayPickerText(draftDate) });
+    },
+
+    /** 改时刻：三列（时/分/秒）选择器，精确到秒 */
+    onPickDraftTime(e) {
+        const indexes = (e.detail.value || []).map(Number);
+        this.setData({
+            draftTimeIndex: indexes,
+            draftTime: timeTextOfIndexes(indexes),
+        });
+    },
+
+    // ------------------------------------------------------- 编辑态：地点
+
+    async onChooseDraftLocation() {
+        try {
+            await privacy.ensure();
+        } catch (err) {
+            privacy.explain(err, { scene: '定位', items: '位置信息' });
+            return;
+        }
+        wx.chooseLocation({
+            success: (res) => {
+                const name = String(res.name || '').trim() || String(res.address || '').trim();
+                if (!name) {
+                    return;
+                }
+                this.setData({
+                    draftLocation: {
+                        name,
+                        address: String(res.address || '').trim(),
+                        latitude: res.latitude,
+                        longitude: res.longitude,
+                    },
+                });
+            },
+            fail: (err) => {
+                if (privacy.isCancel(err)) {
+                    return;
+                }
+                const msg = String((err && err.errMsg) || '');
+                if (msg.indexOf('auth deny') >= 0 || msg.indexOf('authorize') >= 0) {
+                    wx.showModal({
+                        title: '需要位置权限',
+                        content: '请在设置中允许使用位置信息，用于给日记添加地点。',
+                        confirmText: '去设置',
+                        success: (r) => {
+                            if (r.confirm) {
+                                wx.openSetting({});
+                            }
+                        },
+                    });
+                    return;
+                }
+                if (privacy.isPrivacyError(err)) {
+                    privacy.explain(err, { scene: '定位', items: '位置信息' });
+                    return;
+                }
+                wx.showToast({ title: '暂时无法选择地点', icon: 'none' });
+            },
+        });
+    },
+
+    onClearDraftLocation() {
+        this.setData({ draftLocation: null });
+    },
+
+    /** 阅读态点地点：用微信内置地图打开（不接第三方地图图片 API） */
+    onOpenLocation() {
+        const diary = this.data.diary;
+        const location = diary && diary.location;
+        if (!location) {
+            return;
+        }
+        if (typeof location.latitude !== 'number' || typeof location.longitude !== 'number') {
+            wx.showToast({ title: '这条地点没有坐标', icon: 'none' });
+            return;
+        }
+        wx.openLocation({
+            latitude: location.latitude,
+            longitude: location.longitude,
+            name: location.name || '',
+            address: location.address || '',
+            scale: 16,
+        });
     },
 
     // ------------------------------------------------------- 编辑态：换图
@@ -886,7 +998,10 @@ Page({
     },
 
     async onSave() {
-        const { familyId, diaryId, diary, draftTitle, draftContent, draftDate, submitting, editImages } = this.data;
+        const {
+            familyId, diaryId, diary, draftTitle, draftContent,
+            draftDate, draftTime, draftLocation, submitting, editImages,
+        } = this.data;
         if (submitting) {
             return;
         }
@@ -907,11 +1022,24 @@ Page({
 
         // 只有真的动过图才提交 fileIds：整组替换会重审新图，没换图时白跑一趟
         const imagesChanged = this.editImagesChanged();
-        // 同理，只有真的动过日期才提交 postTime。没动却带上，等于把"这条算哪天"
-        // 重新写一遍——时分秒会被当前钟点覆盖，整条记录跟着挪位
-        const dayChanged = Boolean(draftDate) && Boolean(this.originPostDate)
+        // 同理，只有真的动过日期或时刻才提交 postTime。没动却带上，等于把"这条算哪个时刻"
+        // 重新写一遍——整秒会被清零/覆盖，整条记录跟着挪位
+        const dateChanged = Boolean(draftDate) && Boolean(this.originPostDate)
             && draftDate !== this.originPostDate;
-        const postTime = dayChanged && diary ? moveToDay(diary.postTime, draftDate) : undefined;
+        const clockChanged = Boolean(draftTime) && Boolean(this.originPostTime)
+            && draftTime !== this.originPostTime;
+        let postTime;
+        if (dateChanged || clockChanged) {
+            postTime = composeDateTime(draftDate, draftTime);
+            if (postTime == null) {
+                wx.showToast({ title: '发布时间不合法', icon: 'none' });
+                return;
+            }
+            if (postTime > Date.now()) {
+                wx.showToast({ title: '发布时间不能晚于当前时间', icon: 'none' });
+                return;
+            }
+        }
 
         this.setData({ submitting: true });
         wx.showLoading({ title: '保存中', mask: true });
@@ -922,6 +1050,8 @@ Page({
                 // 顺序即展示顺序：服务端按数组下标写 sort_no，这里不要重排
                 fileIds: imagesChanged ? editImages.map((item) => item.fileId) : undefined,
                 postTime,
+                // 地点和标题/正文一样整包替换：始终带上当前草稿（没有传 null = 清掉原地点）
+                location: draftLocation || null,
             });
             wx.hideLoading();
             this.apply(updated);
@@ -929,12 +1059,16 @@ Page({
             // 所以这里得手动收尾——否则用户以为还没保存，再点一次就撞 5003
             this.originFileIds = [];
             this.originPostDate = '';
+            this.originPostTime = '';
             this.setData({
                 state: 'ready',
                 draftTitle: '',
                 draftContent: '',
                 draftDate: '',
                 draftDateText: '',
+                draftTime: '',
+                draftTimeIndex: [],
+                draftLocation: null,
                 editImages: [],
             });
             // 改完（含换图）要重新审核：通过→别人也能看到；审核中/未通过→只有自己看得到

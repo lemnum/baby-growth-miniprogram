@@ -199,11 +199,68 @@ function formatClock(timestamp) {
 }
 
 /**
- * UTC 毫秒 → 'YYYY年M月D日 HH:mm'（本地时区）。
+ * UTC 毫秒 → 'HH:mm:ss'（本地时区）。发布/编辑页的时刻选择器与详情页共用这一份。
+ *
+ * 秒是真实精度：post_time 存毫秒，用户选了 14:30:59 就落 `14:30:59.000`，
+ * 不是只显示到分钟、背后随便填一个 0。
+ */
+function timeOf(timestamp) {
+    const date = timestamp ? new Date(timestamp) : new Date();
+    const pad = (n) => (n < 10 ? `0${n}` : `${n}`);
+    return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
+/** 时刻字符串 'HH:mm:ss' → multiSelector 的三列下标 [时, 分, 秒]（越界回落到 0） */
+function timeIndexOf(timeStr) {
+    const parts = String(timeStr || '').split(':').map(Number);
+    const safe = (value, max) => (Number.isInteger(value) && value >= 0 && value <= max ? value : 0);
+    return [safe(parts[0], 23), safe(parts[1], 59), safe(parts[2], 59)];
+}
+
+/** multiSelector 返回的三列下标 → 补零的 'HH:mm:ss' */
+function timeTextOfIndexes(indexes) {
+    const [h, m, s] = (indexes || []).map((n) => Number(n));
+    const pad = (n) => {
+        const value = Number.isInteger(n) && n >= 0 ? n : 0;
+        return value < 10 ? `0${value}` : `${value}`;
+    };
+    return `${pad(h)}:${pad(m)}:${pad(s)}`;
+}
+
+/**
+ * 日期 'YYYY-MM-DD' + 时刻 'HH:mm:ss' → UTC 毫秒（本地时区，整秒 .000）。
+ *
+ * 用 `new Date(y, m-1, d, H, M, S)` 构造：既保住用户选的日子与时分秒，
+ * 也不做夏令时下的毫秒加减。任一段不合法返回 null，调用方按"没选"处理。
+ */
+function composeDateTime(dateStr, timeStr) {
+    const d = String(dateStr || '').split('-').map(Number);
+    const t = String(timeStr || '').split(':').map(Number);
+    if (d.length !== 3 || t.length !== 3
+        || d.some((n) => !Number.isInteger(n)) || t.some((n) => !Number.isInteger(n))) {
+        return null;
+    }
+    const [year, month, day] = d;
+    const [hour, minute, second] = t;
+    if (month < 1 || month > 12 || day < 1 || day > 31
+        || hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59) {
+        return null;
+    }
+    return new Date(year, month - 1, day, hour, minute, second, 0).getTime();
+}
+
+/** multiSelector 的三列选项：时 00-23、分 00-59、秒 00-59 */
+const timeColumns = (() => {
+    const range = (count) => Array.from({ length: count }, (_, i) => (i < 10 ? `0${i}` : `${i}`));
+    return [range(24), range(60), range(60)];
+})();
+
+/**
+ * UTC 毫秒 → 'YYYY年M月D日 HH:mm:ss'（本地时区）。
  *
  * 详情页用绝对时刻，不用"今天/昨天/N天前"：详情页头部有宝宝年龄，
  * 相对日期和年龄并排会让人误读成"那条记录发生在几天前"；日历/归档点进来
- * 更要能一眼确认是哪年哪月哪日。不带秒。
+ * 更要能一眼确认是哪年哪月哪日。带秒：发布/编辑可选到秒，详情要对得上。
  */
 function formatDateTime(timestamp) {
     if (!timestamp) {
@@ -212,7 +269,7 @@ function formatDateTime(timestamp) {
     const date = new Date(timestamp);
     const pad = (n) => (n < 10 ? `0${n}` : `${n}`);
     return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 `
-        + `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+        + `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
 /**
@@ -231,6 +288,11 @@ module.exports = {
     dayParts,
     formatClock,
     formatDateTime,
+    timeOf,
+    timeIndexOf,
+    timeTextOfIndexes,
+    composeDateTime,
+    timeColumns,
     dateOf,
     moveToDay,
     daysAgo,

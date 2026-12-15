@@ -68,6 +68,21 @@
                     <text class="edit-day-arrow">▾</text>
                 </view>
             </picker>
+            <!-- 时刻：精确到秒（微信 time picker 只到分钟，这里用三列多选） -->
+            <picker mode="multiSelector" range="{{timeRange}}" value="{{draftTimeIndex}}" bindchange="onPickDraftTime">
+                <view class="edit-day">
+                    <text class="edit-day-label">时刻</text>
+                    <text class="edit-day-value">{{draftTime}}</text>
+                    <text class="edit-day-arrow">▾</text>
+                </view>
+            </picker>
+            <!-- 地点：微信原生选点，不接第三方地图图片 API；已选可点右侧 × 清掉 -->
+            <view class="edit-day edit-loc" bindtap="onChooseDraftLocation">
+                <text class="edit-day-label">地点</text>
+                <text class="edit-day-value edit-loc-value">{{draftLocation ? draftLocation.name : '添加地点'}}</text>
+                <view wx:if="{{draftLocation}}" class="edit-loc-clear" catchtap="onClearDraftLocation">×</view>
+                <text wx:else class="edit-day-arrow">＋</text>
+            </view>
             <input
                 class="edit-title"
                 value="{{draftTitle}}"
@@ -176,6 +191,16 @@
                         <view wx:if="{{item.auditStatus === 'reject'}}" class="photo-flag">未通过</view>
                     </view>
                 </block>
+            </view>
+
+            <!-- 地点：有坐标就点开微信内置地图；没有第三方的地图图片依赖 -->
+            <view wx:if="{{diary.location}}" class="loc-card" bindtap="onOpenLocation">
+                <text class="loc-tag">地点</text>
+                <view class="loc-info">
+                    <text class="loc-name">{{diary.location.name}}</text>
+                    <text wx:if="{{diary.location.address}}" class="loc-address">{{diary.location.address}}</text>
+                </view>
+                <text class="loc-open">查看地图 ›</text>
             </view>
 
             <view wx:if="{{diary.editCount > 0}}" class="edited">已编辑 {{diary.editCount}} 次</view>
