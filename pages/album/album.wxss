@@ -77,6 +77,59 @@
     color: #bbbbbb;
 }
 
+/* ---------------------------------------------------------------- 历史上的今天入口
+   与首页「那年今日」横幅同一套暖色视觉：入口出现即代表有往年同月日的照片 */
+.today-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 16rpx 24rpx 0;
+    padding: 20rpx 24rpx;
+    border-radius: 16rpx;
+    background: #fff4ec;
+}
+
+.today-banner-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.today-banner-title {
+    font-size: 28rpx;
+    font-weight: 600;
+    color: #d97a3c;
+}
+
+.today-banner-sub {
+    margin-top: 6rpx;
+    font-size: 22rpx;
+    color: #b26a2c;
+}
+
+.today-banner-side {
+    flex: none;
+    display: flex;
+    align-items: center;
+    margin-left: 16rpx;
+}
+
+.today-banner-thumb {
+    width: 72rpx;
+    height: 72rpx;
+    margin-left: 8rpx;
+    border-radius: 10rpx;
+    background: #ffe2cf;
+}
+
+.today-banner-arrow {
+    flex: none;
+    margin-left: 8rpx;
+    font-size: 30rpx;
+    color: #d97a3c;
+}
+
 /* ---------------------------------------------------------------- 年份 / 月份导航 */
 
 /*

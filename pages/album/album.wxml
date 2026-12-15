@@ -45,6 +45,25 @@
         </view>
         <view class="album-tip">点开看大图，长按可保存或查看当天记录</view>
 
+        <!-- 相册·历史上的今天：当前范围（全家 / 某个宝宝）有往年同月日照片时才渲染 -->
+        <view wx:if="{{albumToday}}" class="today-banner" bindtap="onOpenAlbumToday">
+            <view class="today-banner-main">
+                <text class="today-banner-title">历史上的今天 · {{albumToday.count}} 张照片</text>
+                <text class="today-banner-sub">往年同月同日，点开看看</text>
+            </view>
+            <view wx:if="{{albumToday.covers.length}}" class="today-banner-side">
+                <image
+                    wx:for="{{albumToday.covers}}"
+                    wx:key="*this"
+                    class="today-banner-thumb"
+                    src="{{item}}"
+                    mode="aspectFill"
+                    lazy-load
+                />
+            </view>
+            <text class="today-banner-arrow">›</text>
+        </view>
+
         <!-- 年份导航：只切换下面那一排月份，不触发请求 -->
         <scroll-view class="year-bar" scroll-x enable-flex>
             <view

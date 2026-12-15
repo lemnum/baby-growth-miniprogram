@@ -1,0 +1,130 @@
+.page {
+    min-height: 100vh;
+    padding-bottom: 48rpx;
+    background: #f7f7f7;
+}
+
+/* ---------------------------------------------------------------- 状态 / 空态 */
+.state-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+    padding: 0 64rpx;
+    box-sizing: border-box;
+}
+
+.state-icon {
+    margin-bottom: 24rpx;
+    font-size: 64rpx;
+    line-height: 1.2;
+    color: #ffb27d;
+}
+
+.state-title {
+    margin-bottom: 12rpx;
+    font-size: 30rpx;
+    font-weight: 600;
+    color: #333333;
+    text-align: center;
+}
+
+.state-button {
+    margin-top: 40rpx;
+    padding: 20rpx 56rpx;
+    border-radius: 999rpx;
+    background: #ff8a4c;
+    color: #ffffff;
+    font-size: 28rpx;
+}
+
+.empty-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 120rpx 48rpx;
+}
+
+.empty-title {
+    font-size: 28rpx;
+    color: #999999;
+}
+
+.empty-hint {
+    margin-top: 12rpx;
+    font-size: 24rpx;
+    color: #bbbbbb;
+}
+
+/* ---------------------------------------------------------------- 页头 */
+.head {
+    display: flex;
+    flex-direction: column;
+    padding: 32rpx 32rpx 0;
+}
+
+.head-title {
+    font-size: 36rpx;
+    font-weight: 600;
+    color: #333333;
+}
+
+.head-hint {
+    margin-top: 8rpx;
+    font-size: 24rpx;
+    color: #999999;
+}
+
+/* ---------------------------------------------------------------- 日期分组与宫格
+   与相册页同一套三列宫格：格宽 33.333%、高固定 232rpx，不依赖 aspect-ratio 的基础库支持 */
+.day-section {
+    margin-top: 28rpx;
+}
+
+.day-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 0 30rpx 12rpx;
+}
+
+.day-label {
+    font-size: 28rpx;
+    font-weight: 600;
+    color: #333333;
+}
+
+.day-count {
+    font-size: 22rpx;
+    color: #999999;
+}
+
+.grid {
+    display: flex;
+    flex-wrap: wrap;
+    padding: 0 22rpx;
+}
+
+.cell {
+    position: relative;
+    box-sizing: border-box;
+    width: 33.333%;
+    height: 232rpx;
+    padding: 2rpx;
+}
+
+.cell-img {
+    width: 100%;
+    height: 100%;
+    border-radius: 8rpx;
+    background: #ececec;
+}
+
+/* ---------------------------------------------------------------- 底部 */
+.load-more {
+    padding: 32rpx 0;
+    text-align: center;
+    font-size: 24rpx;
+    color: #bbbbbb;
+}

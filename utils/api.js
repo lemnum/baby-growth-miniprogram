@@ -289,6 +289,42 @@ function albumMonths(familyId, childId) {
 }
 
 /**
+ * 相册「历史上的今天」摘要 → `{ count, coverUrls }`。
+ *
+ * 不传日期：服务端按本地时区取「今天」并算往年同月日的张数。`childId` 可选
+ * （不传 = 全家，传了 = 只看这个宝宝），与相册 scope 一致。
+ * `count=0` 时 `coverUrls` 为空数组，前端整条入口横幅不渲染。
+ */
+function albumTodaySummary(familyId, childId) {
+    const suffix = childId ? `?childId=${childId}` : '';
+    return call({ url: `/families/${familyId}/diaries/album/on-this-day/summary${suffix}` });
+}
+
+/**
+ * 相册「历史上的今天」图片流（往年同月日，不含今天）。
+ *
+ * 游标三元组与 `albumImages` 完全一致；每张带 `day`（本地日 yyyy-MM-dd）与
+ * `dayTotal`（该日准确张数，翻页不变）。
+ *
+ * @param {number} familyId
+ * @param {{childId?:number,limit?:number,
+ *   cursor?:{time:number,diaryId:number,sortNo:number}}} params
+ * @returns {Promise<{images:Array,nextCursor:Object|null,hasMore:boolean}>}
+ */
+function albumTodayImages(familyId, params) {
+    const { childId, limit = 60, cursor } = params || {};
+    let url = `/families/${familyId}/diaries/album/on-this-day?limit=${limit}`;
+    if (childId) {
+        url += `&childId=${childId}`;
+    }
+    if (cursor && cursor.time != null && cursor.diaryId != null && cursor.sortNo != null) {
+        url += `&cursorTime=${cursor.time}&cursorDiaryId=${cursor.diaryId}`
+            + `&cursorSortNo=${cursor.sortNo}`;
+    }
+    return call({ url });
+}
+
+/**
  * 发日记 → { diaryId, auditStatus }
  * `auditStatus` 三种值都要处理：pass（回时间轴）、auditing（显示"审核中"，内容已存下）、
  * reject 不会走到这里——它返回 400/1014，走 catch。
@@ -1148,6 +1184,8 @@ module.exports = {
     postDiary,
     albumImages,
     albumMonths,
+    albumTodaySummary,
+    albumTodayImages,
     uploadImage,
     diaryDetail,
     updateDiary,

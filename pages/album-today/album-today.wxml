@@ -1,0 +1,52 @@
+<view class="page">
+    <view wx:if="{{state === 'loading'}}" class="state-box">
+        <view class="state-icon">· · ·</view>
+        <text class="state-title">正在整理往年的今天</text>
+    </view>
+
+    <view wx:elif="{{state === 'error'}}" class="state-box">
+        <view class="state-icon">!</view>
+        <text class="state-title">{{errorText}}</text>
+        <view wx:if="{{familyId}}" class="state-button" bindtap="onRetry">重试</view>
+        <view wx:else class="state-button" bindtap="onBack">返回相册</view>
+    </view>
+
+    <block wx:else>
+        <view class="head">
+            <text class="head-title">{{scopeTitle}}</text>
+            <text class="head-hint">往年同月同日的照片，按日期从近到远</text>
+        </view>
+
+        <view wx:if="{{groups.length === 0}}" class="empty-box">
+            <text class="empty-title">往年的今天还没有照片</text>
+            <text class="empty-hint">发一条带图的日记，明年今天就会出现在这里</text>
+        </view>
+
+        <block wx:else>
+            <view wx:for="{{groups}}" wx:key="day" class="day-section">
+                <view class="day-head">
+                    <text class="day-label">{{item.label}}</text>
+                    <!-- 张数来自服务端 dayTotal（整日总数），不是已加载几张 -->
+                    <text class="day-count">{{item.total}} 张</text>
+                </view>
+                <view class="grid">
+                    <view
+                        wx:for="{{item.items}}"
+                        wx:for-item="photo"
+                        wx:key="fileId"
+                        class="cell"
+                        data-day="{{item.day}}"
+                        data-file-id="{{photo.fileId}}"
+                        bindtap="onPreview"
+                        bindlongpress="onLongPressPhoto"
+                    >
+                        <image class="cell-img" src="{{photo.src}}" mode="aspectFill" lazy-load />
+                    </view>
+                </view>
+            </view>
+
+            <view wx:if="{{loadingMore}}" class="load-more">加载中…</view>
+            <view wx:elif="{{!hasMore && groups.length > 0}}" class="load-more">没有更多了</view>
+        </block>
+    </block>
+</view>

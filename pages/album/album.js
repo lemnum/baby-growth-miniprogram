@@ -48,6 +48,12 @@ Page({
         totalCount: 0,
 
         /**
+         * 相册「历史上的今天」摘要：`{ count, covers: [url] }`；null 时整条入口横幅不渲染。
+         * 每次切 scope / 下拉刷新都先清空再重拉，避免短暂显示上一个宝宝的照片。
+         */
+        albumToday: null,
+
+        /**
          * 年份导航：[{ year:'2026', count: 128, months:[{month,label,count}] }]，年份倒序。
          *
          * 只从月份索引推导，不额外请求：索引本来就是"每月一行"，按年前缀分组即可。
@@ -134,6 +140,7 @@ Page({
             monthCount: 0,
             totalCount: 0,
             hasMore: true,
+            albumToday: null,
         });
         this.cursor = null;
         this.load();
@@ -189,6 +196,61 @@ Page({
             return;
         }
         this.setData({ scopePicker: { current: this.data.childId || null } });
+    },
+
+    /**
+     * 拉「历史上的今天」摘要，驱动相册页入口横幅。
+     *
+     * 0 张或失败都整条不渲染（不占位、不当错误态）：入口只在真的有往年照片时出现。
+     * 请求序号 + 当前 scope 双重校验，切宝宝/切家庭后旧请求回来直接丢弃。
+     */
+    async loadTodaySummary() {
+        const { familyId, childId } = this.data;
+        const seq = (this.todaySeq = (this.todaySeq || 0) + 1);
+        this.setData({ albumToday: null });
+        if (!familyId) {
+            return;
+        }
+        try {
+            const summary = await api.albumTodaySummary(familyId, childId);
+            if (seq !== this.todaySeq) {
+                return;
+            }
+            if (familyId !== this.data.familyId
+                || (childId || null) !== (this.data.childId || null)) {
+                return;
+            }
+            if (!summary || !summary.count) {
+                return;
+            }
+            this.setData({
+                albumToday: {
+                    count: summary.count,
+                    covers: (summary.coverUrls || [])
+                        .slice(0, 3)
+                        .map((url) => api.mediaUrl(url))
+                        .filter(Boolean),
+                },
+            });
+        } catch (err) {
+            if (seq !== this.todaySeq) {
+                return;
+            }
+            this.setData({ albumToday: null });
+        }
+    },
+
+    /** 入口横幅 → 相册「历史上的今天」图片流页（带当前 scope） */
+    onOpenAlbumToday() {
+        const { familyId, childId, childName, albumToday } = this.data;
+        if (!familyId || !albumToday) {
+            return;
+        }
+        let url = `/pages/album-today/album-today?familyId=${familyId}`;
+        if (childId) {
+            url += `&childId=${childId}&childName=${encodeURIComponent(childName || '')}`;
+        }
+        wx.navigateTo({ url });
     },
 
     onCloseScopePicker() {
@@ -252,11 +314,14 @@ Page({
     async load() {
         const { familyId, childId } = this.data;
         if (!familyId) {
-            this.setData({ state: 'noFamily', errorText: '' });
+            // 失效在飞的「历史上的今天」摘要，避免旧家庭的结果晚到后挂到空态上
+            this.todaySeq = (this.todaySeq || 0) + 1;
+            this.setData({ state: 'noFamily', errorText: '', albumToday: null });
             return;
         }
         // 候选（切换看谁）跟图流并行拉：它慢一点也不该拖住首屏照片
         this.loadBabies();
+        this.loadTodaySummary();
         this.cursor = null;
         this.setData({ state: this.data.groups.length ? 'ready' : 'loading', errorText: '' });
 
