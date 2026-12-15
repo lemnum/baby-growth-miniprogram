@@ -4,6 +4,7 @@ const context = require('../../utils/context');
 const { initial } = require('../../utils/format');
 const { createState, pendingText } = require('../../utils/family');
 const layout = require('../../utils/home-layout');
+const notify = require('../../utils/notification');
 
 /**
  * 「我的」Tab：账号 → 当前家庭 → 家庭组 → 内容组 → 其他。
@@ -37,6 +38,14 @@ Page({
 
         /** 首页布局偏好（本机）：行末显示当前布局名，点开切换 */
         layoutName: '',
+
+        /** 设置卡片内的标签：display（显示）/ push（推送） */
+        settingTab: 'display',
+
+        /** 推送偏好状态行（服务端权威）：[{sceneKey,label,enabled,remaining,grantedTotal}] */
+        pushItems: [],
+        /** 授权/加载中的按钮态，防连点 */
+        pushBusy: false,
     },
 
     onShow() {
@@ -91,6 +100,9 @@ Page({
                 familyCreate: createState(data.quotaLimit, data.quotaUsed),
                 layoutName: layout.nameOf(layout.current()),
             });
+
+            // 推送偏好是"锦上添花"：登录后才拉，失败也不拖垮整页
+            this.loadPushSettings();
 
             // 上下文对齐：这里选出来的家庭就是首页/相册该看的那个。
             // 页面只是"读"上下文，但读完之后必须把失效的部分修好，否则相册会一直空着。
@@ -288,6 +300,89 @@ Page({
             return;
         }
         wx.navigateTo({ url: `/pages/recycle/recycle?familyId=${current.familyId}` });
+    },
+
+    // ------------------------------------------------------------------ 设置（显示 / 推送）
+
+    /** 设置卡片内的标签切换：display / push */
+    onSettingTab(e) {
+        const tab = e.currentTarget.dataset.tab;
+        if (tab !== 'display' && tab !== 'push') {
+            return;
+        }
+        this.setData({ settingTab: tab });
+        if (tab === 'push') {
+            this.loadPushSettings();
+        }
+    },
+
+    /** 推送场景的展示文案（服务端只给 sceneKey，文案在前端，便于按长辈口径调） */
+    pushLabel(sceneKey) {
+        return sceneKey === notify.SCENE_DIARY ? '家人新日记'
+            : sceneKey === notify.SCENE_DIGEST ? '赞和评论汇总' : sceneKey;
+    },
+
+    async loadPushSettings() {
+        try {
+            const data = await notify.preferences();
+            const items = (data.items || []).map((item) => ({
+                ...item,
+                label: this.pushLabel(item.sceneKey),
+                statusText: item.remaining > 0
+                    ? `还可收 ${item.remaining} 条`
+                    : '次数已用完，点下方按钮补充',
+            }));
+            this.setData({ pushItems: items });
+        } catch (err) {
+            this.setData({ pushItems: [] });
+        }
+    },
+
+    /** 开关变更：只改开关，不动配额；用服务端返回值回显 */
+    async onTogglePush(e) {
+        if (this.data.pushBusy) {
+            return;
+        }
+        const index = Number(e.currentTarget.dataset.index);
+        const item = this.data.pushItems[index];
+        if (!item) {
+            return;
+        }
+        const enabled = !item.enabled;
+        const next = this.data.pushItems.map((it, i) => i === index ? { ...it, enabled } : it);
+        this.setData({ pushItems: next, pushBusy: true });
+        try {
+            const data = await notify.updateSwitches(
+                this.data.pushItems.map((it) => ({ sceneKey: it.sceneKey, enabled: it.enabled })));
+            this.setData({ pushItems: (data.items || []).map((it) => ({
+                ...it,
+                label: this.pushLabel(it.sceneKey),
+                statusText: it.remaining > 0 ? `还可收 ${it.remaining} 条` : '次数已用完，点下方按钮补充',
+            })) });
+        } catch (err) {
+            // 回滚这一行的开关：写失败就别让界面显示一个没生效的开关
+            this.setData({ pushItems: this.data.pushItems.map((it, i) => i === index ? { ...it, enabled: !enabled } : it) });
+            wx.showToast({ title: err.message || '设置失败', icon: 'none' });
+        } finally {
+            this.setData({ pushBusy: false });
+        }
+    },
+
+    /** 授权按钮：必须在点击的同步调用栈里发起 wx.requestSubscribeMessage */
+    async onGrantPush() {
+        if (this.data.pushBusy) {
+            return;
+        }
+        this.setData({ pushBusy: true });
+        try {
+            await notify.requestAuthorization();
+            wx.showToast({ title: '已开启，次数已补充', icon: 'success' });
+            await this.loadPushSettings();
+        } catch (err) {
+            wx.showModal({ title: '授权未完成', content: err.message || '请重试', showCancel: false });
+        } finally {
+            this.setData({ pushBusy: false });
+        }
     },
 
     // ------------------------------------------------------------------ 显示设置

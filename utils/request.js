@@ -12,6 +12,31 @@
  */
 const TIMEOUT_MS = 15000;
 
+// 客户端上下文（platform/env/version）由通知模块统一提供，所有请求无差别注入。
+// 放在这里而不是各业务模块：header 是传输层的东西，登录前也要带，业务代码不该感知。
+// 用惰性 require 避免与 notification.js 循环依赖（notification.js 也 require 本模块）。
+let contextProvider = null;
+function clientHeaders() {
+    try {
+        if (!contextProvider) {
+            contextProvider = require('./notification').currentContext;
+        }
+        const ctx = contextProvider();
+        const headers = {
+            'X-Client-Platform': ctx.platform || 'miniapp',
+            'X-Client-Env': ctx.env || 'prod',
+        };
+        if (ctx.version) {
+            headers['X-Client-Version'] = ctx.version;
+        }
+        return headers;
+    } catch (err) {
+        // 上下文模块出问题时不能让所有请求挂掉：后端有 fallback
+        console.warn('[request] 客户端上下文读取失败，忽略 header', err);
+        return {};
+    }
+}
+
 function currentApp() {
     // 不缓存 getApp() 结果：热重载时缓存会拿到过期的 globalData
     return getApp();
@@ -62,6 +87,7 @@ function request(options) {
                 timeout,
                 header: {
                     'content-type': 'application/json',
+                    ...clientHeaders(),
                     ...(token ? { Authorization: `Bearer ${token}` } : {}),
                 },
                 success(res) {
@@ -121,7 +147,10 @@ function upload(options) {
                 name,
                 formData,
                 timeout,
-                header: token ? { Authorization: `Bearer ${token}` } : {},
+                header: {
+                    ...clientHeaders(),
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
                 success(res) {
                     let body = {};
                     try {
