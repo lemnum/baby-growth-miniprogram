@@ -49,8 +49,8 @@
 miniprogram/
 ├── app.js              全局逻辑（token / 会话）
 ├── config/
-│   ├── index.js        运行时配置：线上地址 + 按 envVersion 决定是否允许本机覆盖
-│   └── local.js        本机覆盖（gitignore，不入库）；模板见 local.example.js
+│   ├── index.js        运行时配置：线上地址 + 仅开发者工具模拟器（develop 且 platform=devtools）可读 local.js；提审版本 envVersion 也是 develop，不能只按 develop 判断
+│   └── local.js        本机覆盖（gitignore，不入库，且被 packOptions.ignore 排除出上传包）；模板见 local.example.js
 ├── app.json            页面注册、窗口样式
 ├── app.wxss            全局样式
 ├── pages/

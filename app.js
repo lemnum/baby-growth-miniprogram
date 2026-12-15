@@ -29,12 +29,14 @@ App({
          *   真机预览本地后端：必须换成电脑的**局域网 IP**（如 http://192.168.1.7:8080/api）；
          *     127.0.0.1 在手机上指向手机自己，且真机要打开「调试模式」才能走 http。
          *
-         * ⚠️ 体验版/正式版永远使用线上地址，local.js 只在 develop 生效。
+         * ⚠️ 线上地址为主；local.js 只在「开发者工具模拟器」生效。
+         *    提审版本跑在审核员手机上时 envVersion 仍是 develop，所以不能只按 develop 判断
+         *    （见 config/index.js 顶部说明，2026-12-15 提审因此被驳回）。
          */
         apiBaseUrl: config.apiBaseUrl,
 
         /**
-         * ⚠️ 仅当后端 app.wechat.mock=true 时使用，且只在 develop 生效。
+         * ⚠️ 仅当后端 app.wechat.mock=true 时使用，且只在开发者工具模拟器生效。
          * 体验版/正式版恒为空串——不会把 mock:xxx 当 code 发给微信（会拿到 502/9002）。
          */
         devOpenid: config.devOpenid,

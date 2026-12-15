@@ -52,7 +52,7 @@ python server/scripts/dev-grant-invite.py --code --db ./server/bootstrap/data/ba
 | 配置 | 默认 | 说明 |
 |---|---|---|
 | `apiBaseUrl` | `http://127.0.0.1:8080/api` | 真机预览要换成电脑的局域网 IP，`127.0.0.1` 在手机上指向手机自己 |
-| `devOpenid` | `'dev-openid-001'` | 见下；只在 `develop` 生效 |
+| `devOpenid` | `'dev-openid-001'` | 见下；只在「开发者工具模拟器」（develop + platform=devtools）生效 |
 
 线上地址固定在 `config/index.js`，体验版/正式版不会读 `local.js`，也不会带 `devOpenid`。
 
@@ -72,7 +72,7 @@ code = "mock:xxx"  →  openid = "xxx"（去掉前缀）
 换 openid 就等于换一个用户，测多用户场景直接改这个值。
 
 **接真实 appid + secret（`WECHAT_MOCK=false`）后，`devOpenid` 仍可留在 local.js**：
-`config/index.js` 只在 `develop` 返回它，体验版/正式版恒为空串，不会把 `mock:xxx`
+`config/index.js` 只在开发者工具模拟器返回它；体验版/正式版/提审版本（envVersion 也是 develop）恒为空串，不会把 `mock:xxx`
 当 code 发给微信（会拿到 `502 / 9002`）。
 
 ## 3. 验证码从哪看

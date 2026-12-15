@@ -9,6 +9,10 @@
             {
                 "value": ".workbuddy",
                 "type": "folder"
+            },
+            {
+                "value": "config/local.js",
+                "type": "file"
             }
         ],
         "include": []
