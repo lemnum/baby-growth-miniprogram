@@ -6,8 +6,8 @@
 
 ```
 app.js / app.json / app.wxss    全局配置（app.json 里有 3 个 tab + 图标）
-assets/tabbar/                  tabBar 图标（6 张 81×81 PNG，由 scripts/gen-tabbar-icons.py 生成）
-scripts/gen-tabbar-icons.py     图标生成脚本（改颜色/粗细只改这里，不要手改 PNG）
+assets/tabbar/                  tabBar 图标（6 组 81×81 PNG + 同名 SVG 矢量源；app.json 只引用 PNG）
+scripts/gen-tabbar-icons.py     图标生成脚本（同一份几何同时导出 SVG 与 PNG；改颜色/粗细只改这里，不要手改成品）
 pages/index/                    首页 Tab：家庭栏 + 宝宝切换 + 时间轴瀑布流
 pages/album/                    相册 Tab：按月分组的图片宫格
 pages/me/                       我的 Tab：账号卡 + 当前家庭 + 家庭组 + 管理员专区 + 退出登录

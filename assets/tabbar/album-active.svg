@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 81 81" width="81" height="81">
+  <rect x="15" y="19" width="51" height="43" rx="4" ry="4" fill="none" stroke="#ff8a4c" stroke-width="6"/>
+  <ellipse cx="30" cy="30" rx="2.5" ry="2.5" fill="none" stroke="#ff8a4c" stroke-width="5"/>
+  <polyline points="18,59 31.5,29 40.5,43 50.25,27 63,59" fill="none" stroke="#ff8a4c" stroke-width="5" stroke-linejoin="round"/>
+</svg>
