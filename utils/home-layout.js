@@ -3,26 +3,27 @@
  *
  * 首页只认这里返回的布局 id / 模板名；WXML 里按模板名分发到 pages/index/layouts/*.wxml。
  * 以后再加一种布局只需：①在 LAYOUTS 里登记 ②新建一个 wxml 模板 ③引入首页。
- * 当前布局是 `timeline`（时间轴，默认，老用户不受影响），新增 `cards`（图文卡片）。
+ * 当前默认布局是 `cards`（图文大图卡片），老用户没存过偏好的直接看到大图；
+ * `timeline`（时间轴，一屏看得更多）保留为可切换选项。
  *
  * 偏好存本地（设备级）：布局是"这台手机怎么看着舒服"，不是家庭数据，
  * 换家庭/换宝宝都不该被重置。首页 onShow 时重新读取，所以从「我的」切完返回即时生效。
  */
 const STORAGE_KEY = 'homeLayout';
-const DEFAULT_ID = 'timeline';
+const DEFAULT_ID = 'cards';
 
 const LAYOUTS = [
+    {
+        id: 'cards',
+        name: '图文卡片',
+        desc: '竖线时间轴 + 两张并排大图，像翻成长相册',
+        template: 'homeCards',
+    },
     {
         id: 'timeline',
         name: '时间轴',
         desc: '左侧日期 + 右侧摘要，一屏看得更多',
         template: 'homeTimeline',
-    },
-    {
-        id: 'cards',
-        name: '图文卡片',
-        desc: '竖线时间轴 + 大图卡片，像翻成长相册',
-        template: 'homeCards',
     },
 ];
 
@@ -61,12 +62,12 @@ function list() {
 }
 
 function nameOf(id) {
-    const found = find(id);
+    const found = find(id) || find(DEFAULT_ID);
     return found ? found.name : LAYOUTS[0].name;
 }
 
 function templateOf(id) {
-    const found = find(id);
+    const found = find(id) || find(DEFAULT_ID);
     return found ? found.template : LAYOUTS[0].template;
 }
 

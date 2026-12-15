@@ -24,9 +24,22 @@
                     <text wx:if="{{item.auditing}}" class="tl-flag">审核中</text>
                     <text wx:else class="tl-flag reject">未通过</text>
                 </view>
-                <view wx:if="{{item.cover}}" class="feed-cover-wrap">
-                    <image class="feed-cover" src="{{item.cover}}" mode="aspectFill" lazy-load />
-                    <text wx:if="{{item.imageCount > 1}}" class="feed-cover-count">{{item.imageCount}} 张</text>
+                <view
+                    wx:if="{{item.covers.length}}"
+                    class="feed-covers {{item.covers.length > 1 ? 'feed-covers-two' : 'feed-covers-one'}}"
+                >
+                    <view
+                        wx:for="{{item.covers}}"
+                        wx:for-item="pic"
+                        wx:key="*this"
+                        class="feed-pic-wrap"
+                    >
+                        <image class="feed-pic" src="{{pic}}" mode="aspectFill" lazy-load />
+                        <text
+                            wx:if="{{index === item.covers.length - 1 && item.imageCount > item.covers.length}}"
+                            class="feed-pic-count"
+                        >{{item.imageCount}} 张</text>
+                    </view>
                 </view>
                 <text wx:if="{{item.text}}" class="feed-text">{{item.text}}</text>
                 <view class="feed-foot">
