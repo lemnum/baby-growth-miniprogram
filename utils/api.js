@@ -255,20 +255,17 @@ function searchDiaries(familyId, params) {
 }
 
 /**
- * 历史上的今天：往年同月日的记录（时间倒序，最多 50 条）。没有历史时返回空数组。
- */
-function onThisDay(familyId, childId) {
-    return call({ url: `/families/${familyId}/diaries/on-this-day?childId=${childId}` });
-}
-
-/**
- * 同月同日的其他日记（日记详情「历史上的这一天」入口，复用那年今日页展示）。
+ * 历史上的今天：同月同日的记录（时间倒序，最多 50 条）。没有历史时返回空数组。
  *
- * 锚点是 diaryId 那条的 postTime：同宝宝、同本地月日、排除它自己，不含今天；
- * 返回 `{ monthDay: 'MM-dd', items: DiaryCard[] }`，items 与 onThisDay 同形状。
+ * 不传 diaryId：往年同日（不含今天）；传了 diaryId：以那条日记的本地月日为锚点，
+ * 并列同一宝宝、同月同日的其他日记（排除它自己，同样不含今天）。
  */
-function sameDayDiaries(familyId, diaryId) {
-    return call({ url: `/families/${familyId}/diaries/${diaryId}/same-day` });
+function onThisDay(familyId, childId, diaryId) {
+    let url = `/families/${familyId}/diaries/on-this-day?childId=${childId}`;
+    if (diaryId) {
+        url += `&diaryId=${diaryId}`;
+    }
+    return call({ url });
 }
 
 /**
@@ -1220,7 +1217,6 @@ module.exports = {
     diaryCalendar,
     searchDiaries,
     onThisDay,
-    sameDayDiaries,
     postDiary,
     albumImages,
     albumMonths,

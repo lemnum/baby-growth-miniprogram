@@ -870,6 +870,7 @@ Page({
         wx.navigateTo({
             url: `/pages/on-this-day/on-this-day?familyId=${familyId}`
                 + `&childId=${diary.childId}&diaryId=${diaryId}`
+                + `&postTime=${diary.postTime}`
                 + `&birthday=${encodeURIComponent(diary.childBirthday || '')}`,
         });
     },

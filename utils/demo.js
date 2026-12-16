@@ -792,12 +792,8 @@ function resolveGet(path, query) {
             return searchDiaries(query);
         }
         if (tail === 'on-this-day') {
+            // 示例宝宝只有 8 个月大：没有往年同月同日的历史，空数组不凭空编（锚定模式同样为空）
             return onThisDay();
-        }
-        const sameDay = /^(\d+)\/same-day$/.exec(tail);
-        if (sameDay) {
-            // 示例宝宝只有 8 个月大：没有往年同月同日的历史，空数组不凭空编
-            return { monthDay: '', items: [] };
         }
         if (tail === 'album/months') {
             return albumMonths();
