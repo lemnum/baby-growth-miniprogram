@@ -15,8 +15,21 @@
     </view>
 
     <block wx:else>
+        <!-- 示例模式：不展示真实账号与家庭管理入口，只留一个去登录的出口 -->
+        <view wx:if="{{demoMode}}" class="user-card" bindtap="onOpenLogin">
+            <view class="avatar">示</view>
+            <view class="user-main">
+                <text class="user-name">示例模式</text>
+                <text class="user-handle">登录后记录自家宝宝的真实成长</text>
+            </view>
+            <text class="chev">›</text>
+        </view>
+        <view wx:if="{{demoMode}}" class="demo-note">
+            当前看到的内容与图片均为虚构示例，仅供体验；示例态为只读，不会保存任何修改。
+        </view>
+
         <!-- 账号：点进去才是用户名 / 昵称 / 密码 / 微信 / 注销 -->
-        <view class="user-card" bindtap="onOpenProfile">
+        <view wx:if="{{!demoMode}}" class="user-card" bindtap="onOpenProfile">
             <view class="avatar">{{initial}}</view>
             <view class="user-main">
                 <text class="user-name">{{me.nickname || me.username}}</text>
@@ -30,7 +43,7 @@
           列表只在超过一个家庭时画：只有一个时，列一行等于把上面的名字再写一遍。
           首页那条"切换家庭 ▾"保留，且同样只在多个家庭时出现——两处口径一致。
         -->
-        <view wx:if="{{current}}" class="card">
+        <view wx:if="{{current && !demoMode}}" class="card">
             <view class="card-head">
                 <text class="card-title">{{current.name}}</text>
                 <text class="card-action {{familyCreate.disabled ? 'disabled' : ''}}" bindtap="onCreateFamily">{{familyCreate.newLabel}}</text>
@@ -56,7 +69,7 @@
             </block>
         </view>
 
-        <view wx:else class="card">
+        <view wx:elif="{{!demoMode}}" class="card">
             <view class="card-head">
                 <text class="card-title">还没有家庭</text>
             </view>
@@ -69,7 +82,7 @@
         </view>
 
         <!-- 家庭组 -->
-        <view wx:if="{{current}}" class="group">
+        <view wx:if="{{current && !demoMode}}" class="group">
             <view class="row" bindtap="onOpenChildProfile">
                 <text class="row-label">{{current.childCount ? '宝宝档案' : '添加宝宝'}}</text>
                 <text class="row-value">{{current.childCount ? current.childCount + ' 个' : '还没有'}}</text>
@@ -93,7 +106,7 @@
 
         <!-- 内容组。注意「待处理邀请」只在这儿出现：没有家庭时它由上面那张卡片的
              "你有一条邀请待处理 / 查看邀请"承担，两处同时露就是同一件事说两遍 -->
-        <view wx:if="{{current}}" class="group">
+        <view wx:if="{{current && !demoMode}}" class="group">
             <view class="row" bindtap="onOpenInvites">
                 <text class="row-label">待处理邀请</text>
                 <text wx:if="{{pendingCount > 0}}" class="badge">{{pendingCount}}</text>
@@ -109,7 +122,7 @@
         </view>
 
         <!-- 设置：只保留一个入口，显示与推送都在独立设置页里 -->
-        <view class="group">
+        <view wx:if="{{!demoMode}}" class="group">
             <view class="row" bindtap="onOpenSettings">
                 <text class="row-label">设置</text>
                 <text class="row-value">显示 · 推送</text>
@@ -148,13 +161,21 @@
             <text class="audit-entry-chev">›</text>
         </view>
 
-        <view class="group">
+        <view wx:if="{{!demoMode}}" class="group">
             <view class="row" bindtap="onLogout">
                 <text class="row-label danger">退出登录</text>
                 <text class="chev">›</text>
             </view>
         </view>
 
-        <view class="footer-note">用户名、密码与微信绑定在顶部头像里</view>
+        <!-- 示例态主出口：去登录 / 注册真实账号 -->
+        <view wx:if="{{demoMode}}" class="group">
+            <view class="row" bindtap="onOpenLogin">
+                <text class="row-label danger">去登录 / 注册</text>
+                <text class="chev">›</text>
+            </view>
+        </view>
+
+        <view class="footer-note">{{demoMode ? '示例数据均为虚构，不会保存任何修改' : '用户名、密码与微信绑定在顶部头像里'}}</view>
     </block>
 </view>

@@ -31,6 +31,7 @@
     </view>
 
     <block wx:else>
+        <view wx:if="{{demoMode}}" class="demo-tip">示例相册 · 图片与内容均为虚构，登录后查看自家宝宝的真实照片</view>
         <!-- 切换看谁的入口放在这一行右端：标题栏那个位置会压住标题，
              而这里本来就是一行统计字，右边空着 -->
         <view class="album-head">

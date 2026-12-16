@@ -13,6 +13,7 @@
         <text class="state-title">{{errorText}}</text>
         <text class="state-hint">网络或服务暂时不可用，稍后再试；反复失败请联系管理员</text>
         <view class="state-button" bindtap="onRetry">重试</view>
+        <view wx:if="{{demoEnabled}}" class="state-link" bindtap="onOpenDemo">先看示例（无需登录）</view>
     </view>
 
     <!-- 主动退出：停在空态，不自动跳登录页（退出是主动行为，紧跟一个登录页像是没退成功） -->
@@ -21,6 +22,7 @@
         <text class="state-title">已退出登录</text>
         <text class="state-hint">用微信或账号密码重新进入</text>
         <view class="state-button" bindtap="onOpenLogin">去登录</view>
+        <view wx:if="{{demoEnabled}}" class="state-link" bindtap="onOpenDemo">先看示例（无需登录）</view>
     </view>
 
     <view wx:elif="{{state === 'noFamily'}}" class="state-box">
@@ -52,6 +54,15 @@
     </view>
 
     <block wx:else>
+        <!-- 示例模式提示条：无账号也能看，但所有内容都是虚构的，写操作一律不生效 -->
+        <view wx:if="{{demoMode}}" class="demo-banner">
+            <view class="demo-banner-main">
+                <text class="demo-banner-title">示例模式 · 仅供浏览</text>
+                <text class="demo-banner-sub">以下内容与图片均为虚构示例，登录后记录自家宝宝的真实成长</text>
+            </view>
+            <text class="demo-banner-action" bindtap="onOpenLogin">去登录 ›</text>
+        </view>
+
         <!-- 朋友圈式头部：背景优先孩子的图，没设就落回家庭封面，再没设就画默认底图 -->
         <view class="hero">
             <!-- 背景 + 遮罩包一层：点背景空白处展开看全图；发布/头像/切换/工具都在它上层，互不干扰 -->

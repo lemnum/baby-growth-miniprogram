@@ -12,6 +12,10 @@
  */
 const TIMEOUT_MS = 15000;
 
+// 示例模式：只有 request/upload 这一个出口知道"当前在看示例"——
+// 页面照常调 api.*，读请求拿到本地 fixture，写请求被拒成 403/9100。
+const demo = require('./demo');
+
 // 客户端上下文（platform/env/version）由通知模块统一提供，所有请求无差别注入。
 // 放在这里而不是各业务模块：header 是传输层的东西，登录前也要带，业务代码不该感知。
 // 用惰性 require 避免与 notification.js 循环依赖（notification.js 也 require 本模块）。
@@ -72,6 +76,14 @@ function makeError(httpStatus, code, message, data) {
  */
 function request(options) {
     const { url, method = 'GET', data = {}, timeout = TIMEOUT_MS } = options;
+    // 示例态：/auth/** 放行（用户随时可以退出示例去登录）；其余只回本地 fixture，
+    // 写操作与未覆盖的读一律 403/9100，不碰真实接口也不改数据。
+    if (demo.isOn() && String(url).indexOf('/auth/') !== 0) {
+        const hit = demo.resolve({ url, method });
+        return hit
+            ? Promise.resolve(hit.data)
+            : Promise.reject(makeError(403, 9100, demo.MESSAGE));
+    }
     const app = currentApp();
     const token = app.globalData.token;
 
@@ -136,6 +148,9 @@ function isApiError(err) {
  */
 function upload(options) {
     const { url, filePath, name = 'file', formData = {}, timeout = 60000 } = options;
+    if (demo.isOn()) {
+        return Promise.reject(makeError(403, 9100, demo.MESSAGE));
+    }
     const app = currentApp();
     const token = app.globalData.token;
 

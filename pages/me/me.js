@@ -3,6 +3,7 @@ const auth = require('../../utils/auth');
 const context = require('../../utils/context');
 const { initial } = require('../../utils/format');
 const { createState, pendingText } = require('../../utils/family');
+const demo = require('../../utils/demo');
 
 /**
  * 「我的」Tab：账号 → 当前家庭 → 家庭组 → 内容组 → 其他。
@@ -33,6 +34,9 @@ Page({
         pendingText: '',
         /** 创建家庭入口状态：join / full / create，见 utils/family.js */
         familyCreate: { mode: 'create', label: '创建家庭', newLabel: '+ 新建', hint: '', disabled: false },
+
+        /** 示例模式：只读 demo，不展示真实账号与家庭管理入口 */
+        demoMode: false,
     },
 
     onShow() {
@@ -44,7 +48,11 @@ Page({
     },
 
     async load() {
-        this.setData({ state: this.data.me ? this.data.state : 'loading', errorText: '' });
+        this.setData({
+            state: this.data.me ? this.data.state : 'loading',
+            errorText: '',
+            demoMode: demo.isOn(),
+        });
         try {
             const login = await auth.ensureLogin();
             // 未登录 / 待激活 / 刚退出：这一页只给一个「去登录」，不自己弹登录页——

@@ -139,6 +139,12 @@
     text-align: center;
 }
 
+/* 「先看示例」次级入口：和登录表单拉开一点，但别抢主按钮的注意力 */
+.demo-entry {
+    margin-top: 32rpx;
+    font-weight: 600;
+}
+
 /* 「用本微信直接进入」：默认勾上。做成整块可点，不只点那个 20rpx 的小方块 */
 .check-row {
     display: flex;

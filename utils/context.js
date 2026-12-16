@@ -13,6 +13,8 @@
  *      （小程序运行时 storage 是同步的，但测试桩与首次启动时它可能还是空的）
  */
 
+const demo = require('./demo');
+
 const KEY = 'familyContext';
 
 let cache = null;
@@ -46,10 +48,13 @@ function get() {
 
 function set(patch) {
     cache = Object.assign({}, get(), patch || {});
-    try {
-        wx.setStorageSync(KEY, cache);
-    } catch (e) {
-        // 存不进去不影响本次运行：内存里的那份仍然是准的
+    // 示例模式的上下文只活在内存：示例家庭/宝宝（900001 / 900002）不能落进真实账号的 storage
+    if (!demo.isOn()) {
+        try {
+            wx.setStorageSync(KEY, cache);
+        } catch (e) {
+            // 存不进去不影响本次运行：内存里的那份仍然是准的
+        }
     }
     const app = getApp();
     if (app && app.globalData) {

@@ -8,6 +8,7 @@ const { focusStyle } = require('../../utils/image');
 const layout = require('../../utils/home-layout');
 const notify = require('../../utils/notification');
 const privacy = require('../../utils/privacy');
+const demo = require('../../utils/demo');
 
 const PAGE_SIZE = 10;
 /** 「下次接种」提醒条只在距计划日 7 天内（或已过期）才出现，平时不打扰 */
@@ -101,6 +102,10 @@ Page({
         /** 隐私保护指引更新提示：needAuthorization 为 true 时展示 */
         showPrivacyUpdate: false,
         privacyContractName: '',
+
+        /** 示例模式（只读 demo）：当前是否在示例态 / 服务端是否开启了示例入口 */
+        demoMode: false,
+        demoEnabled: false,
     },
 
     /** 游标：只放实例上，不进 data（setData 传输无意义） */
@@ -234,17 +239,36 @@ Page({
             // needLogin：本人刚点过「退出登录」。**停在空态**，不自动跳登录页——
             // 退出是主动行为，紧接着弹一个登录页会让人以为没退成功。
             if (login.needLogin) {
-                this.setData({ state: 'loggedOut' });
+                this.setData({ state: 'loggedOut', demoMode: false });
                 this.applyNavTitle('');
+                this.loadDemoFlag();
                 return;
             }
             // needInvite：这个微信没账号且注册没开放；needPhone：待激活账号要验手机号。
             // 两者都得去登录页——但登录页看到的是两套不同的表单。
+            // 管理员开了示例模式时则直接进只读示例态，不再弹登录页（从登录页按返回也停在这里）。
             if (login.needPhone || login.needInvite) {
-                this.setData({ state: 'needLogin' });
-                this.applyNavTitle('');
-                wx.navigateTo({ url: '/pages/login/login' });
-                return;
+                let enabled = demo.isOn();
+                if (!enabled) {
+                    try {
+                        const cfg = await api.entryConfig();
+                        enabled = Boolean(cfg && cfg.demoEnabled);
+                    } catch (e) {
+                        enabled = false;
+                    }
+                }
+                if (!enabled) {
+                    this.setData({ state: 'needLogin', demoMode: false });
+                    this.applyNavTitle('');
+                    wx.navigateTo({ url: '/pages/login/login' });
+                    return;
+                }
+                demo.enter();
+            }
+            if (demo.isOn()) {
+                this.setData({ demoMode: true, demoEnabled: true });
+            } else if (this.data.demoMode) {
+                this.setData({ demoMode: false });
             }
 
             const data = await api.myFamilies();
@@ -396,11 +420,13 @@ Page({
                         // 重登也失败：落到下面，按"需要登录"处理
                     }
                 }
-                this.setData({ state: 'needLogin' });
+                this.setData({ state: 'needLogin', demoMode: false });
                 wx.navigateTo({ url: '/pages/login/login' });
                 return;
             }
             this.setData({ state: 'error', errorText: err.message || '加载失败' });
+            // 网络失败也可能是"没账号"的情况：有示例入口就露出来，断网也能看示例
+            this.loadDemoFlag();
         } finally {
             this.booting = false;
         }
@@ -646,6 +672,10 @@ Page({
      * 点赞后把 {@code myRelation} 本地补进点赞人身份，不用等整页刷新才看到"爸爸"。
      */
     async onToggleLike(e) {
+        if (demo.isOn()) {
+            wx.showToast({ title: demo.MESSAGE, icon: 'none' });
+            return;
+        }
         const id = Number(e.currentTarget.dataset.id);
         const familyId = this.data.currentFamilyId;
         const index = this.data.entries.findIndex((item) => item.id === id);
@@ -1181,6 +1211,44 @@ Page({
         }
     },
 
+    /**
+     * 示例模式开关（公开接口）。只在"需要给入口"的分支调：无账号已由 bootstrap 判过一次，
+     * 错误/主动退出态才靠它决定要不要露「先看示例」的出口，免得多打一次无关请求。
+     */
+    async loadDemoFlag() {
+        if (this.data.demoEnabled) {
+            return;
+        }
+        try {
+            const cfg = await api.entryConfig();
+            this.setData({ demoEnabled: Boolean(cfg && cfg.demoEnabled) });
+        } catch (err) {
+            // 拿不到就按关闭处理：不影响重试/去登录
+        }
+    },
+
+    /** 从错误/退出态点「先看示例」：进示例态后重走 bootstrap（只读本地 fixture，不依赖网络） */
+    onOpenDemo() {
+        demo.enter();
+        context.clear();
+        this.bootstrap();
+    },
+
+    /** 示例态里的写操作统一弹这个提示：说清当前只读，并给「去登录」的出口 */
+    promptDemoLogin(content) {
+        wx.showModal({
+            title: '示例模式',
+            content: `${content}。示例内容均为虚构，登录后即可记录自家宝宝的真实成长`,
+            confirmText: '去登录',
+            cancelText: '继续看看',
+            success: (res) => {
+                if (res.confirm) {
+                    this.onOpenLogin();
+                }
+            },
+        });
+    },
+
     onOpenInvites() {
         wx.navigateTo({ url: '/pages/invites/invites' });
     },
@@ -1258,6 +1326,10 @@ Page({
     },
 
     onCreatePost() {
+        if (demo.isOn()) {
+            this.promptDemoLogin('发布日记需要登录真实账号');
+            return;
+        }
         if (!this.data.writable) {
             wx.showToast({ title: '该家庭已申请删除，仅可查看', icon: 'none' });
             return;

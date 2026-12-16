@@ -7,6 +7,10 @@
  *   3. ticket 只在 needPhone=true 时返回且 10 分钟过期；过期后重新走静默登录，**不是重试发短信**
  */
 const { request } = require('./request');
+const demo = require('./demo');
+
+/** 示例态下 ensureLogin 的占位会话值：只用于让页面判断"登录已就绪"，不会写进 globalData/storage */
+const DEMO_SESSION = 'demo-mode';
 
 /**
  * 登录流程的并发锁。
@@ -36,6 +40,8 @@ function isManualLogout() {
 }
 
 function saveSession(token, userId) {
+    // 任何一条成功登录都意味着退出示例态：之后所有请求走真实接口
+    demo.exit();
     const app = getApp();
     app.globalData.token = token || '';
     app.globalData.userId = userId || null;
@@ -210,6 +216,11 @@ async function silentLogin() {
  *   ticket?:string, token?:string, userId?:number}>}
  */
 async function ensureLogin() {
+    // 示例态：不取真实 token、不发静默登录，直接给"已就绪"让首页/相册用 fixture 渲染。
+    // 这样从登录页按返回回到首页时不会再次被弹回登录页（示例模式的全部意义就在这里）。
+    if (demo.isOn()) {
+        return { needPhone: false, needInvite: false, token: DEMO_SESSION, userId: 0 };
+    }
     const app = getApp();
     if (app.globalData.token && !app.globalData.tokenRenewed) {
         await renewToken();
@@ -247,6 +258,7 @@ function relogin() {
  * 要么用账号密码换成另一个账号。
  */
 function logout() {
+    demo.exit();
     clearSession();
     setManualLogout(true);
     wx.reLaunch({ url: '/pages/login/login?manual=1' });

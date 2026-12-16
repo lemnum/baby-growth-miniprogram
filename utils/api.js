@@ -25,6 +25,10 @@ function mediaUrl(path) {
     if (/^https?:\/\//.test(path)) {
         return path;
     }
+    // 示例图片是包内本地资源（/assets/demo/...），不能拼上服务端 origin
+    if (path.indexOf('/assets/') === 0 || path.indexOf('data:') === 0) {
+        return path;
+    }
     const base = getApp().globalData.apiBaseUrl || '';
     const origin = base.replace(/\/api\/?$/, '');
     return `${origin}${path.charAt(0) === '/' ? '' : '/'}${path}`;
@@ -45,6 +49,16 @@ async function call(options) {
         }
         return request(options);
     }
+}
+
+/**
+ * 入口配置（公开只读）：`{ demoEnabled }`。
+ *
+ * 未登录时先读它，决定无账号分支是进示例态还是照旧弹登录页；管理员在后台
+ * `demo_mode_enabled` 开关改完立即反映（不做前端长缓存，避免开关关掉后旧客户端还进示例）。
+ */
+function entryConfig() {
+    return call({ url: '/auth/entry-config' });
 }
 
 /** 我的家庭列表：{ families, quotaLimit, quotaUsed } */
@@ -1179,6 +1193,7 @@ function moderationDecision(diaryId, decision, reason) {
 
 module.exports = {
     mediaUrl,
+    entryConfig,
     myFamilies,
     createFamily,
     familyProfile,

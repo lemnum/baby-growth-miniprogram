@@ -11,6 +11,7 @@
     </view>
 
     <block wx:else>
+        <view wx:if="{{demoMode}}" class="demo-tip">示例生长记录 · 数值均为虚构，登录后可记录自家宝宝的真实数据</view>
         <view class="head">
             <text class="head-name">{{childName}}</text>
             <text class="head-birth">生日 {{birthday}}</text>

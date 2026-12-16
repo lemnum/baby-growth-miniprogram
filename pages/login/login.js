@@ -1,4 +1,6 @@
 const auth = require('../../utils/auth');
+const api = require('../../utils/api');
+const demo = require('../../utils/demo');
 
 const RESEND_SECONDS = 60;
 const INVITE_CODE_LENGTH = 8;
@@ -50,6 +52,8 @@ Page({
         submitting: false,
         /** 本地联调提示：验证码只打在后端日志里 */
         devHint: false,
+        /** 管理员开启示例模式时，给一个「先看示例」的次级入口（不登录也能体验） */
+        demoEnabled: false,
     },
 
     ticket: '',
@@ -72,7 +76,10 @@ Page({
         }
 
         const app = getApp();
-        this.setData({ devHint: Boolean(app.globalData.devOpenid) });
+        this.setData({ devHint: Boolean(app.globalData.devOpenid), demoEnabled: demo.isOn() });
+        if (!demo.isOn()) {
+            this.loadDemoEntry();
+        }
 
         if (app.globalData.token) {
             // 已经有登录态（比如从别的页面返回），不用再登一次
@@ -95,10 +102,31 @@ Page({
             // 必须先拿到一串码
             this.setData({ mode: 'phone', inviteAvailable: true });
         }
-        if (!this.ticket) {
+        if (!this.ticket && !demo.isOn()) {
             // 用户直接进这个页面（比如从历史栈回来）：ticket 已不在，重新静默登录拿一个
             this.refreshTicket();
         }
+    },
+
+    /**
+     * 读公开的入口配置决定要不要露「先看示例」。
+     * 失败静默：登录表单本身照常可用，只是少一个示例入口。
+     */
+    async loadDemoEntry() {
+        try {
+            const cfg = await api.entryConfig();
+            if (cfg && cfg.demoEnabled) {
+                this.setData({ demoEnabled: true });
+            }
+        } catch (err) {
+            // 网络失败不影响登录
+        }
+    },
+
+    /** 先看示例：只读 fixture，不登录、不写会话；reLaunch 进首页示例态 */
+    onOpenDemo() {
+        demo.enter();
+        wx.reLaunch({ url: '/pages/index/index' });
     },
 
     onUnload() {

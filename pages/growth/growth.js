@@ -17,6 +17,7 @@
  *      参考值只要"看得出大概位置"就够，比别的线抢眼就等于冒充数据。
  */
 const api = require('../../utils/api');
+const demo = require('../../utils/demo');
 
 const METRICS = [
     { code: 'height', label: '身高', unit: 'cm', digits: 1 },
@@ -54,6 +55,9 @@ Page({
 
         today: '',
 
+        /** 示例模式提示 */
+        demoMode: false,
+
         form: {
             visible: false,
             /** create | edit */
@@ -77,7 +81,7 @@ Page({
             this.setData({ state: 'error', errorText: '页面参数不对，请从首页宝宝栏重新进入' });
             return;
         }
-        this.setData({ familyId, childId, today: today() });
+        this.setData({ familyId, childId, today: today(), demoMode: demo.isOn() });
         await this.bootstrap();
     },
 
@@ -552,7 +556,10 @@ function decorate(item) {
 
 function toastNoPermission() {
     // 置灰按钮点了要说清"为什么"以及"该找谁"：只说"没有权限"等于把人堵在原地
-    wx.showToast({ title: '你没有编辑生长记录的权限，请联系家庭创建者', icon: 'none' });
+    wx.showToast({
+        title: demo.isOn() ? demo.MESSAGE : '你没有编辑生长记录的权限，请联系家庭创建者',
+        icon: 'none',
+    });
 }
 
 /** 月龄 → "11 个月" / "1 岁 2 个月" */

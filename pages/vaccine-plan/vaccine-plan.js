@@ -13,6 +13,7 @@
  */
 const api = require('../../utils/api');
 const format = require('../../utils/format');
+const demo = require('../../utils/demo');
 
 Page({
     data: {
@@ -37,6 +38,8 @@ Page({
         schemes: [],
         schemeIndex: 0,
         scheme: null,
+
+        demoMode: false,
     },
 
     async onLoad(query) {
@@ -47,7 +50,7 @@ Page({
             this.setData({ state: 'error', errorText: '页面参数不对，请从接种表重新进入' });
             return;
         }
-        this.setData({ familyId, childId, groupKey });
+        this.setData({ familyId, childId, groupKey, demoMode: demo.isOn() });
         await this.bootstrap();
     },
 

@@ -1,6 +1,7 @@
 const api = require('../../utils/api');
 const context = require('../../utils/context');
 const image = require('../../utils/image');
+const demo = require('../../utils/demo');
 
 /** 一页 60 张：够两屏滚动，又不是一次拉太多把首屏拖慢 */
 const PAGE_SIZE = 60;
@@ -70,6 +71,9 @@ Page({
 
         loadingMore: false,
         hasMore: true,
+
+        /** 示例模式提示 */
+        demoMode: false,
     },
 
     /** 三元组游标只放实例上：setData 传它没有意义，还会让 data 多一个不该被模板看见的字段 */
@@ -313,6 +317,7 @@ Page({
 
     async load() {
         const { familyId, childId } = this.data;
+        this.setData({ demoMode: demo.isOn() });
         if (!familyId) {
             // 失效在飞的「历史上的今天」摘要，避免旧家庭的结果晚到后挂到空态上
             this.todaySeq = (this.todaySeq || 0) + 1;

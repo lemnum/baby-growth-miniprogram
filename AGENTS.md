@@ -81,7 +81,7 @@ miniprogram/
 │   ├── admin/          管理员专区首页：概览 4 个数字 + 四个入口（不承载具体功能）
 │   ├── admin-users/    管理·用户列表：搜索（回车才查）+ 状态筛选 + 触底分页
 │   ├── admin-user/     管理·用户详情：启停账号、角色三选全量提交、所属家庭
-│   ├── admin-config/   管理·系统配置：13 项白名单，按 bool / list / int 三种弹层编辑
+│   ├── admin-config/   管理·系统配置：16 项白名单，按 bool / list / int / enum 四种弹层编辑
 │   ├── admin-role-defaults/ 管理·新建家庭默认权限：7 行 × 角色 Tab，只影响此后新建的家庭
 │   ├── admin-invites/  管理·注册邀请：发邀请码 / 按手机号邀请 / 列表 / 撤销
 │   ├── admin-audit/    管理·操作记录：谁对谁改了什么（前后值），按页读
@@ -93,9 +93,11 @@ miniprogram/
 │   ├── home-layout.js  首页布局注册表 + 本机偏好（timeline / cards）；新布局在此登记
 │   ├── api.js          业务接口薄封装（字段名对齐 docs/api 契约）
 │   ├── image.js        保存到相册（含授权）+ 上传失败文案
+│   ├── demo.js         示例模式：只读示例开关与本地 fixture（request.js 出口拦截，不碰真实接口）
 │   └── format.js       年龄、日期、首字
 ├── project.config.json 开发者工具配置
 ├── sitemap.json
+├── assets/demo/        示例图片（虚构占位图，包内本地路径，由演示模式引用）
 ├── docs/               设计文档 + dev-qa.md（联调步骤与坑）
 └── ai_agents/          非项目文件（已 gitignore）
 ```
@@ -112,6 +114,7 @@ miniprogram/
 - 401 只清 token，**不在 request 里递归重登**（会打出无限循环）；重登由调用方
   `await auth.relogin()` 显式触发。
 - 登录相关一律走 `utils/auth.js`：并发场景用 `ensureLogin()`（单飞），不要自己发 `/auth/login/silent`。
+- **示例模式（demo）只在 `utils/request.js` 出口拦截**：`utils/demo.js` 的 `isOn()` 为真时，GET 由 `demo.resolve` 回本地 fixture、写请求与上传一律 `403/9100`，`auth.ensureLogin` 短路不碰真实登录。页面不要自己写“双数据源”或绕开 api 发请求；示例态标志仅存内存（进出示例会清 `familyContext`，示例上下文不落 storage），登录成功/退出登录即失效；示例内容必须带“示例/虚构”标注，页面用 `.demo-tip`，由管理员配置 `demo_mode_enabled`（公开读 `GET /api/auth/entry-config`）控制是否展示入口。
 - **权限判断不要写在前端**：详情返回的 `canEdit` / `canDelete`、家庭列表的 `writable` /
   `capabilities` 都是服务端算好的，前端只决定"按钮渲不渲染"。走到 403 说明前端漏判了，
   不要在 catch 里补救。

@@ -18,6 +18,7 @@
  *      同一品种的第 2 组不在其中——它是另一次独立接种，跟着挪就是错的。
  */
 const api = require('../../utils/api');
+const demo = require('../../utils/demo');
 
 const STATUS_PENDING = 'pending';
 const STATUS_DONE = 'done';
@@ -88,6 +89,9 @@ Page({
 
         /** 顺序引导弹窗（U9 / U13） */
         guide: { visible: false, gap: null, text: '' },
+
+        /** 示例模式提示 */
+        demoMode: false,
     },
 
     async onLoad(query) {
@@ -111,6 +115,7 @@ Page({
             familyId,
             childId,
             includeSkipped: saved === true,
+            demoMode: demo.isOn(),
         });
         await this.bootstrap();
     },
@@ -713,7 +718,10 @@ Page({
 
     onOpenCatalog() {
         if (!this.data.canEdit) {
-            wx.showToast({ title: '你没有编辑疫苗接种的权限，请联系家庭创建者', icon: 'none' });
+            wx.showToast({
+                title: demo.isOn() ? demo.MESSAGE : '你没有编辑疫苗接种的权限，请联系家庭创建者',
+                icon: 'none',
+            });
             return;
         }
         wx.navigateTo({
@@ -737,7 +745,7 @@ Page({
  */
 function noActionText(item, canEdit) {
     if (!canEdit) {
-        return '你没有编辑疫苗接种的权限，请联系家庭创建者';
+        return demo.isOn() ? demo.MESSAGE : '你没有编辑疫苗接种的权限，请联系家庭创建者';
     }
     if (item.status === STATUS_DONE) {
         return '后面还有已记录的剂次，先撤销后面那一针再改这针';

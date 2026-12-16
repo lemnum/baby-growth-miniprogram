@@ -1396,3 +1396,42 @@
     font-size: 22rpx;
     line-height: 1;
 }
+
+/* ---------------------------------------------------------------- 示例模式提示条 */
+
+.demo-banner {
+    display: flex;
+    align-items: center;
+    margin: 16rpx 24rpx 0;
+    padding: 18rpx 24rpx;
+    border-radius: 20rpx;
+    background: #fff7ef;
+    border: 1rpx solid #ffe0c7;
+}
+
+.demo-banner-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.demo-banner-title {
+    font-size: 26rpx;
+    font-weight: 600;
+    color: #c8642a;
+}
+
+.demo-banner-sub {
+    margin-top: 4rpx;
+    font-size: 21rpx;
+    line-height: 1.5;
+    color: #b98664;
+}
+
+.demo-banner-action {
+    flex: none;
+    margin-left: 16rpx;
+    font-size: 24rpx;
+    color: #ff8a4c;
+}

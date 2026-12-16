@@ -7,6 +7,7 @@
  */
 
 const { request } = require('./request');
+const demo = require('./demo');
 
 const CHANNEL = 'miniapp_subscribe';
 const SCENE_DIARY = 'diary_published';
@@ -160,6 +161,10 @@ function loadTemplates() {
  * @param {boolean} [force] 设置页进入时强制刷新
  */
 function refresh(force) {
+    // 示例模式没有真实账号：通知偏好/模板接口会被 request 拦成 9100，直接当作没有可刷新项
+    if (demo.isOn()) {
+        return Promise.resolve(null);
+    }
     ensureUserScope();
     const now = Date.now();
     if (!force && preferenceCache) {
@@ -263,6 +268,9 @@ function requestAuthorization() {
  * @returns {Promise<object|null>}
  */
 function accrueFromAction() {
+    if (demo.isOn()) {
+        return Promise.resolve(null);
+    }
     ensureUserScope();
     if (authorizing || !preferenceCache) {
         return Promise.resolve(null);

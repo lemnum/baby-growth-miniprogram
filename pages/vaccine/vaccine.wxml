@@ -11,6 +11,7 @@
     </view>
 
     <block wx:else>
+        <view wx:if="{{demoMode}}" class="demo-tip">示例接种计划 · 疫苗与日期均为虚构，不构成任何接种建议</view>
         <view class="head">
             <view class="head-main">
                 <text class="head-name">{{childName}}</text>

@@ -1,4 +1,5 @@
 <view class="page {{state === 'ready' && diary.canComment ? 'page-has-composer' : ''}} {{state === 'ready' && diary.canComment && emojiOpen ? 'page-has-emoji' : ''}}">
+    <view wx:if="{{demoMode}}" class="demo-tip">示例内容 · 以下文字与图片均为虚构，登录后可使用全部功能</view>
     <view wx:if="{{state === 'loading'}}" class="state-box">
         <text class="state-title">正在打开…</text>
     </view>

@@ -306,3 +306,16 @@
 }
 
 /* 显示与推送设置已迁到独立设置页 pages/settings */
+
+/* ------------------------------------------------------------------ 示例模式提示 */
+
+.demo-note {
+    margin-bottom: 24rpx;
+    padding: 18rpx 22rpx;
+    border-radius: 18rpx;
+    background: #fff7ef;
+    border: 1rpx solid #ffe0c7;
+    font-size: 22rpx;
+    line-height: 1.6;
+    color: #c8642a;
+}

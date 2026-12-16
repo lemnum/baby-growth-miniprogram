@@ -3,6 +3,7 @@ const emoji = require('../../utils/emoji');
 const image = require('../../utils/image');
 const notify = require('../../utils/notification');
 const privacy = require('../../utils/privacy');
+const demo = require('../../utils/demo');
 const {
     formatClock,
     formatDateTime,
@@ -114,6 +115,9 @@ Page({
         emojiPage: 0,
         /** 引用态：{ id, name, text } 或 null。显示在输入框上方，可取消 */
         quote: null,
+
+        /** 示例模式提示（只读 fixture） */
+        demoMode: false,
     },
 
     /** 正在抽上传队列（不进 data：它只用于拦重复进入循环，不影响渲染） */
@@ -130,6 +134,7 @@ Page({
         this.setData({
             familyId: Number(query.familyId),
             diaryId: Number(query.diaryId),
+            demoMode: demo.isOn(),
         });
         // 只开好友转发，不开朋友圈（产品决策：日记仅家庭内可见，不做公域分享）
         if (typeof wx.showShareMenu === 'function') {
@@ -147,6 +152,10 @@ Page({
      * 所以这里不承诺"发给谁都能看"，只做家庭内部的转发。
      */
     onShareAppMessage() {
+        // 示例态转发不能带示例家庭/日记 id：对方点开只会 4004，回首页按他自己的身份走
+        if (demo.isOn()) {
+            return { title: '宝宝成长日记 · 示例模式（虚构内容）', path: '/pages/index/index' };
+        }
         const { diary, familyId, diaryId } = this.data;
         if (!diary) {
             return { title: '宝宝成长日记', path: '/pages/index/index' };
@@ -179,6 +188,10 @@ Page({
      * 既满足"发给不在家庭里的亲友看"，又不把私密日记暴露成可访问页面。
      */
     onSavePoster() {
+        if (demo.isOn()) {
+            wx.showToast({ title: demo.MESSAGE, icon: 'none' });
+            return;
+        }
         if (this.generatingPoster) {
             return;
         }
@@ -1195,6 +1208,10 @@ Page({
      * 用锁而不是排队：排在后面的那次通常是用户发现"没反应"的重复点击，本来就该丢弃。
      */
     async onToggleLike() {
+        if (demo.isOn()) {
+            wx.showToast({ title: demo.MESSAGE, icon: 'none' });
+            return;
+        }
         const { familyId, diaryId, diary, liked, likeCount, liking } = this.data;
         if (!diary || liking) {
             return;

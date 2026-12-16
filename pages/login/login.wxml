@@ -10,6 +10,7 @@
             <view class="submit {{submitting ? 'disabled' : ''}}" bindtap="onUseThisWechat">用本微信进入</view>
             <view class="alt-entry" bindtap="onSwitchMode" data-mode="password">用其他账号登录</view>
             <view wx:if="{{inviteAvailable}}" class="alt-entry" bindtap="onSwitchMode" data-mode="invite">我有邀请码</view>
+            <view wx:if="{{demoEnabled}}" class="alt-entry demo-entry" bindtap="onOpenDemo">先看示例（虚构数据，只读）</view>
         </view>
     </block>
 
@@ -37,6 +38,7 @@
 
             <view class="alt-entry" bindtap="onSwitchMode" data-mode="phone">用手机号登录</view>
             <view class="alt-entry" bindtap="onSwitchMode" data-mode="password">我已经有账号，用密码登录</view>
+            <view wx:if="{{demoEnabled}}" class="alt-entry demo-entry" bindtap="onOpenDemo">先看示例（虚构数据，只读）</view>
 
             <view class="footer-note">
                 没有码？让管理员按你的手机号发一条邀请，就能用手机号直接进。
@@ -163,5 +165,7 @@
                 密码连续输错 5 次会暂停 5 分钟。忘了密码请联系管理员。
             </view>
         </view>
+
+        <view wx:if="{{demoEnabled}}" class="alt-entry demo-entry" bindtap="onOpenDemo">先看示例（虚构数据，只读）</view>
     </block>
 </view>

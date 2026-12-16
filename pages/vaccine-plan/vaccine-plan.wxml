@@ -11,6 +11,7 @@
     </view>
 
     <block wx:else>
+        <view wx:if="{{demoMode}}" class="demo-tip">示例接种详情 · 内容均为虚构，不构成任何接种建议</view>
         <view class="head">
             <view class="head-main">
                 <text class="head-name">{{title}}</text>
