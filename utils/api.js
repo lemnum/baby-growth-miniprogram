@@ -262,6 +262,16 @@ function onThisDay(familyId, childId) {
 }
 
 /**
+ * 同月同日的其他日记（日记详情「历史上的这一天」入口，复用那年今日页展示）。
+ *
+ * 锚点是 diaryId 那条的 postTime：同宝宝、同本地月日、排除它自己，不含今天；
+ * 返回 `{ monthDay: 'MM-dd', items: DiaryCard[] }`，items 与 onThisDay 同形状。
+ */
+function sameDayDiaries(familyId, diaryId) {
+    return call({ url: `/families/${familyId}/diaries/${diaryId}/same-day` });
+}
+
+/**
  * 相册图流（按月折叠成宫格）。
  *
  * `month` 是**本地月**（`yyyy-MM`），不是 UTC 月：服务端按 `app.album.tz-offset-minutes`
@@ -1210,6 +1220,7 @@ module.exports = {
     diaryCalendar,
     searchDiaries,
     onThisDay,
+    sameDayDiaries,
     postDiary,
     albumImages,
     albumMonths,

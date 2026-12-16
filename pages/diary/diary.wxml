@@ -221,6 +221,15 @@
 
             <view wx:if="{{diary.editCount > 0}}" class="edited">已编辑 {{diary.editCount}} 次</view>
 
+            <!-- 历史上的这一天：跳到那年今日页（带 diaryId 走锚定模式），看同月同日的其他记录 -->
+            <view wx:if="{{state === 'ready'}}" class="same-day" bindtap="onOpenSameDay">
+                <view class="same-day-body">
+                    <text class="same-day-title">历史上的这一天</text>
+                    <text class="same-day-hint">看看同月同日的其他记录</text>
+                </view>
+                <text class="same-day-arrow">›</text>
+            </view>
+
             <!-- 家庭内转发：open-type=share 才会触发 onShareAppMessage，不能靠 bindtap -->
             <view wx:if="{{state === 'ready'}}" class="share-row">
                 <button class="share-btn" open-type="share">分享给家人</button>

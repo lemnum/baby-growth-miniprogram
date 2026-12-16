@@ -14,12 +14,12 @@
     <block wx:else>
         <view class="head">
             <text class="head-title">{{label}}</text>
-            <text class="head-hint">往年同月同日的记录，按时间倒序</text>
+            <text class="head-hint">{{anchored ? '同月同日的其他记录，按时间倒序' : '往年同月同日的记录，按时间倒序'}}</text>
         </view>
 
         <view wx:if="{{entries.length === 0}}" class="empty-box">
-            <text class="empty-title">往年的今天还没有记录</text>
-            <text class="empty-hint">明年今天再回来看看</text>
+            <text class="empty-title">{{anchored ? '这一天还没有其他记录' : '往年的今天还没有记录'}}</text>
+            <text class="empty-hint">{{anchored ? '换一条日记看看别的日子' : '明年今天再回来看看'}}</text>
         </view>
 
         <view wx:else class="timeline">

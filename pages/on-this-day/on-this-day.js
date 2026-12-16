@@ -1,11 +1,16 @@
 /**
- * 那年今日：往年同月日的日记列表（从首页横幅进）。
+ * 那年今日 / 历史上的这一天：同月同日的日记列表（复用同一页）。
  *
- * 三条：
- *   1. 只列往年同月日（不含今天），时间倒序，最多 50 条；没有历史就是空态，不是错误。
- *   2. 标题按记录的年份算：只有一年且是去年 →「去年的今天」，多一年 →「N 年前的今天」，
- *      跨多个年份 →「往年的今天」。与首页横幅同一口径。
- *   3. 从详情页返回时重拉一次：这条可能刚被删除、改了日期或内容。
+ * 两种进入方式：
+ *   1. 默认（首页横幅）：GET /on-this-day，往年同月日（不含今天），时间倒序，最多 50 条；
+ *      没有历史就是空态，不是错误。
+ *   2. 锚定（日记详情「历史上的这一天」入口，带 diaryId）：GET /{diaryId}/same-day，
+ *      以那条日记的本地月日为锚点，列同一宝宝同月同日的**其他**日记（排除它自己，不含今天）。
+ *
+ * 另外两条：
+ *   - 标题按记录的年份算：只有一年且是去年 →「去年的今天」，多一年 →「N 年前的今天」，
+ *     跨多个年份 →「往年的今天」。锚定模式标题直接用服务端回的 monthDay（不按设备时区自己推）。
+ *   - 从详情页返回时重拉一次：这条可能刚被删除、改了日期或内容。
  */
 const api = require('../../utils/api');
 const { mapEntries } = require('../../utils/diary');
@@ -19,9 +24,12 @@ Page({
 
         familyId: null,
         childId: null,
+        /** 非空 = 锚定模式（从日记详情「历史上的这一天」进） */
+        diaryId: null,
+        anchored: false,
         birthday: '',
 
-        /** 页面标题："去年的今天" / "N 年前的今天" / "往年的今天" */
+        /** 页面标题："去年的今天" / "N 年前的今天" / "往年的今天" / "6月1日 · 历史上的这一天" */
         label: '往年的今天',
         entries: [],
     },
@@ -32,6 +40,7 @@ Page({
     onLoad(query) {
         const familyId = Number(query.familyId);
         const childId = Number(query.childId);
+        const diaryId = Number(query.diaryId) || 0;
         if (!familyId || !childId) {
             this.setData({ state: 'error', errorText: '页面参数不对，请返回首页重进' });
             return;
@@ -39,8 +48,14 @@ Page({
         this.setData({
             familyId,
             childId,
+            diaryId: diaryId || null,
+            anchored: diaryId > 0,
+            label: diaryId > 0 ? '历史上的这一天' : '往年的今天',
             birthday: query.birthday ? decodeURIComponent(query.birthday) : '',
         });
+        if (diaryId > 0) {
+            wx.setNavigationBarTitle({ title: '历史上的这一天' });
+        }
         // 预热通知开关/模板缓存（5 分钟节流）：点开日记时据此判断要不要顺便补充次数
         notify.refresh().catch(() => {});
         this.load();
@@ -76,14 +91,26 @@ Page({
             this.setData({ state: 'loading', errorText: '' });
         }
         try {
-            const items = await api.onThisDay(familyId, childId);
-            if (seq !== this.seq) {
-                return;
+            let items;
+            let label;
+            if (this.data.anchored) {
+                const res = await api.sameDayDiaries(familyId, this.data.diaryId);
+                if (seq !== this.seq) {
+                    return;
+                }
+                items = (res && res.items) || [];
+                label = this.anchorLabel(res && res.monthDay);
+            } else {
+                items = await api.onThisDay(familyId, childId);
+                if (seq !== this.seq) {
+                    return;
+                }
+                label = this.labelOf(items);
             }
             this.setData({
                 state: 'ready',
                 entries: mapEntries(items, birthday),
-                label: this.labelOf(items),
+                label,
             });
         } catch (err) {
             if (seq !== this.seq) {
@@ -95,6 +122,15 @@ Page({
                 errorText: err.isAuth ? '登录已过期，请返回首页重进' : (err.message || '加载失败'),
             });
         }
+    },
+
+    /** 锚定模式标题：服务端回的本地月日 'MM-dd' → '6月1日 · 历史上的这一天' */
+    anchorLabel(monthDay) {
+        const matched = /^(\d{2})-(\d{2})$/.exec(monthDay || '');
+        if (!matched) {
+            return '历史上的这一天';
+        }
+        return `${Number(matched[1])}月${Number(matched[2])}日 · 历史上的这一天`;
     },
 
     /** 年份只从 postTime 按本地时区读，与首页横幅口径一致 */

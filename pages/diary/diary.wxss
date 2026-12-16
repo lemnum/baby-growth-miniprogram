@@ -164,6 +164,43 @@
     color: #bbb;
 }
 
+/* ---------------------------------------------------------------- 历史上的这一天入口 */
+
+.same-day {
+    display: flex;
+    align-items: center;
+    gap: 16rpx;
+    margin-top: 32rpx;
+    padding: 24rpx 28rpx;
+    background: #fffaf3;
+    border: 1rpx solid #ffe3c2;
+    border-radius: 16rpx;
+}
+
+.same-day-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6rpx;
+}
+
+.same-day-title {
+    font-size: 28rpx;
+    font-weight: 600;
+    color: #7a4a1c;
+}
+
+.same-day-hint {
+    font-size: 24rpx;
+    color: #b98345;
+}
+
+.same-day-arrow {
+    font-size: 36rpx;
+    line-height: 1;
+    color: #d9a05b;
+}
+
 /* ---------------------------------------------------------------- 分享 */
 
 .share-row {

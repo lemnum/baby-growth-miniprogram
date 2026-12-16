@@ -856,6 +856,24 @@ Page({
         this.setData({ draftLocation: null });
     },
 
+    /**
+     * 「历史上的这一天」：复用那年今日页（pages/on-this-day），带 diaryId 走锚定模式。
+     *
+     * 以这条日记的本地月日为锚点，看同一宝宝、同月同日的其他记录（服务端排除当前这条）。
+     * childId / birthday 一起带过去：页面用它们算每条记录的月龄，口径与首页那年今日一致。
+     */
+    onOpenSameDay() {
+        const { familyId, diaryId, diary } = this.data;
+        if (!familyId || !diaryId || !diary) {
+            return;
+        }
+        wx.navigateTo({
+            url: `/pages/on-this-day/on-this-day?familyId=${familyId}`
+                + `&childId=${diary.childId}&diaryId=${diaryId}`
+                + `&birthday=${encodeURIComponent(diary.childBirthday || '')}`,
+        });
+    },
+
     /** 阅读态点地点：用微信内置地图打开（不接第三方地图图片 API） */
     onOpenLocation() {
         const diary = this.data.diary;
