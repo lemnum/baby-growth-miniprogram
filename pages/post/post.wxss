@@ -262,6 +262,35 @@
     color: #999999;
 }
 
+/* 上传原图开关：放在九宫格与说明之间 */
+.upload-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 8rpx 32rpx 0;
+    padding: 16rpx 20rpx;
+    border-radius: 16rpx;
+    background: #f7f7f7;
+}
+
+.upload-option-text {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    margin-right: 16rpx;
+}
+
+.upload-option-title {
+    font-size: 26rpx;
+    color: #333333;
+}
+
+.upload-option-hint {
+    margin-top: 4rpx;
+    font-size: 22rpx;
+    color: #999999;
+}
+
 /* ---------------------------------------------------------------- 写给谁（底部弹层） */
 .picker-mask {
     position: fixed;

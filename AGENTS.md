@@ -183,6 +183,10 @@ miniprogram/
   **不要传 `imageCount`**（服务端从图里数），也不要在页面里自己拼 `/files/...` 的域名——
   一律走 `api.mediaUrl()`，它负责把 `/api` 前缀摘掉。
 - 图片回来带宽高，但**可能是 0**（WebP/HEIC 读不出尺寸），按"未知"处理，不要除零算比例。
+- **单张图片上限 20MB（与后端 `app.file.max-bytes` 对齐）**：发日记 / 编辑页的「上传原图」开关默认关闭
+  （`sizeType: ['compressed']`），勾选后才传 `original`。选图一律走 `utils/image.js` 的 `chooseImages()`，
+  上传前一律过 `ensureUploadSize()`——超过 20MB 用 `wx.compressImage` 逐级降质量压到上限内，
+  压不下来（格式不支持，或降到最低质量仍超）就提示「超过 20MB，无法上传」。头像/背景/封面固定压缩图，同样过这层校验。
 - **判断"这张图要不要下载"用 `utils/image.js` 的 `isRemote()`，不要写 `/^https?:\/\//`**：
   小程序自己的临时/用户文件在安卓与开发者工具上就是 `http://tmp/…`、`http://usr/…`，
   它们本质是本地文件，走 `wx.downloadFile` 会撞域名白名单（`tmp` 永远不在里面）。

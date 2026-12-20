@@ -155,6 +155,15 @@
                 </view>
             </view>
 
+            <!-- 上传原图：默认关闭（压缩图）；开启后传原图，超过 20MB 自动压缩 -->
+            <view class="upload-option">
+                <view class="upload-option-text">
+                    <text class="upload-option-title">上传原图</text>
+                    <text class="upload-option-hint">默认关闭传压缩图；开启后传原图，超过 20MB 会自动压缩</text>
+                </view>
+                <switch checked="{{uploadOriginal}}" color="#ff8a4c" bindchange="onToggleOriginal" />
+            </view>
+
             <view class="edit-hint">点图片上的 ‹ › 可调整顺序，第一张作为封面。只重新审核改动过的文字或新增的图片，纯调顺序不会重审；换下的图会一并清理。</view>
             <view class="actions">
                 <view class="btn btn-ghost" bindtap="onCancelEdit">取消</view>

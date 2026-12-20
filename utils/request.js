@@ -147,7 +147,8 @@ function isApiError(err) {
  * @returns {Promise<any>} 解壳后的 data
  */
 function upload(options) {
-    const { url, filePath, name = 'file', formData = {}, timeout = 60000 } = options;
+    // 单张上限 20MB（可选原图）：弱网下一张图可能传 1–2 分钟，60s 不够用；超时后重试即可
+    const { url, filePath, name = 'file', formData = {}, timeout = 120000 } = options;
     if (demo.isOn()) {
         return Promise.reject(makeError(403, 9100, demo.MESSAGE));
     }

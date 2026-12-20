@@ -1,5 +1,5 @@
 /**
- * 图片相关的杂活：保存到相册、上传失败文案。
+ * 图片相关的杂活：选图与上传前压缩、保存到相册、上传失败文案。
  *
  * 三个坑，踩过一次就会记住：
  *   1. `scope.writePhotosAlbum` 只弹一次。用户点过「拒绝」之后不会再弹，`wx.authorize`
@@ -12,6 +12,12 @@
  */
 
 const privacy = require('./privacy');
+
+/** 单张图片上限：与后端 app.file.max-bytes（20MB）对齐 */
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+
+/** 超过上限时逐级尝试的压缩质量（0–100，越小越小） */
+const COMPRESS_QUALITIES = [85, 70, 55, 40, 25, 10];
 
 /** 统一取错误文案：wx 接口给 errMsg，业务错误给 message */
 function messageOf(err) {
@@ -220,12 +226,93 @@ function focusStyle(url, fx, fy, zoom) {
     return style;
 }
 
+/**
+ * 选图（统一入口）。是否原图由调用方传入，默认压缩图。
+ *
+ * `sizeType` 只决定微信交出的临时文件是哪一档：
+ * - false（默认）→ ['compressed']，体积小、传得快
+ * - true → ['original']，保留原图质量，但可能很大，由 ensureUploadSize 兜底
+ *
+ * @param {{count?:number, original?:boolean, sourceType?:string[]}} [options]
+ * @returns {Promise<Array<{tempFilePath:string, size?:number}>>}
+ */
+function chooseImages(options) {
+    const opts = options || {};
+    return new Promise((resolve, reject) => {
+        wx.chooseMedia({
+            count: opts.count || 1,
+            mediaType: ['image'],
+            sizeType: opts.original ? ['original'] : ['compressed'],
+            sourceType: opts.sourceType || ['album', 'camera'],
+            success: (res) => resolve(res.tempFiles || []),
+            fail: reject,
+        });
+    });
+}
+
+/** 本地临时文件大小（字节）。拿不到返回 0，调用方按"未超限"交给服务端兜底 */
+function fileSizeOf(filePath) {
+    return new Promise((resolve) => {
+        wx.getFileSystemManager().getFileInfo({
+            filePath,
+            success: (res) => resolve(res.size || 0),
+            fail: () => resolve(0),
+        });
+    });
+}
+
+/** wx.compressImage 的 Promise 封装：失败时 reject（不支持该格式时也会失败） */
+function compressOnce(src, quality) {
+    return new Promise((resolve, reject) => {
+        wx.compressImage({
+            src,
+            quality,
+            success: (res) => resolve(res.tempFilePath),
+            fail: reject,
+        });
+    });
+}
+
+/**
+ * 上传前把图片压到单张上限（20MB）以内。
+ *
+ * 未超过直接返回原路径；超过则用 `wx.compressImage` 逐级降质量，直到体积 ≤ 上限。
+ * 压不下来（如 PNG 等 wx.compressImage 不支持的格式、或降到最低质量仍超）返回
+ * `{ ok: false, reason: 'too-large' }`，页面据此提示不上传。
+ *
+ * @param {string} filePath 本地临时路径
+ * @param {number} [knownSize] 选图时微信给的字节数（有就省一次 getFileInfo）
+ * @returns {Promise<{ok:true, filePath:string, size:number} | {ok:false, reason:'too-large'}>}
+ */
+async function ensureUploadSize(filePath, knownSize) {
+    const size = (typeof knownSize === 'number' && knownSize > 0)
+        ? knownSize
+        : await fileSizeOf(filePath);
+    if (!(size > MAX_UPLOAD_BYTES)) {
+        return { ok: true, filePath, size };
+    }
+    for (const quality of COMPRESS_QUALITIES) {
+        let out;
+        try {
+            out = await compressOnce(filePath, quality);
+        } catch (err) {
+            // 压缩失败（格式不支持等）时继续试更低质量没有意义，直接走"压不下来"分支
+            break;
+        }
+        const outSize = await fileSizeOf(out);
+        if (outSize > 0 && outSize <= MAX_UPLOAD_BYTES) {
+            return { ok: true, filePath: out, size: outSize };
+        }
+    }
+    return { ok: false, reason: 'too-large' };
+}
+
 function uploadErrorText(err) {
     switch (err && err.code) {
         case 1015:
             return '格式不支持';
         case 1016:
-            return '超过 10MB';
+            return '超过 20MB';
         case 1014:
             return '未通过审核';
         case 3007:
@@ -237,4 +324,11 @@ function uploadErrorText(err) {
     }
 }
 
-module.exports = { saveToAlbum, uploadErrorText, focusStyle };
+module.exports = {
+    saveToAlbum,
+    uploadErrorText,
+    focusStyle,
+    chooseImages,
+    ensureUploadSize,
+    MAX_UPLOAD_BYTES,
+};

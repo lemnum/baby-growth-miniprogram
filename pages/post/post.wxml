@@ -98,6 +98,15 @@
             </view>
         </view>
 
+        <!-- 上传原图：默认关闭（压缩图，传得快）；开启后传原图，超过 20MB 自动压缩 -->
+        <view class="upload-option">
+            <view class="upload-option-text">
+                <text class="upload-option-title">上传原图</text>
+                <text class="upload-option-hint">默认关闭传压缩图；开启后传原图，超过 20MB 会自动压缩</text>
+            </view>
+            <switch checked="{{uploadOriginal}}" color="#ff8a4c" bindchange="onToggleOriginal" />
+        </view>
+
         <view class="tip">点图片上的 ‹ › 可调整顺序，第一张作为封面；顺序会按选择顺序保存。图片逐张上传，全部传完才能发表。发出去之后想换图，打开那条记录点「编辑」。</view>
     </scroll-view>
 

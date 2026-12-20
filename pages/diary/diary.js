@@ -90,6 +90,8 @@ Page({
          */
         editImages: [],
         maxImages: MAX_IMAGES,
+        /** 「上传原图」开关：默认关闭（传压缩图），每次进页面都回默认 */
+        uploadOriginal: false,
 
         // ---------------------------------------------------------- 点赞
         /**
@@ -921,34 +923,37 @@ Page({
             privacy.explain(err);
             return;
         }
-        wx.chooseMedia({
-            count: left,
-            mediaType: ['image'],
-            // 只用压缩图：原图动辄 5–10MB，弱网传一张要半分钟，还容易顶到 10MB 上限
-            sizeType: ['compressed'],
-            sourceType: ['album', 'camera'],
-            success: (res) => {
-                const picked = (res.tempFiles || []).map((file, i) => ({
-                    key: `new-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
-                    fileId: null,
-                    preview: file.tempFilePath,
-                    uploading: true,
-                    failed: false,
-                    errorText: '',
-                    auditStatus: 'auditing',
-                }));
-                if (picked.length === 0) {
-                    return;
-                }
-                this.setData({ editImages: this.data.editImages.concat(picked) });
-                this.uploadEditImages();
-            },
-            fail: (err) => {
-                if (!privacy.isCancel(err)) {
-                    privacy.explain(err);
-                }
-            },
-        });
+        let files;
+        try {
+            // 默认 compressed（压缩图）；仅当用户勾了「上传原图」才要 original 档
+            files = await image.chooseImages({ count: left, original: this.data.uploadOriginal });
+        } catch (err) {
+            if (!privacy.isCancel(err)) {
+                privacy.explain(err);
+            }
+            return;
+        }
+        const picked = files.map((file, i) => ({
+            key: `new-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
+            fileId: null,
+            preview: file.tempFilePath,
+            // 选图时微信报的字节数：上传前判断是否超过 20MB，省一次 getFileInfo
+            size: file.size || 0,
+            uploading: true,
+            failed: false,
+            errorText: '',
+            auditStatus: 'auditing',
+        }));
+        if (picked.length === 0) {
+            return;
+        }
+        this.setData({ editImages: this.data.editImages.concat(picked) });
+        this.uploadEditImages();
+    },
+
+    /** 「上传原图」开关：只影响之后新选的图，已经选好/在传的图不重选 */
+    onToggleOriginal(e) {
+        this.setData({ uploadOriginal: !!e.detail.value });
     },
 
     async uploadEditImages() {
@@ -978,8 +983,26 @@ Page({
         }
         this.patchEditImage(key, { uploading: true, failed: false, errorText: '' });
         try {
-            const result = await api.uploadImage(this.data.familyId, target.preview);
-            this.patchEditImage(key, { uploading: false, failed: false, fileId: result.fileId });
+            // 超过 20MB 先压到上限内；压不下来（格式不支持/降到底仍超）就停在这一张，不发给服务端
+            const prepared = await image.ensureUploadSize(target.preview, target.size);
+            if (!prepared.ok) {
+                this.patchEditImage(key, {
+                    uploading: false,
+                    failed: true,
+                    fileId: null,
+                    errorText: '超过 20MB，无法上传',
+                });
+                return;
+            }
+            const result = await api.uploadImage(this.data.familyId, prepared.filePath);
+            this.patchEditImage(key, {
+                uploading: false,
+                failed: false,
+                fileId: result.fileId,
+                // 自动压过的图用新路径与真实体积，重试时不必再压一遍
+                preview: prepared.filePath,
+                size: prepared.size,
+            });
         } catch (err) {
             this.patchEditImage(key, {
                 uploading: false,

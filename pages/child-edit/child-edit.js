@@ -1,6 +1,6 @@
 const api = require('../../utils/api');
 const privacy = require('../../utils/privacy');
-const { focusStyle } = require('../../utils/image');
+const { focusStyle, chooseImages, ensureUploadSize } = require('../../utils/image');
 
 /**
  * 首页头图的宽高比：hero 高 520rpx、宽 = 屏宽（750rpx 设计宽）→ 750:520。
@@ -25,18 +25,10 @@ function uploadImageErrorText(err) {
     }
 }
 
-/** 选一张本地图片：count 固定 1，拍一张或从相册挑一张都由微信弹层决定。 */
+/** 选一张本地图片：count 固定 1，拍一张或从相册挑一张都由微信弹层决定。（头像/背景固定压缩图） */
 function chooseOneImage() {
-    return new Promise((resolve, reject) => {
-        wx.chooseMedia({
-            count: 1,
-            mediaType: ['image'],
-            sizeType: ['compressed'],
-            sourceType: ['album', 'camera'],
-            success: (res) => resolve((res.tempFiles || [])[0] || null),
-            fail: reject,
-        });
-    });
+    return chooseImages({ count: 1, original: false })
+        .then((files) => files[0] || null);
 }
 
 const GENDERS = [
@@ -417,7 +409,12 @@ Page({
         let errorText = '';
         let uploaded;
         try {
-            uploaded = await api.uploadImage(this.data.familyId, picked.tempFilePath, 'profile');
+            // 压缩图也可能超 20MB（极少见）：先兜一道，压不下来就提示不上传
+            const prepared = await ensureUploadSize(picked.tempFilePath, picked.size);
+            if (!prepared.ok) {
+                throw { code: 1016, message: '图片超过 20MB，无法上传' };
+            }
+            uploaded = await api.uploadImage(this.data.familyId, prepared.filePath, 'profile');
         } catch (err) {
             errorText = uploadImageErrorText(err);
             this.setData({ imageUploading: false });

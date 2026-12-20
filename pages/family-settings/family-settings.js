@@ -19,6 +19,7 @@
  *      上传只改草稿，点「保存」才把 fileId 写进档案。
  */
 const api = require('../../utils/api');
+const image = require('../../utils/image');
 const privacy = require('../../utils/privacy');
 
 /** 上传失败的文案：3007 在这里是"没开通图片上传权限"，与宝宝档案页同口径。 */
@@ -33,18 +34,10 @@ function uploadImageErrorText(err) {
     }
 }
 
-/** 选一张本地图片：count 固定 1，拍照还是从相册挑由微信弹层决定。 */
+/** 选一张本地图片：count 固定 1，拍照还是从相册挑由微信弹层决定。（封面固定压缩图） */
 function chooseOneImage() {
-    return new Promise((resolve, reject) => {
-        wx.chooseMedia({
-            count: 1,
-            mediaType: ['image'],
-            sizeType: ['compressed'],
-            sourceType: ['album', 'camera'],
-            success: (res) => resolve((res.tempFiles || [])[0] || null),
-            fail: reject,
-        });
-    });
+    return image.chooseImages({ count: 1, original: false })
+        .then((files) => files[0] || null);
 }
 
 Page({
@@ -283,7 +276,12 @@ Page({
         this.setData({ coverUploading: true });
         wx.showLoading({ title: '上传中', mask: true });
         try {
-            const result = await api.uploadImage(this.data.familyId, picked.tempFilePath, 'profile');
+            // 压缩图也可能超 20MB（极少见）：先兜一道，压不下来就提示不上传
+            const prepared = await image.ensureUploadSize(picked.tempFilePath, picked.size);
+            if (!prepared.ok) {
+                throw { code: 1016, message: '图片超过 20MB，无法上传' };
+            }
+            const result = await api.uploadImage(this.data.familyId, prepared.filePath, 'profile');
             this.setData({
                 pickedCoverId: result.fileId,
                 pickedCoverUrl: api.mediaUrl(result.url),
