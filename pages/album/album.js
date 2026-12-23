@@ -602,9 +602,11 @@ Page({
         if (!target) {
             return;
         }
+        // 相册 scope 选的是某个宝宝时带上 childId：详情按这个宝宝算称谓与生日
+        const childSuffix = this.data.childId ? `&childId=${this.data.childId}` : '';
         wx.navigateTo({
             url: `/pages/diary/diary?familyId=${this.data.familyId}`
-                + `&diaryId=${target.photo.diaryId}`,
+                + `&diaryId=${target.photo.diaryId}${childSuffix}`,
         });
     },
 

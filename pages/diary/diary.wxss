@@ -78,6 +78,34 @@
     color: #999;
 }
 
+/* 多宝宝共享：头部的「写给 A、B」行，放在头部下方一行小字，不抢宝宝名 */
+.kids-row {
+    display: flex;
+    align-items: center;
+    margin: -10rpx 0 20rpx;
+}
+
+.kids-label {
+    flex: none;
+    margin-right: 10rpx;
+    padding: 2rpx 12rpx;
+    border-radius: 8rpx;
+    background: #fff1e3;
+    font-size: 20rpx;
+    line-height: 30rpx;
+    color: #c98a4b;
+}
+
+.kids-names {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 24rpx;
+    color: #888888;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
 /* 月龄做成小胶囊：它和日期是两条信息，跟着日期当正文写会被读成一个时间戳 */
 .head-age {
     margin-left: 12rpx;
@@ -322,6 +350,47 @@
     margin-left: 16rpx;
     font-size: 22rpx;
     color: #bbb;
+}
+
+/* 编辑态：关联宝宝 chips（多选，勾中的高亮） */
+.edit-kids {
+    display: flex;
+    align-items: flex-start;
+    padding: 16rpx 0 4rpx;
+}
+
+.edit-kids-label {
+    flex: none;
+    margin-top: 8rpx;
+}
+
+.edit-kids-list {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    min-width: 0;
+    margin-left: 12rpx;
+}
+
+.edit-kid {
+    margin: 0 12rpx 12rpx 0;
+    padding: 6rpx 20rpx;
+    border: 1rpx solid #eeeeee;
+    border-radius: 999rpx;
+    background: #ffffff;
+    font-size: 24rpx;
+    color: #666666;
+}
+
+.edit-kid-on {
+    border-color: #ff8a4c;
+    background: #fff6f5;
+    font-weight: 600;
+    color: #ff8a4c;
+}
+
+.edit-kid-disabled {
+    opacity: 0.45;
 }
 
 .edit-day-label {

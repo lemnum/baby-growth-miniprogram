@@ -471,6 +471,15 @@
     -webkit-box-orient: vertical;
 }
 
+/* 多宝宝共享的日记：一行小字标出写给哪些宝宝 */
+.tl-kids {
+    display: block;
+    margin-top: 8rpx;
+    font-size: 20rpx;
+    line-height: 1.5;
+    color: #c98a4b;
+}
+
 .tl-flags {
     margin-top: 10rpx;
 }
@@ -1291,6 +1300,14 @@
     color: #333333;
     white-space: nowrap;
     text-overflow: ellipsis;
+}
+
+/* 多宝宝共享的日记：一行小字标出写给哪些宝宝 */
+.feed-kids {
+    margin-top: 8rpx;
+    font-size: 20rpx;
+    line-height: 1.5;
+    color: #c98a4b;
 }
 
 .feed-flags {

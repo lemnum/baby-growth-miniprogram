@@ -247,9 +247,10 @@ Page({
             return;
         }
         this.needRefresh = true;
+        const childSuffix = this.data.childId ? `&childId=${this.data.childId}` : '';
         wx.navigateTo({
             url: `/pages/diary/diary?familyId=${this.data.familyId}`
-                + `&diaryId=${target.photo.diaryId}`,
+                + `&diaryId=${target.photo.diaryId}${childSuffix}`,
         });
     },
 

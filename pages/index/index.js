@@ -1373,8 +1373,11 @@ Page({
         if (!pages.length || pages[pages.length - 1] !== this) {
             return;
         }
+        // 带上当前宝宝：详情页按这个宝宝算称谓与生日（多宝宝共享的日记尤其需要）
+        const baby = this.data.babies[this.data.currentBabyIndex];
+        const childSuffix = baby ? `&childId=${baby.id}` : '';
         wx.navigateTo({
-            url: `/pages/diary/diary?familyId=${this.data.currentFamilyId}&diaryId=${diaryId}`,
+            url: `/pages/diary/diary?familyId=${this.data.currentFamilyId}&diaryId=${diaryId}${childSuffix}`,
         });
     },
 });

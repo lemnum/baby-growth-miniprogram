@@ -41,6 +41,10 @@ Page({
 
         familyId: null,
         diaryId: null,
+        /** 查看视角的宝宝（从哪个宝宝首页点进来的，来自 query.childId）；null = 按主归属算 */
+        viewChildId: null,
+        /** 关联的全部宝宝名（顿号连接），多宝宝时在头部显示「写给 A、B」 */
+        childrenText: '',
 
         /** 展示用的派生字段（时间串、作者兜底名） */
         diary: null,
@@ -73,6 +77,8 @@ Page({
         timeRange: timeColumns,
         /** 编辑态地点：{ name, address, latitude, longitude } 或 null（不标地点） */
         draftLocation: null,
+        /** 编辑态关联宝宝：`[{ id, name, checked, selectable }]`，至少勾一个（一条可关联多个宝宝） */
+        draftChildren: [],
         today: '',
         titleMax: TITLE_MAX,
         contentMax: CONTENT_MAX,
@@ -131,11 +137,14 @@ Page({
     /** 进编辑态那一刻的日期与时刻（字符串），用来判断"用户到底有没有改时间" */
     originPostDate: '',
     originPostTime: '',
+    /** 进编辑态那一刻的关联宝宝 id 数组，用来判断"有没有改关联" */
+    originChildIds: [],
 
     onLoad(query) {
         this.setData({
             familyId: Number(query.familyId),
             diaryId: Number(query.diaryId),
+            viewChildId: query.childId ? Number(query.childId) : null,
             demoMode: demo.isOn(),
         });
         // 只开好友转发，不开朋友圈（产品决策：日记仅家庭内可见，不做公域分享）
@@ -168,16 +177,18 @@ Page({
         const imageUrl = first
             ? api.mediaUrl(first.thumbUrl || first.previewUrl || first.url)
             : '';
+        const childSuffix = this.data.viewChildId ? `&childId=${this.data.viewChildId}` : '';
         return {
             title,
-            path: `/pages/diary/diary?familyId=${familyId}&diaryId=${diaryId}`,
+            path: `/pages/diary/diary?familyId=${familyId}&diaryId=${diaryId}${childSuffix}`,
             ...(imageUrl ? { imageUrl } : {}),
         };
     },
 
     /** 未登录统一回登录页，并带上当前日记地址——登录成功后要回到这里，而不是首页 */
     goLogin() {
-        const redirect = `/pages/diary/diary?familyId=${this.data.familyId}&diaryId=${this.data.diaryId}`;
+        const childSuffix = this.data.viewChildId ? `&childId=${this.data.viewChildId}` : '';
+        const redirect = `/pages/diary/diary?familyId=${this.data.familyId}&diaryId=${this.data.diaryId}${childSuffix}`;
         wx.navigateTo({ url: `/pages/login/login?redirect=${encodeURIComponent(redirect)}` });
     },
 
@@ -456,7 +467,8 @@ Page({
         }
 
         try {
-            const diary = await api.diaryDetail(familyId, diaryId);
+            // 带上查看视角的宝宝：单值字段（childName / childBirthday / authorRelation）按这个宝宝算
+            const diary = await api.diaryDetail(familyId, diaryId, this.data.viewChildId || undefined);
             this.apply(diary);
             // 评论单独一个请求：详情页先出来，评论慢一点不该让人对着白屏等。
             // 失败也不影响详情——不 catch 会让整页变成 error 态
@@ -514,6 +526,8 @@ Page({
                 : this.buildAuditIssues(diary, images),
             imageCount: diary.imageCount,
             images,
+            // 多宝宝共享的日记：头部展示「写给 A、B」；只有一个宝宝时不重复（childName 已经画了）
+            childrenText: (diary.children || []).map((child) => child.name).join('、'),
             liked: Boolean(diary.likedByMe),
             likeCount: diary.likeCount || 0,
             // 只有详情加载成功、且没有正在编辑时才切 ready：编辑中被一次下拉刷新打断会很糟
@@ -725,6 +739,14 @@ Page({
         }
         const editImages = this.buildEditImages(diary);
         this.originFileIds = editImages.map((item) => item.fileId);
+        // 编辑前的关联宝宝：只有真的改了勾选才提交 childIds（改关联不重审、不加 editCount）
+        const draftChildren = (diary.children || []).map((child) => ({
+            id: child.id,
+            name: child.name,
+            checked: true,
+            selectable: true,
+        }));
+        this.originChildIds = draftChildren.map((child) => child.id);
         // 编辑前的日子与时刻：保存时只有二者之一变了才带 postTime（没动就一个毫秒都不传）
         this.originPostDate = dateOf(diary.postTime);
         this.originPostTime = timeOf(diary.postTime);
@@ -737,9 +759,88 @@ Page({
             draftTime: this.originPostTime,
             draftTimeIndex: timeIndexOf(this.originPostTime),
             draftLocation: diary.location ? Object.assign({}, diary.location) : null,
+            draftChildren,
             today: dateOf(Date.now()),
             editImages,
         });
+        // 家庭宝宝全列表异步补上：除已关联的宝宝外，还能加选其他宝宝（可多选）
+        this.loadEditChildren();
+    },
+
+    /**
+     * 补全编辑态的宝宝候选：把家庭全部宝宝并进来，保留已勾选的状态。
+     * 拿不到列表时静默——至少还能看到当前关联的那几个，内容与图片照样能改。
+     */
+    async loadEditChildren() {
+        try {
+            const data = await api.myFamilies();
+            if (this.data.state !== 'editing') {
+                return;
+            }
+            const family = (data.families || []).find((item) => item.familyId === this.data.familyId);
+            const all = (family && family.children) || [];
+            if (!all.length) {
+                return;
+            }
+            const checkedIds = this.data.draftChildren
+                .filter((child) => child.checked)
+                .map((child) => child.id);
+            const merged = all.map((child) => ({
+                id: child.id,
+                name: child.name,
+                checked: checkedIds.indexOf(child.id) >= 0,
+                selectable: !child.pendingDelete,
+            }));
+            // 兜底：已关联但不在家庭列表里的（理论上不会有）仍保留勾选，不静默丢关联
+            const seen = {};
+            merged.forEach((child) => { seen[child.id] = true; });
+            this.data.draftChildren.forEach((child) => {
+                if (child.checked && !seen[child.id]) {
+                    merged.push(child);
+                }
+            });
+            this.setData({ draftChildren: merged });
+        } catch (err) {
+            // 静默失败：列表拿不到只是少几个可加选的宝宝
+        }
+    },
+
+    /** 编辑态勾选 / 取消关联宝宝；至少保留一个（服务端对空数组是 400/1000） */
+    onToggleDraftChild(e) {
+        const index = Number(e.currentTarget.dataset.index);
+        const target = this.data.draftChildren[index];
+        if (!target || target.selectable === false) {
+            return;
+        }
+        const nextChecked = !target.checked;
+        if (!nextChecked && this.data.draftChildren.filter((child) => child.checked).length <= 1) {
+            wx.showToast({ title: '至少留一个宝宝', icon: 'none' });
+            return;
+        }
+        this.setData({
+            draftChildren: this.data.draftChildren.map((child, i) => (
+                i === index ? Object.assign({}, child, { checked: nextChecked }) : child
+            )),
+        });
+    },
+
+    /** 编辑态勾选的宝宝 id（家庭宝宝顺序） */
+    draftChildIds() {
+        return this.data.draftChildren
+            .filter((child) => child.checked)
+            .map((child) => child.id);
+    },
+
+    /** 勾选集合与进编辑态时不同（不看顺序）才算改过关联 */
+    editChildrenChanged() {
+        const now = this.draftChildIds();
+        const before = this.originChildIds || [];
+        if (now.length !== before.length) {
+            return true;
+        }
+        const beforeSet = {};
+        before.forEach((id) => { beforeSet[id] = true; });
+        return now.some((id) => !beforeSet[id]);
     },
 
     /**
@@ -767,6 +868,7 @@ Page({
         this.originFileIds = [];
         this.originPostDate = '';
         this.originPostTime = '';
+        this.originChildIds = [];
         this.setData({
             state: 'ready',
             draftTitle: '',
@@ -776,6 +878,7 @@ Page({
             draftTime: '',
             draftTimeIndex: [],
             draftLocation: null,
+            draftChildren: [],
             editImages: [],
         });
     },
@@ -1100,6 +1203,9 @@ Page({
 
         // 只有真的动过图才提交 fileIds：整组替换会重审新图，没换图时白跑一趟
         const imagesChanged = this.editImagesChanged();
+        // 同理，只有真的动过关联宝宝才提交 childIds；不传 = 关联不动
+        const childrenChanged = this.editChildrenChanged();
+        const childIds = childrenChanged ? this.draftChildIds() : undefined;
         // 同理，只有真的动过日期或时刻才提交 postTime。没动却带上，等于把"这条算哪个时刻"
         // 重新写一遍——整秒会被清零/覆盖，整条记录跟着挪位
         const dateChanged = Boolean(draftDate) && Boolean(this.originPostDate)
@@ -1130,6 +1236,7 @@ Page({
                 postTime,
                 // 地点和标题/正文一样整包替换：始终带上当前草稿（没有传 null = 清掉原地点）
                 location: draftLocation || null,
+                childIds,
             });
             wx.hideLoading();
             this.apply(updated);
@@ -1138,6 +1245,7 @@ Page({
             this.originFileIds = [];
             this.originPostDate = '';
             this.originPostTime = '';
+            this.originChildIds = [];
             this.setData({
                 state: 'ready',
                 draftTitle: '',
@@ -1147,6 +1255,7 @@ Page({
                 draftTime: '',
                 draftTimeIndex: [],
                 draftLocation: null,
+                draftChildren: [],
                 editImages: [],
             });
             // 改完（含换图）要重新审核：通过→别人也能看到；审核中/未通过→只有自己看得到
@@ -1309,7 +1418,11 @@ Page({
         }
         this.setData({ commentsLoading: true });
         try {
-            const rows = await api.diaryComments(familyId, diaryId, { limit: 50 });
+            const rows = await api.diaryComments(familyId, diaryId, {
+                limit: 50,
+                // 评论作者对这个宝宝的称谓按查看视角算，与详情页同一个 childId
+                childId: this.data.viewChildId || undefined,
+            });
             this.setData({
                 comments: (rows || []).map((row) => this.toCommentView(row)),
                 commentsLoaded: true,
@@ -1437,6 +1550,7 @@ Page({
                 contentType,
                 content,
                 quoteCommentId: quote ? quote.id : undefined,
+                childId: this.data.viewChildId || undefined,
             });
             const row = (result && result.comment) || null;
             const next = row ? this.data.comments.concat(this.toCommentView(row)) : this.data.comments;

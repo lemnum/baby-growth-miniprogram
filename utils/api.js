@@ -353,16 +353,23 @@ function albumTodayImages(familyId, params) {
  * 图片走两阶段：先 `uploadImage` 拿 `fileId`，再把 id 数组放进 `fileIds`。
  * **没有 `imageCount`**：数量由服务端从图里数，前端报的数字会和实际对不上。
  *
+ * **一条日记可以关联多个宝宝**：传 `childIds`（至少 1 个，按家庭宝宝顺序归一化，第一个是主归属）；
+ * 老的单值 `childId` 仍兼容，被当成 `childIds: [childId]`。不传 `childIds` 时才回落到 `childId`。
+ *
  * @param {number} familyId
- * @param {{childId:number,title?:string,content?:string,fileIds?:number[],postTime?:number,
- *          location?:{name:string,address:string,latitude:number,longitude:number},requestId?:string}} diary
+ * @param {{childIds?:number[], childId?:number, title?:string, content?:string, fileIds?:number[],
+ *          postTime?:number, location?:{name:string,address:string,latitude:number,longitude:number},
+ *          requestId?:string}} diary
  */
 function postDiary(familyId, diary) {
+    const childField = diary.childIds && diary.childIds.length
+        ? { childIds: diary.childIds }
+        : { childId: diary.childId };
     return call({
         url: `/families/${familyId}/diaries`,
         method: 'POST',
         data: {
-            childId: diary.childId,
+            ...childField,
             title: diary.title || '',
             content: diary.content || '',
             ...(diary.fileIds && diary.fileIds.length ? { fileIds: diary.fileIds } : {}),
@@ -409,13 +416,19 @@ async function uploadImage(familyId, filePath, purpose) {
  * `likedByMe` 一并下发：详情页要立刻画出红心还是空心，让前端再拉一次点赞人列表
  * 既慢又会在"我刚点完"的瞬间读到旧值。
  *
+ * `childId` 是**查看视角的宝宝**（从哪个宝宝首页点进来）：传了就按这个宝宝算称谓与生日
+ * （`childId` / `childName` / `childBirthday` / `authorRelation`），不传或未关联则回落主归属。
+ * 响应里的 `children` 是这条日记关联的全部宝宝 `[{ id, name, birthday, primary }]`。
+ *
+ * @param {number} [childId] 查看视角的宝宝（可不传）
  * @returns {Promise<{id,familyId,childId,childName,authorUserId,authorName,mine,
  *   title,textContent,imageCount,likeCount,commentCount,postTime,createdAt,
  *   status,auditStatus,auditRejectReason,editCount,canEdit,canDelete,
- *   likedByMe,canLike,canComment,images}>}
+ *   likedByMe,canLike,canComment,images,children}>}
  */
-function diaryDetail(familyId, diaryId) {
-    return call({ url: `/families/${familyId}/diaries/${diaryId}` });
+function diaryDetail(familyId, diaryId, childId) {
+    const suffix = childId ? `?childId=${childId}` : '';
+    return call({ url: `/families/${familyId}/diaries/${diaryId}${suffix}` });
 }
 
 // ---------------------------------------------------------------- 点赞 / 评论
@@ -457,10 +470,14 @@ function diaryLikes(familyId, diaryId) {
  *   mine:boolean,quoteCommentId:number|null,quoteContent:string|null,quoteAuthorName:string|null,
  *   contentType:string,content:string,createdAt:number,canDelete:boolean}>>}
  */
-function diaryComments(familyId, diaryId, { limit = 20, cursorTime, cursorId } = {}) {
+function diaryComments(familyId, diaryId, { limit = 20, cursorTime, cursorId, childId } = {}) {
     let url = `/families/${familyId}/diaries/${diaryId}/comments?limit=${limit}`;
     if (cursorTime != null && cursorId != null) {
         url += `&cursorTime=${cursorTime}&cursorId=${cursorId}`;
+    }
+    // 查看视角的宝宝：`authorRelation` 按这个宝宝算称谓（与详情 ?childId= 同一个值）
+    if (childId) {
+        url += `&childId=${childId}`;
     }
     return call({ url });
 }
@@ -475,8 +492,9 @@ function diaryComments(familyId, diaryId, { limit = 20, cursorTime, cursorId } =
  * 文本评论被驳回是 400/1014，**且不会落库**：与日记不同，评论重打一遍成本很低。
  */
 function postComment(familyId, diaryId, payload) {
+    const suffix = payload.childId ? `?childId=${payload.childId}` : '';
     return call({
-        url: `/families/${familyId}/diaries/${diaryId}/comments`,
+        url: `/families/${familyId}/diaries/${diaryId}/comments${suffix}`,
         method: 'POST',
         data: {
             contentType: payload.contentType || 'text',
@@ -508,10 +526,14 @@ function deleteComment(familyId, diaryId, commentId) {
  * `location` 是整包替换语义：**始终带上**（没有就传 null），不传等于把原地点清掉——
  * 和 title/content 的 PUT 口径一致，不然用户永远删不掉已标的地点。
  *
+ * `childIds`：`undefined` / `null` = 关联不动（老客户端不传，行为完全不变）；传数组 = 整组替换
+ * （至少 1 个，校验同发布）。改关联不触发重审、不增加 `editCount`，所以只有真的改了才传。
+ *
  * @param {{title?:string, content?:string, fileIds?:number[], postTime?:number,
- *          location?:{name:string,address?:string,latitude:number,longitude:number}|null}} diary
+ *          location?:{name:string,address?:string,latitude:number,longitude:number}|null,
+ *          childIds?:number[]}} diary
  */
-function updateDiary(familyId, diaryId, { title, content, fileIds, postTime, location }) {
+function updateDiary(familyId, diaryId, { title, content, fileIds, postTime, location, childIds }) {
     return call({
         url: `/families/${familyId}/diaries/${diaryId}`,
         method: 'PUT',
@@ -521,6 +543,7 @@ function updateDiary(familyId, diaryId, { title, content, fileIds, postTime, loc
             ...(fileIds ? { fileIds } : {}),
             ...(postTime ? { postTime } : {}),
             location: location || null,
+            ...(childIds ? { childIds } : {}),
         },
     });
 }

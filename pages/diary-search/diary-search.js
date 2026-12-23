@@ -233,8 +233,10 @@ Page({
         if (!pages.length || pages[pages.length - 1] !== this) {
             return;
         }
+        // 搜索是在某个宝宝的时间轴里搜的，带 childId 进详情，称谓/生日口径一致
         wx.navigateTo({
-            url: `/pages/diary/diary?familyId=${this.data.familyId}&diaryId=${diaryId}`,
+            url: `/pages/diary/diary?familyId=${this.data.familyId}&diaryId=${diaryId}`
+                + `&childId=${this.data.childId}`,
         });
     },
 

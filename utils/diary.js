@@ -56,6 +56,9 @@ function toEntry(item, birthday) {
         likerText: likers.length ? `${likers.join('、')} 赞过` : '',
         // 当前查看者对这个宝宝的称谓：自己点赞后本地把它补进身份串
         myRelation: item.myRelation || '',
+        // 关联的全部宝宝名（顿号连接）；含顿号说明这条同时写给了多个宝宝
+        childNames: item.childNames || '',
+        multiChild: Boolean(item.childNames && item.childNames.indexOf('、') > 0),
     };
 }
 

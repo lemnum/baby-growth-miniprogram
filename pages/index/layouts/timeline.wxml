@@ -18,6 +18,8 @@
                 <view class="tl-texts">
                     <text wx:if="{{item.title}}" class="tl-title">{{item.title}}</text>
                     <text wx:if="{{item.text}}" class="tl-text">{{item.text}}</text>
+                    <!-- 多宝宝共享的日记：告诉用户这条还写给了谁（单宝宝不重复占行） -->
+                    <text wx:if="{{item.multiChild}}" class="tl-kids">写给 {{item.childNames}}</text>
                     <!-- 异步审核：作者自己能在时间轴看到待审记录，要标出来 -->
                     <view wx:if="{{item.auditing || item.rejected}}" class="tl-flags">
                         <text wx:if="{{item.auditing}}" class="tl-flag">审核中</text>

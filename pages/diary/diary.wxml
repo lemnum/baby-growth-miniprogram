@@ -45,6 +45,12 @@
             </view>
         </view>
 
+        <!-- 一条日记可以写给多个宝宝：多宝宝时补一行「写给 A、B」（单宝宝头部已显示名字） -->
+        <view wx:if="{{diary.children && diary.children.length > 1}}" class="kids-row">
+            <text class="kids-label">写给</text>
+            <text class="kids-names">{{childrenText}}</text>
+        </view>
+
         <!-- 审核状态：只有作者自己看得到这些角标（家人根本看不到这条） -->
         <view wx:if="{{auditBadge}}" class="badge badge-{{diary.auditStatus}}">{{auditBadge}}</view>
         <!--
@@ -83,6 +89,19 @@
                 <text class="edit-day-value edit-loc-value">{{draftLocation ? draftLocation.name : '添加地点'}}</text>
                 <view wx:if="{{draftLocation}}" class="edit-loc-clear" catchtap="onClearDraftLocation">×</view>
                 <text wx:else class="edit-day-arrow">＋</text>
+            </view>
+            <!-- 写给谁：可多选（一条日记关联多个宝宝），至少留一个；改关联不触发重审 -->
+            <view wx:if="{{draftChildren.length}}" class="edit-kids">
+                <text class="edit-day-label edit-kids-label">写给</text>
+                <view class="edit-kids-list">
+                    <view
+                        wx:for="{{draftChildren}}"
+                        wx:key="id"
+                        class="edit-kid {{item.checked ? 'edit-kid-on' : ''}} {{item.selectable === false ? 'edit-kid-disabled' : ''}}"
+                        data-index="{{index}}"
+                        bindtap="onToggleDraftChild"
+                    >{{item.name}}</view>
+                </view>
             </view>
             <input
                 class="edit-title"

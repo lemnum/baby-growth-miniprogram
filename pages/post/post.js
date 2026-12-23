@@ -22,9 +22,15 @@ const MAX_IMAGES = 9;
 Page({
     data: {
         familyId: null,
+        /** 进入页面时 context 里的当前宝宝：默认勾选它，也用于发布后决定要不要切回 */
         childId: null,
         childName: '',
-        /** 同一家庭的宝宝列表：两个以上才画切换箭头（一个宝宝没得切） */
+        /** 标题栏「写给 谁」：勾选中的宝宝名顿号连接（一条日记可关联多个宝宝） */
+        childTitle: '',
+        /**
+         * 同一家庭的宝宝列表：`[{ id, name, checked, selectable }]`。
+         * 两个以上才画切换箭头；待删除（pendingDelete）的宝宝不可勾选（服务端会 403/3020）
+         */
         children: [],
         childPickerOpen: false,
 
@@ -85,10 +91,12 @@ Page({
         const today = dateOf(now);
         const initialClock = timeOf(now);
         this.initialClock = initialClock;
+        const childName = query.childName ? decodeURIComponent(query.childName) : '宝宝';
         this.setData({
             familyId: Number(query.familyId),
             childId: Number(query.childId),
-            childName: query.childName ? decodeURIComponent(query.childName) : '宝宝',
+            childName,
+            childTitle: childName,
             postDate: today,
             postDateText: dayPickerText(today),
             postTime: initialClock,
@@ -101,24 +109,43 @@ Page({
     },
 
     /**
-     * 拉一次宝宝列表，供标题栏的「写给谁」切换。
+     * 拉一次宝宝列表，供标题栏的「写给谁」多选。
      *
      * 走 `myFamilies` 而不是让后端为这个页面单开接口：它是登录后首屏已经调过的
      * 那个，多一个专用接口就多一处要同步的契约。失败静默——列表拿不到只是少一个
-     * 切换入口，不能因此让人发不出日记。
+     * 多选入口，仍可写给当前宝宝，不能因此让人发不出日记。
      */
     async loadChildren() {
         try {
             const data = await api.myFamilies();
             const family = (data.families || []).find((item) => item.familyId === this.data.familyId);
-            const children = ((family && family.children) || []).map((child) => ({
+            const raw = (family && family.children) || [];
+            const children = raw.map((child) => ({
                 id: child.id,
                 name: child.name,
+                checked: child.id === this.data.childId,
+                selectable: !child.pendingDelete,
             }));
-            this.setData({ children });
+            if (children.length === 0) {
+                return;
+            }
+            // 一个都没勾上（比如当前宝宝不在列表里）：兜底勾第一个可选的
+            if (!children.some((child) => child.checked)) {
+                const first = children.find((child) => child.selectable) || children[0];
+                first.checked = true;
+            }
+            this.applyChildSelection(children);
         } catch (err) {
             this.setData({ children: [] });
         }
+    },
+
+    applyChildSelection(children) {
+        const checked = children.filter((child) => child.checked);
+        this.setData({
+            children,
+            childTitle: checked.map((child) => child.name).join('、') || this.data.childName,
+        });
     },
 
     onOpenChildPicker() {
@@ -133,23 +160,39 @@ Page({
     },
 
     /**
-     * 选中即切换，已写的标题/正文/图片全部保留——只是换这条记录挂在谁名下。
+     * 勾选 / 取消关联宝宝（可多选，弹层不关，点「完成」收起）。
      *
-     * **必须同步 context**：首页时间轴按 context 里的宝宝取数，不同步的话，
-     * 发完回首页看到的是原来那个宝宝的列表，刚发的那条根本不在，像是没发出去。
+     * 至少保留一个宝宝：一个都不选时服务端是 400/1000，与其发出去再报错不如在这里挡住。
+     * 待删除的宝宝不可选（服务端 403/3020）。
+     *
+     * 注意这里**不再同步 context**：多选没有"当前是哪个宝宝"的单一答案，
+     * 返回首页后仍停在原来那个宝宝的列表；若原来那个宝宝没被勾选，提交成功后会把
+     * context 切到本次勾选的第一个宝宝，保证刚发的那条能立刻看到。
      */
-    onPickChild(e) {
-        const target = this.data.children[Number(e.currentTarget.dataset.index)];
-        this.setData({ childPickerOpen: false });
-        if (!target || target.id === this.data.childId) {
+    onToggleChild(e) {
+        const index = Number(e.currentTarget.dataset.index);
+        const target = this.data.children[index];
+        if (!target || target.selectable === false) {
             return;
         }
-        this.setData({ childId: target.id, childName: target.name });
-        context.set({
-            familyId: this.data.familyId,
-            childId: target.id,
-            childName: target.name,
-        });
+        const nextChecked = !target.checked;
+        if (!nextChecked && this.data.children.filter((child) => child.checked).length <= 1) {
+            wx.showToast({ title: '至少留一个宝宝', icon: 'none' });
+            return;
+        }
+        const children = this.data.children.map((child, i) => (
+            i === index ? Object.assign({}, child, { checked: nextChecked }) : child
+        ));
+        this.applyChildSelection(children);
+    },
+
+    /** 提交用的勾选宝宝 id（按家庭宝宝顺序，与服务端归一化顺序一致）；列表没加载成功就回落当前宝宝 */
+    selectedChildIds() {
+        const checked = this.data.children.filter((child) => child.checked);
+        if (checked.length) {
+            return checked.map((child) => child.id);
+        }
+        return this.data.childId ? [this.data.childId] : [];
     },
 
     /** 弹层内容区阻止冒泡：catchtap 必须指向具名方法，空串挡不住点击 */
@@ -460,10 +503,15 @@ Page({
 
     async onSubmit() {
         const {
-            familyId, childId, title, content, images, submitting,
+            familyId, title, content, images, submitting,
             postDate, today, postTime, location,
         } = this.data;
         if (submitting) {
+            return;
+        }
+        const childIds = this.selectedChildIds();
+        if (!childIds.length) {
+            wx.showToast({ title: '请选择写给谁', icon: 'none' });
             return;
         }
         if (!this.hasContent()) {
@@ -504,7 +552,7 @@ Page({
             await accrue;
             wx.showLoading({ title: '发布中', mask: true });
             const result = await api.postDiary(familyId, {
-                childId,
+                childIds,
                 title: title.trim(),
                 content: content.trim(),
                 // 顺序即展示顺序：服务端按数组下标写 sort_no，这里不要重排
@@ -515,6 +563,16 @@ Page({
                 requestId: this.requestId,
             });
             wx.hideLoading();
+            // 首页时间轴按 context 里的宝宝取数：这次没写给原来那个宝宝时，把 context
+            // 切到勾选里的第一个，否则回首页看不到刚发的那条，像是没发出去
+            if (childIds.indexOf(this.data.childId) < 0) {
+                const primary = this.data.children.find((child) => child.checked);
+                context.set({
+                    familyId,
+                    childId: childIds[0],
+                    childName: (primary && primary.name) || this.data.childName,
+                });
+            }
             if (result.auditStatus === 'auditing') {
                 // 审核在后台跑，接口不等结论：内容已经存下了，别让用户以为失败又发一条。
                 // 这是常态，不是"超时"——所以文案别说"审核超时"

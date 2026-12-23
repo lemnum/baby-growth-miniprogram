@@ -169,8 +169,10 @@ Page({
         if (!pages.length || pages[pages.length - 1] !== this) {
             return;
         }
+        // 带当前宝宝进详情：详情页的称谓与生日按这个宝宝算
         wx.navigateTo({
-            url: `/pages/diary/diary?familyId=${this.data.familyId}&diaryId=${diaryId}`,
+            url: `/pages/diary/diary?familyId=${this.data.familyId}&diaryId=${diaryId}`
+                + `&childId=${this.data.childId}`,
         });
     },
 
