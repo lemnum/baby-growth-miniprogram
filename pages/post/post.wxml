@@ -114,6 +114,7 @@
     <view wx:if="{{childPickerOpen}}" class="picker-mask" bindtap="onCloseChildPicker">
         <view class="picker-sheet" catchtap="noop">
             <text class="picker-title">这条写给谁（可多选）</text>
+            <text class="picker-hint">主宝宝默认是进页面时的当前宝宝，取消勾选它会换成剩下的第一个</text>
             <view
                 wx:for="{{children}}"
                 wx:key="id"
@@ -121,7 +122,10 @@
                 data-index="{{index}}"
                 bindtap="onToggleChild"
             >
-                <text class="picker-name">{{item.name}}</text>
+                <view class="picker-name-wrap">
+                    <text class="picker-name">{{item.name}}</text>
+                    <text wx:if="{{item.id === primaryChildId}}" class="picker-primary">主宝宝</text>
+                </view>
                 <text wx:if="{{item.selectable === false}}" class="picker-current">删除中</text>
                 <text wx:elif="{{item.checked}}" class="picker-check">✓</text>
             </view>

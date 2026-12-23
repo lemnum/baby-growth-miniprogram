@@ -22,10 +22,15 @@ const MAX_IMAGES = 9;
 Page({
     data: {
         familyId: null,
-        /** 进入页面时 context 里的当前宝宝：默认勾选它，也用于发布后决定要不要切回 */
+        /** 进入页面时带入的当前宝宝（首页 query.childId）；null = 没带入入口宝宝 */
         childId: null,
         childName: '',
-        /** 标题栏「写给 谁」：勾选中的宝宝名顿号连接（一条日记可关联多个宝宝） */
+        /**
+         * 主宝宝：入口宝宝仍在勾选里就一直是它；取消勾选入口宝宝（或没带入入口宝宝）时，
+         * 取勾选里家庭顺序第一个（默认宝宝）。提交时放在 childIds[0]（服务端按数组第一个定主归属）
+         */
+        primaryChildId: null,
+        /** 标题栏「写给 谁」：主宝宝在前，其余按家庭顺序顿号连接 */
         childTitle: '',
         /**
          * 同一家庭的宝宝列表：`[{ id, name, checked, selectable }]`。
@@ -91,10 +96,13 @@ Page({
         const today = dateOf(now);
         const initialClock = timeOf(now);
         this.initialClock = initialClock;
+        const rawChildId = Number(query.childId);
+        // 没带入入口宝宝就是 null：勾选兜底到家庭第一个（默认宝宝），主宝宝也随之是它
+        const entryChildId = Number.isFinite(rawChildId) && rawChildId > 0 ? rawChildId : null;
         const childName = query.childName ? decodeURIComponent(query.childName) : '宝宝';
         this.setData({
             familyId: Number(query.familyId),
-            childId: Number(query.childId),
+            childId: entryChildId,
             childName,
             childTitle: childName,
             postDate: today,
@@ -140,11 +148,33 @@ Page({
         }
     },
 
-    applyChildSelection(children) {
+    /**
+     * 主宝宝：从某个宝宝首页进来时带入的 entry 宝宝只要还在勾选里就一直是主宝宝；
+     * 把它取消勾选（或进页面时没带入 entry 宝宝）时，取勾选里家庭顺序第一个（默认宝宝）。
+     */
+    primaryChildIdOf(children) {
         const checked = children.filter((child) => child.checked);
+        if (!checked.length) {
+            return null;
+        }
+        const entry = checked.find((child) => child.id === this.data.childId);
+        return (entry || checked[0]).id;
+    },
+
+    /** 勾选中的宝宝按「主宝宝在前，其余按家庭顺序」排好 */
+    checkedInPrimaryOrder(children) {
+        const checked = children.filter((child) => child.checked);
+        const primaryId = this.primaryChildIdOf(children);
+        const primary = checked.find((child) => child.id === primaryId);
+        return primary ? [primary].concat(checked.filter((child) => child.id !== primaryId)) : [];
+    },
+
+    applyChildSelection(children) {
+        const ordered = this.checkedInPrimaryOrder(children);
         this.setData({
             children,
-            childTitle: checked.map((child) => child.name).join('、') || this.data.childName,
+            primaryChildId: ordered.length ? ordered[0].id : null,
+            childTitle: ordered.map((child) => child.name).join('、') || this.data.childName,
         });
     },
 
@@ -186,11 +216,11 @@ Page({
         this.applyChildSelection(children);
     },
 
-    /** 提交用的勾选宝宝 id（按家庭宝宝顺序，与服务端归一化顺序一致）；列表没加载成功就回落当前宝宝 */
+    /** 提交用的勾选宝宝 id（主宝宝在前，其余按家庭顺序——服务端以 childIds[0] 为主归属）；列表没加载成功就回落当前宝宝 */
     selectedChildIds() {
-        const checked = this.data.children.filter((child) => child.checked);
-        if (checked.length) {
-            return checked.map((child) => child.id);
+        const ordered = this.checkedInPrimaryOrder(this.data.children);
+        if (ordered.length) {
+            return ordered.map((child) => child.id);
         }
         return this.data.childId ? [this.data.childId] : [];
     },
@@ -564,9 +594,9 @@ Page({
             });
             wx.hideLoading();
             // 首页时间轴按 context 里的宝宝取数：这次没写给原来那个宝宝时，把 context
-            // 切到勾选里的第一个，否则回首页看不到刚发的那条，像是没发出去
+            // 切到这次的主宝宝（childIds[0]），否则回首页看不到刚发的那条，像是没发出去
             if (childIds.indexOf(this.data.childId) < 0) {
-                const primary = this.data.children.find((child) => child.checked);
+                const primary = this.data.children.find((child) => child.id === childIds[0]);
                 context.set({
                     familyId,
                     childId: childIds[0],

@@ -79,6 +79,8 @@ Page({
         draftLocation: null,
         /** 编辑态关联宝宝：`[{ id, name, checked, selectable }]`，至少勾一个（一条可关联多个宝宝） */
         draftChildren: [],
+        /** 编辑态主宝宝 id：原主宝宝仍勾选就保持它，取消勾选后退到查看宝宝 / 家庭顺序第一个 */
+        draftPrimaryId: null,
         today: '',
         titleMax: TITLE_MAX,
         contentMax: CONTENT_MAX,
@@ -747,6 +749,10 @@ Page({
             selectable: true,
         }));
         this.originChildIds = draftChildren.map((child) => child.id);
+        // 原主宝宝（children 按主归属优先返回）：只要它还勾着就保持主归属不变
+        const originalPrimary = (diary.children || []).find((child) => child.primary)
+            || (diary.children || [])[0];
+        this.editPrimaryId = originalPrimary ? originalPrimary.id : null;
         // 编辑前的日子与时刻：保存时只有二者之一变了才带 postTime（没动就一个毫秒都不传）
         this.originPostDate = dateOf(diary.postTime);
         this.originPostTime = timeOf(diary.postTime);
@@ -760,6 +766,7 @@ Page({
             draftTimeIndex: timeIndexOf(this.originPostTime),
             draftLocation: diary.location ? Object.assign({}, diary.location) : null,
             draftChildren,
+            draftPrimaryId: this.editPrimaryId,
             today: dateOf(Date.now()),
             editImages,
         });
@@ -799,10 +806,25 @@ Page({
                     merged.push(child);
                 }
             });
-            this.setData({ draftChildren: merged });
+            this.setData({ draftChildren: merged, draftPrimaryId: this.draftPrimaryChildId(merged) });
         } catch (err) {
             // 静默失败：列表拿不到只是少几个可加选的宝宝
         }
+    },
+
+    /**
+     * 编辑态主宝宝：原主宝宝（editPrimaryId）仍在勾选里就保持它；被取消勾选时优先当前查看的
+     * 宝宝（query.childId），再退到勾选里的家庭顺序第一个。
+     */
+    draftPrimaryChildId(children) {
+        const checked = children.filter((child) => child.checked);
+        if (!checked.length) {
+            return null;
+        }
+        const keep = checked.find((child) => child.id === this.editPrimaryId)
+            || checked.find((child) => child.id === this.data.viewChildId)
+            || checked[0];
+        return keep.id;
     },
 
     /** 编辑态勾选 / 取消关联宝宝；至少保留一个（服务端对空数组是 400/1000） */
@@ -817,18 +839,24 @@ Page({
             wx.showToast({ title: '至少留一个宝宝', icon: 'none' });
             return;
         }
+        const next = this.data.draftChildren.map((child, i) => (
+            i === index ? Object.assign({}, child, { checked: nextChecked }) : child
+        ));
         this.setData({
-            draftChildren: this.data.draftChildren.map((child, i) => (
-                i === index ? Object.assign({}, child, { checked: nextChecked }) : child
-            )),
+            draftChildren: next,
+            draftPrimaryId: this.draftPrimaryChildId(next),
         });
     },
 
-    /** 编辑态勾选的宝宝 id（家庭宝宝顺序） */
+    /** 编辑态勾选的宝宝 id（主宝宝在前，其余按家庭顺序；服务端以 childIds[0] 为主归属） */
     draftChildIds() {
-        return this.data.draftChildren
-            .filter((child) => child.checked)
-            .map((child) => child.id);
+        const checked = this.data.draftChildren.filter((child) => child.checked);
+        const primaryId = this.draftPrimaryChildId(this.data.draftChildren);
+        const primary = checked.find((child) => child.id === primaryId);
+        const ordered = primary
+            ? [primary].concat(checked.filter((child) => child.id !== primaryId))
+            : checked;
+        return ordered.map((child) => child.id);
     },
 
     /** 勾选集合与进编辑态时不同（不看顺序）才算改过关联 */
@@ -879,6 +907,7 @@ Page({
             draftTimeIndex: [],
             draftLocation: null,
             draftChildren: [],
+            draftPrimaryId: null,
             editImages: [],
         });
     },
@@ -1256,6 +1285,7 @@ Page({
                 draftTimeIndex: [],
                 draftLocation: null,
                 draftChildren: [],
+                draftPrimaryId: null,
                 editImages: [],
             });
             // 改完（含换图）要重新审核：通过→别人也能看到；审核中/未通过→只有自己看得到

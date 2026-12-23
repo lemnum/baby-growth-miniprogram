@@ -333,6 +333,14 @@
     color: #333333;
 }
 
+.picker-hint {
+    display: block;
+    margin: -12rpx 0 20rpx;
+    font-size: 22rpx;
+    line-height: 1.5;
+    color: #999999;
+}
+
 .picker-row {
     display: flex;
     align-items: center;
@@ -344,6 +352,23 @@
 
 .picker-row-active {
     background: #fff6f5;
+}
+
+.picker-name-wrap {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.picker-primary {
+    flex: none;
+    margin-left: 12rpx;
+    padding: 2rpx 12rpx;
+    border-radius: 999rpx;
+    background: #ff8a4c;
+    font-size: 20rpx;
+    line-height: 1.6;
+    color: #ffffff;
 }
 
 .picker-name {

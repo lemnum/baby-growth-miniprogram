@@ -373,6 +373,8 @@
 }
 
 .edit-kid {
+    display: inline-flex;
+    align-items: center;
     margin: 0 12rpx 12rpx 0;
     padding: 6rpx 20rpx;
     border: 1rpx solid #eeeeee;
@@ -380,6 +382,17 @@
     background: #ffffff;
     font-size: 24rpx;
     color: #666666;
+}
+
+/* 主宝宝角标：编辑改关联时原主宝宝仍勾选就一直保持，取消勾选后才换人 */
+.edit-kid-main {
+    margin-left: 6rpx;
+    padding: 0 8rpx;
+    border-radius: 999rpx;
+    background: #ff8a4c;
+    font-size: 18rpx;
+    line-height: 1.6;
+    color: #ffffff;
 }
 
 .edit-kid-on {
