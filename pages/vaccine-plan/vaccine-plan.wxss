@@ -169,6 +169,25 @@
     color: #aaaaaa;
 }
 
+/* 备注：默认只占一行（超出省略），点开后才按全文换行，下面元素自然下移 */
+.dose-note {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    overflow: hidden;
+    margin-top: 8rpx;
+    font-size: 22rpx;
+    line-height: 1.6;
+    color: #999999;
+    word-break: break-all;
+}
+
+.dose-note-open {
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
+}
+
 .status {
     flex: none;
     min-width: 120rpx;

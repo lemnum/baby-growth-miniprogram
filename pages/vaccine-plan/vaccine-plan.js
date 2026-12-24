@@ -140,6 +140,21 @@ Page({
         });
     },
 
+    /**
+     * 点备注行：单行截断 ↔ 全文展开。
+     *
+     * 只翻这一剂的 `expanded`：每剂展开互不影响，且展开后是普通文档流撑高，
+     * 下面的元素随之整体下移，不需要手工算位置。下拉刷新重拉后回到收起态。
+     */
+    onToggleNote(event) {
+        const index = Number(event.currentTarget.dataset.index);
+        const dose = this.data.planDoses[index];
+        if (!Number.isFinite(index) || !dose || !dose.note) {
+            return;
+        }
+        this.setData({ [`planDoses[${index}].expanded`]: !dose.expanded });
+    },
+
     onRetry() {
         this.bootstrap();
     },
@@ -216,6 +231,8 @@ function decorateDose(item, birthday) {
         groupTitle: item.groupTitle || '',
         dateText,
         ageText: ages.filter(Boolean).join(' · ') || '—',
+        note: item.note || '',
+        expanded: false,
         statusText,
         statusClass,
         isFree: item.isFree === undefined ? null : item.isFree,

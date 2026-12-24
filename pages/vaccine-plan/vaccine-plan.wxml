@@ -35,6 +35,15 @@
                     <text class="dose-date">{{item.dateText}}</text>
                     <text class="dose-age">{{item.ageText}}</text>
                 </view>
+                <!-- 备注默认单行截断，点一下展开全文（下方元素随文档流下移），再点收回一行 -->
+                <view
+                    wx:if="{{item.note}}"
+                    class="dose-note {{item.expanded ? 'dose-note-open' : ''}}"
+                    data-index="{{index}}"
+                    bindtap="onToggleNote"
+                >
+                    <text class="dose-note-text">备注：{{item.note}}</text>
+                </view>
             </view>
             <text wx:if="{{custom}}" class="card-tip">自定义疫苗没有目录简介，这里只列出计划中每一剂的时间与对应年龄。</text>
         </view>
