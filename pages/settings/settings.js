@@ -50,6 +50,10 @@ Page({
     },
 
     pushStatus(item) {
+        // 未配置模板的场景不弹授权，不能误导用户「点下方按钮补充」
+        if (item.configured === false) {
+            return '暂未开放';
+        }
         return item.remaining > 0
             ? `还可收 ${item.remaining} 条`
             : '次数已用完，点下方按钮补充';
@@ -57,14 +61,24 @@ Page({
 
     async loadPushSettings() {
         // 预取模板 ID：授权点击时必须同步调 wx.requestSubscribeMessage，不能临时联网
-        notify.loadTemplates().catch(() => {});
+        const templatesPromise = notify.loadTemplates().catch(() => []);
         try {
-            const data = await notify.preferences();
-            const items = (data.items || []).map((item) => ({
-                ...item,
-                label: this.pushLabel(item.sceneKey),
-                statusText: this.pushStatus(item),
-            }));
+            const [data, templates] = await Promise.all([notify.preferences(), templatesPromise]);
+            const configured = {};
+            (templates || []).forEach((t) => {
+                if (t && t.tmplId && t.sceneKey) {
+                    configured[t.sceneKey] = true;
+                }
+            });
+            const items = (data.items || []).map((item) => {
+                const row = {
+                    ...item,
+                    configured: !!configured[item.sceneKey],
+                    label: this.pushLabel(item.sceneKey),
+                };
+                row.statusText = this.pushStatus(row);
+                return row;
+            });
             this.setData({ pushItems: items, pushError: '' });
         } catch (err) {
             this.setData({
@@ -88,13 +102,19 @@ Page({
         const next = this.data.pushItems.map((it, i) => i === index ? { ...it, enabled } : it);
         this.setData({ pushItems: next, pushBusy: true });
         try {
+            const configuredByScene = {};
+            this.data.pushItems.forEach((it) => { configuredByScene[it.sceneKey] = it.configured; });
             const data = await notify.updateSwitches(
                 this.data.pushItems.map((it) => ({ sceneKey: it.sceneKey, enabled: it.enabled })));
-            this.setData({ pushItems: (data.items || []).map((it) => ({
-                ...it,
-                label: this.pushLabel(it.sceneKey),
-                statusText: this.pushStatus(it),
-            })) });
+            this.setData({ pushItems: (data.items || []).map((it) => {
+                const row = {
+                    ...it,
+                    configured: configuredByScene[it.sceneKey],
+                    label: this.pushLabel(it.sceneKey),
+                };
+                row.statusText = this.pushStatus(row);
+                return row;
+            }) });
         } catch (err) {
             // 回滚这一行的开关：写失败就别让界面显示一个没生效的开关
             this.setData({ pushItems: this.data.pushItems.map((it, i) => i === index ? { ...it, enabled: !enabled } : it) });
