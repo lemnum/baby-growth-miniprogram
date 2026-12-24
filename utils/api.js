@@ -876,11 +876,17 @@ function setMemberRemark(familyId, memberId, remark) {
  *
  * 三种标识的可用性不同：手机号允许预邀请（对方没注册也能发）；用户名与邮箱必须已存在，
  * 否则 400/1020。所以前端在 `username`/`email` 上要给出"对方得先有账号"的提示。
+ *
+ * `remark` 可选：创建者顺手写的成员备注（只有创建者可见，空白等于不填，最长 20 字）；
+ * 对方接受邀请时由服务端写入新成员行，前端不要自己再调一次写备注接口。
  */
-function invite(familyId, { inviteeType, inviteeValue, presetRole, childId }) {
+function invite(familyId, { inviteeType, inviteeValue, presetRole, childId, remark }) {
     const data = { inviteeType, inviteeValue, presetRole };
     if (childId != null) {
         data.childId = childId;
+    }
+    if (remark) {
+        data.remark = remark;
     }
     return call({ url: `/families/${familyId}/invites`, method: 'POST', data });
 }

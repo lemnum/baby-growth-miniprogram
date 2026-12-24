@@ -262,6 +262,9 @@ miniprogram/
   `PUT /families/{id}/members/{memberId}/remark`，**空串 = 清除**。称谓
   （`family_member_child_relation.relation`，爸爸/妈妈/外婆）是全家可见的、按宝宝存的，
   别拿备注去顶替它，也别把备注画到日记或评论上。
+  **邀请时可以预填成员备注**（`POST /families/{id}/invites` 的 `remark`，同一套 20 字 / 空白归一为 null 口径），
+  对方接受时服务端写入新成员行；`GET /api/invites/pending`（被邀请人视角）的 `remark` 恒为 `null`，
+  邀请页「已发出」列表才展示它。前端不需要也不应该在接受后再手动调一次写备注接口。
 - **称谓只有创建者能改**（含自己那条）：编辑页的称谓区 `wx:if="{{canEdit && isOwner}}"`，
   `isOwner` 从 `relations` 里自己那行的 `isOwner` 推（不能拿 `canDelete` 顶，待删除时它是 false）。
   服务端 `setRelation` 与 `relations[].editable` 同一个口径，家长改自己那条也回 `403/3007`。

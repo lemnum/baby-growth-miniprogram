@@ -57,6 +57,9 @@ Page({
         roles: ROLES,
         role: ROLES[0].value,
 
+        /* 顺手写的成员备注（可选，只有创建者可见）：对方接受时写入成员行，最长 20 字 */
+        remark: '',
+
         children: [],
         childIndex: 0,
 
@@ -106,6 +109,8 @@ Page({
                 typeLabel: typeLabel(item.inviteeType),
                 roleText: roleLabel(item.presetRole),
                 childName: item.childName || '',
+                // 备注只有创建者视角拿得到（invite 页本来就只给创建者进），被邀请人那侧恒为 null
+                remark: item.remark || '',
                 outcome: item.outcome,
                 outcomeText: OUTCOME_TEXT[item.outcome] || item.outcome,
                 // 等着的看"还剩几天"，已回执的看"什么时候"——两种时间口径不能混用
@@ -133,6 +138,10 @@ Page({
         this.setData({ value: event.detail.value });
     },
 
+    onInputRemark(event) {
+        this.setData({ remark: event.detail.value });
+    },
+
     onPickRole(event) {
         this.setData({ role: event.currentTarget.dataset.role });
     },
@@ -142,13 +151,19 @@ Page({
     },
 
     async onSubmit() {
-        const { familyId, types, typeIndex, value, role, children, childIndex, submitting } = this.data;
+        const { familyId, types, typeIndex, value, role, children, childIndex, remark, submitting } = this.data;
         if (submitting) {
             return;
         }
         const trimmed = (value || '').trim();
         if (!trimmed) {
             wx.showToast({ title: '请填写被邀请人', icon: 'none' });
+            return;
+        }
+        // 备注与成员页同一口径：trim 后最长 20 字，空白 = 不设备注（后端也会再校验一次）
+        const trimmedRemark = (remark || '').trim();
+        if (trimmedRemark.length > 20) {
+            wx.showToast({ title: '备注最多 20 个字', icon: 'none' });
             return;
         }
         if (role === 'kid' && children.length === 0) {
@@ -161,6 +176,9 @@ Page({
             inviteeValue: trimmed,
             presetRole: role,
         };
+        if (trimmedRemark) {
+            payload.remark = trimmedRemark;
+        }
         // parent 邀请不能带 childId：后端会按 400/1021 拒绝，前端别自己造这个错
         if (role === 'kid') {
             const child = children[childIndex];
@@ -176,7 +194,7 @@ Page({
         try {
             await api.invite(familyId, payload);
             wx.hideLoading();
-            this.setData({ value: '' });
+            this.setData({ value: '', remark: '' });
             // 说清"对方看不到通知"——没有推送，这是产品上明写的缺口
             wx.showModal({
                 title: '邀请已发出',

@@ -55,6 +55,20 @@
                 <text wx:else class="field-hint field-warn">还没有宝宝档案，先去首页添加一个才能邀请小孩</text>
             </block>
 
+            <!-- 备注可选：只有创建者看得到，对方接受后自动成为他的成员备注 -->
+            <view class="field">
+                <text class="field-label">备注（可选）</text>
+                <input
+                    class="input"
+                    value="{{remark}}"
+                    maxlength="20"
+                    placeholder="只有你能看到，如「外婆」"
+                    placeholder-class="input-placeholder"
+                    bindinput="onInputRemark"
+                />
+            </view>
+            <text class="field-hint">方便你在成员列表里认出他；对方接受后自动保存，最多 20 个字</text>
+
             <view class="submit" bindtap="onSubmit">发出邀请</view>
         </view>
 
@@ -65,6 +79,7 @@
                 <view class="row-body">
                     <text class="row-value">{{item.value}}</text>
                     <text class="row-meta">{{item.typeLabel}} · {{item.roleText}}{{item.childName ? ' · ' + item.childName : ''}} · {{item.timeText}}</text>
+                    <text wx:if="{{item.remark}}" class="row-meta">备注：{{item.remark}}</text>
                 </view>
                 <view class="row-action" data-id="{{item.id}}" bindtap="onRevoke">撤销</view>
             </view>
@@ -82,6 +97,7 @@
                         <text class="badge badge-{{item.outcome}}">{{item.outcomeText}}</text>
                     </view>
                     <text class="row-meta">{{item.typeLabel}} · {{item.roleText}}{{item.childName ? ' · ' + item.childName : ''}} · {{item.timeText}}</text>
+                    <text wx:if="{{item.remark}}" class="row-meta">备注：{{item.remark}}</text>
                 </view>
             </view>
         </view>
