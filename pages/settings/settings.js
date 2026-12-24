@@ -1,11 +1,11 @@
 const layout = require('../../utils/home-layout');
 const notify = require('../../utils/notification');
 
-/**
- * 设置页：显示（首页布局）与推送（新日记提醒 / 互动汇总 / 补充次数）。
- *
- * 单独成页，让「我的」只保留一个「设置」入口；两个标签页内切换，不新增 tabBar。
- */
+    /**
+     * 设置页：显示（首页布局）与推送（新日记提醒 / 互动汇总 / 疫苗接种提醒 / 补充次数）。
+     *
+     * 单独成页，让「我的」只保留一个「设置」入口；两个标签页内切换，不新增 tabBar。
+     */
 Page({
     data: {
         /** display（显示）/ push（推送） */
@@ -45,7 +45,8 @@ Page({
     /** 推送场景的展示文案（服务端只给 sceneKey，文案在前端，便于按长辈口径调） */
     pushLabel(sceneKey) {
         return sceneKey === notify.SCENE_DIARY ? '家人新日记'
-            : sceneKey === notify.SCENE_DIGEST ? '赞和评论汇总' : sceneKey;
+            : sceneKey === notify.SCENE_DIGEST ? '赞和评论汇总'
+                : sceneKey === notify.SCENE_VACCINATION ? '疫苗接种前提醒' : sceneKey;
     },
 
     pushStatus(item) {

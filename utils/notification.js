@@ -12,6 +12,7 @@ const demo = require('./demo');
 const CHANNEL = 'miniapp_subscribe';
 const SCENE_DIARY = 'diary_published';
 const SCENE_DIGEST = 'interaction_digest';
+const SCENE_VACCINATION = 'vaccination_reminder';
 /** 与服务端 NotificationSettingsService.MAX_CREDIT 对齐：微信侧上限 50 次，满了不必再劝授权 */
 const MAX_CREDIT = 50;
 /** 偏好/模板缓存有效期：日常操作前不必每次都问服务端，避免每次切页都写一次 binding */
@@ -331,6 +332,7 @@ module.exports = {
     CHANNEL,
     SCENE_DIARY,
     SCENE_DIGEST,
+    SCENE_VACCINATION,
     currentContext,
     preferences,
     updateSwitches,

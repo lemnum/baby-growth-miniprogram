@@ -19,6 +19,7 @@
  */
 const api = require('../../utils/api');
 const demo = require('../../utils/demo');
+const notify = require('../../utils/notification');
 
 const STATUS_PENDING = 'pending';
 const STATUS_DONE = 'done';
@@ -211,8 +212,10 @@ Page({
 
     // ------------------------------------------------------------------ 定位与回到顶部
 
-    /** 点概览卡右侧「下次接种」：滚到那一剂 */
+    /** 点概览卡右侧「下次接种」：顺手补充订阅次数，再滚到那一剂 */
     onJumpNext() {
+        // 用户点击同步栈里拉起订阅授权；失败静默，不影响滚动定位
+        notify.accrueFromAction();
         const itemId = this.data.nextItemId;
         if (!itemId) {
             // 没有下一针（已全部完成 / 都没定日子）：点了不该毫无反应，但也没有可滚的目标

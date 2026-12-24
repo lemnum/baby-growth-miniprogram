@@ -20,7 +20,7 @@
         <view class="page-hint">首页布局只保存在这台手机上，切换家庭不会重置。</view>
     </block>
 
-    <!-- 推送：两个开关 + 授权按钮 + 剩余次数状态 -->
+    <!-- 推送：场景开关 + 授权按钮 + 剩余次数状态 -->
     <block wx:else>
         <view class="group">
             <view wx:if="{{pushError}}" class="row" bindtap="loadPushSettings">
@@ -40,7 +40,7 @@
                         bindchange="onTogglePush" color="#ff7043" />
             </view>
         </view>
-        <view class="push-hint">微信规定一次授权只能发一条。打开开关后，日常点赞、评论、发日记时也会顺便弹出授权补充次数；多按几次就能攒起来。</view>
+        <view class="push-hint">微信规定一次授权只能发一条。打开开关后，日常点赞、评论、发日记、查看接种表时也会顺便弹出授权补充次数；多按几次就能攒起来。</view>
         <button class="push-grant-btn" loading="{{pushBusy}}" bindtap="onGrantPush">
             开启 / 补充通知次数
         </button>
