@@ -16,13 +16,13 @@
 
 .state-icon {
     margin-bottom: 24rpx;
-    font-size: 64rpx;
+    font-size: 72rpx;
     line-height: 1.2;
     color: #ffb27d;
 }
 
 .state-title {
-    font-size: 30rpx;
+    font-size: 36rpx;
     font-weight: 600;
     color: #333333;
     text-align: center;
@@ -33,7 +33,7 @@
     padding: 18rpx 56rpx;
     border-radius: 999rpx;
     background: #ff8a4c;
-    font-size: 28rpx;
+    font-size: 34rpx;
     color: #ffffff;
 }
 
@@ -43,7 +43,7 @@
 
 .head-name {
     display: block;
-    font-size: 38rpx;
+    font-size: 46rpx;
     font-weight: 600;
     color: #333333;
 }
@@ -51,9 +51,9 @@
 .head-summary {
     display: block;
     margin-top: 10rpx;
-    font-size: 24rpx;
+    font-size: 30rpx;
     line-height: 1.6;
-    color: #888888;
+    color: #666666;
 }
 
 .card {
@@ -65,7 +65,7 @@
 
 .card-title {
     display: block;
-    font-size: 28rpx;
+    font-size: 34rpx;
     font-weight: 600;
     color: #333333;
 }
@@ -73,9 +73,9 @@
 .card-text {
     display: block;
     margin-top: 12rpx;
-    font-size: 24rpx;
+    font-size: 30rpx;
     line-height: 1.7;
-    color: #666666;
+    color: #444444;
 }
 
 .card-text.pre {
@@ -106,7 +106,7 @@
 
 .vaccine-name {
     display: block;
-    font-size: 26rpx;
+    font-size: 32rpx;
     line-height: 1.5;
     color: #333333;
 }
@@ -122,8 +122,8 @@
     padding: 2rpx 12rpx;
     border: 1rpx solid #e5e5e5;
     border-radius: 999rpx;
-    font-size: 20rpx;
-    color: #888888;
+    font-size: 24rpx;
+    color: #666666;
 }
 
 .tag-free {
@@ -147,7 +147,7 @@
 .vaccine-arrow {
     flex: none;
     margin-left: 12rpx;
-    font-size: 32rpx;
+    font-size: 38rpx;
     line-height: 1;
     color: #cccccc;
 }
@@ -155,16 +155,16 @@
 .source-note {
     display: block;
     margin: 24rpx 40rpx 0;
-    font-size: 20rpx;
+    font-size: 24rpx;
     line-height: 1.6;
-    color: #b5b5b5;
+    color: #888888;
 }
 
 .foot-note {
     display: block;
     padding: 16rpx 40rpx 0;
-    font-size: 20rpx;
+    font-size: 24rpx;
     line-height: 1.6;
-    color: #c0c0c0;
+    color: #999999;
     text-align: center;
 }

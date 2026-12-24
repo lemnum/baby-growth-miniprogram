@@ -11,7 +11,7 @@ page {
     border-radius: 16rpx;
     background: #fff7ef;
     border: 1rpx solid #ffe0c7;
-    font-size: 22rpx;
+    font-size: 26rpx;
     line-height: 1.5;
     color: #c8642a;
 }

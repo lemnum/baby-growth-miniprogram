@@ -16,13 +16,13 @@
 
 .state-icon {
     margin-bottom: 24rpx;
-    font-size: 64rpx;
+    font-size: 72rpx;
     line-height: 1.2;
     color: #ffb27d;
 }
 
 .state-title {
-    font-size: 30rpx;
+    font-size: 36rpx;
     font-weight: 600;
     color: #333333;
     text-align: center;
@@ -33,7 +33,7 @@
     padding: 18rpx 56rpx;
     border-radius: 999rpx;
     background: #ff8a4c;
-    font-size: 28rpx;
+    font-size: 34rpx;
     color: #ffffff;
 }
 
@@ -54,14 +54,14 @@
 
 .head-name {
     margin-right: 16rpx;
-    font-size: 34rpx;
+    font-size: 38rpx;
     font-weight: 600;
     color: #333333;
 }
 
 .head-birth {
-    font-size: 24rpx;
-    color: #aaaaaa;
+    font-size: 30rpx;
+    color: #777777;
 }
 
 .head-add {
@@ -69,7 +69,7 @@
     padding: 10rpx 24rpx;
     border-radius: 999rpx;
     background: #ff8a4c;
-    font-size: 24rpx;
+    font-size: 30rpx;
     color: #ffffff;
 }
 
@@ -103,14 +103,14 @@
 }
 
 .overview-num {
-    font-size: 32rpx;
+    font-size: 38rpx;
     font-weight: 600;
     color: #333333;
 }
 
 .overview-total {
     margin-left: 6rpx;
-    font-size: 24rpx;
+    font-size: 30rpx;
     color: #9a8477;
 }
 
@@ -130,7 +130,7 @@
 
 .overview-overdue {
     margin-top: 10rpx;
-    font-size: 22rpx;
+    font-size: 26rpx;
     color: #e05a5a;
 }
 
@@ -146,13 +146,13 @@
 }
 
 .overview-label {
-    font-size: 20rpx;
+    font-size: 24rpx;
     color: #9a8477;
 }
 
 .overview-next {
     margin-top: 6rpx;
-    font-size: 26rpx;
+    font-size: 32rpx;
     font-weight: 600;
     color: #333333;
     text-align: right;
@@ -160,7 +160,7 @@
 
 .overview-date {
     margin-top: 4rpx;
-    font-size: 22rpx;
+    font-size: 26rpx;
     color: #9a8477;
 }
 
@@ -172,7 +172,7 @@
 
 .overview-jump {
     margin-left: 4rpx;
-    font-size: 26rpx;
+    font-size: 32rpx;
     line-height: 1;
     color: #ff8a4c;
 }
@@ -191,7 +191,7 @@
     height: 80rpx;
     border-radius: 50%;
     background: rgba(0, 0, 0, 0.22);
-    font-size: 36rpx;
+    font-size: 40rpx;
     line-height: 76rpx;
     text-align: center;
     color: #ffffff;
@@ -207,8 +207,8 @@
 }
 
 .toggle-text {
-    font-size: 24rpx;
-    color: #999999;
+    font-size: 30rpx;
+    color: #666666;
 }
 
 .toggle {
@@ -283,9 +283,9 @@
 }
 
 .stage-label {
-    font-size: 26rpx;
+    font-size: 32rpx;
     font-weight: 600;
-    color: #666666;
+    color: #444444;
 }
 
 .stage-body {
@@ -315,7 +315,7 @@
 
 .card-title {
     overflow: hidden;
-    font-size: 32rpx;
+    font-size: 38rpx;
     font-weight: 600;
     color: #333333;
     white-space: nowrap;
@@ -334,9 +334,9 @@
     padding: 6rpx 12rpx;
     border-radius: 999rpx;
     background: #f7f7f7;
-    font-size: 24rpx;
+    font-size: 30rpx;
     line-height: 1;
-    color: #999999;
+    color: #666666;
 }
 
 .card-tags {
@@ -351,8 +351,8 @@
     padding: 2rpx 12rpx;
     border: 1rpx solid #e5e5e5;
     border-radius: 999rpx;
-    font-size: 20rpx;
-    color: #888888;
+    font-size: 24rpx;
+    color: #666666;
 }
 
 .tag-free {
@@ -370,19 +370,19 @@
 .tag-custom {
     border-color: transparent;
     background: #f2f2f2;
-    color: #999999;
+    color: #666666;
 }
 
 .tag-group {
     border-color: transparent;
     background: #f2f2f2;
-    color: #999999;
+    color: #666666;
 }
 
 .tag-skip {
     border-color: transparent;
     background: #f2f2f2;
-    color: #999999;
+    color: #666666;
     font-style: italic;
 }
 
@@ -394,8 +394,8 @@
 }
 
 .card-date {
-    font-size: 24rpx;
-    color: #999999;
+    font-size: 30rpx;
+    color: #666666;
 }
 
 .card-date-overdue {
@@ -405,8 +405,8 @@
 .card-hint {
     flex: none;
     margin-left: 12rpx;
-    font-size: 22rpx;
-    color: #bbbbbb;
+    font-size: 26rpx;
+    color: #888888;
 }
 
 /* 六态按钮：描边色与字色成对，避免出现"灰底橙字"这种看不出状态的组合 */
@@ -416,8 +416,8 @@
     padding: 8rpx 0;
     border: 1rpx solid #dddddd;
     border-radius: 999rpx;
-    font-size: 22rpx;
-    color: #666666;
+    font-size: 26rpx;
+    color: #444444;
     text-align: center;
 }
 
@@ -439,7 +439,7 @@
 
 .status-skip {
     border-color: #e5e5e5;
-    color: #999999;
+    color: #666666;
     font-style: italic;
 }
 
@@ -452,9 +452,9 @@
 .foot-note {
     display: block;
     padding: 24rpx 40rpx 0;
-    font-size: 20rpx;
+    font-size: 24rpx;
     line-height: 1.6;
-    color: #c0c0c0;
+    color: #999999;
     text-align: center;
 }
 
@@ -470,16 +470,16 @@
 
 .empty-title {
     display: block;
-    font-size: 28rpx;
+    font-size: 34rpx;
     color: #333333;
 }
 
 .empty-hint {
     display: block;
     margin: 12rpx 40rpx 0;
-    font-size: 24rpx;
+    font-size: 30rpx;
     line-height: 1.6;
-    color: #aaaaaa;
+    color: #777777;
 }
 
 .empty-button {
@@ -488,7 +488,7 @@
     padding: 18rpx 56rpx;
     border-radius: 999rpx;
     background: #ff8a4c;
-    font-size: 28rpx;
+    font-size: 34rpx;
     color: #ffffff;
 }
 
@@ -520,7 +520,7 @@
 
 .sheet-title {
     display: block;
-    font-size: 32rpx;
+    font-size: 38rpx;
     font-weight: 600;
     color: #333333;
 }
@@ -528,14 +528,14 @@
 .sheet-sub {
     display: block;
     margin-top: 8rpx;
-    font-size: 22rpx;
-    color: #aaaaaa;
+    font-size: 26rpx;
+    color: #777777;
 }
 
 .sheet-item {
     padding: 26rpx 0;
     border-top: 1rpx solid #f5f5f5;
-    font-size: 28rpx;
+    font-size: 34rpx;
     color: #333333;
     text-align: center;
 }
@@ -553,43 +553,43 @@
 
 .sheet-label {
     flex: none;
-    width: 140rpx;
-    font-size: 28rpx;
+    width: 170rpx;
+    font-size: 34rpx;
     color: #333333;
 }
 
 .sheet-value {
     flex: 1;
-    font-size: 28rpx;
-    color: #666666;
+    font-size: 34rpx;
+    color: #444444;
     text-align: right;
 }
 
 .sheet-input {
     flex: 1;
-    height: 44rpx;
-    font-size: 28rpx;
+    height: 56rpx;
+    font-size: 34rpx;
     color: #333333;
     text-align: right;
 }
 
 .sheet-placeholder {
-    font-size: 26rpx;
+    font-size: 32rpx;
     color: #cccccc;
 }
 
 .sheet-tip {
     display: block;
     padding: 20rpx 0 0;
-    font-size: 22rpx;
+    font-size: 26rpx;
     line-height: 1.6;
-    color: #bbbbbb;
+    color: #888888;
 }
 
 .sheet-error {
     display: block;
     padding: 16rpx 0 0;
-    font-size: 22rpx;
+    font-size: 26rpx;
     color: #e05a5a;
 }
 
@@ -606,7 +606,7 @@
     margin-right: 14rpx;
     border: 2rpx solid #dddddd;
     border-radius: 8rpx;
-    font-size: 24rpx;
+    font-size: 30rpx;
     line-height: 32rpx;
     color: #ffffff;
     text-align: center;
@@ -619,9 +619,9 @@
 
 .check-label {
     flex: 1;
-    font-size: 24rpx;
+    font-size: 30rpx;
     line-height: 1.5;
-    color: #666666;
+    color: #444444;
 }
 
 .sheet-save {
@@ -629,7 +629,7 @@
     padding: 24rpx;
     border-radius: 999rpx;
     background: #ff8a4c;
-    font-size: 30rpx;
+    font-size: 36rpx;
     color: #ffffff;
     text-align: center;
 }
@@ -641,15 +641,15 @@
 .sheet-cancel {
     margin-top: 8rpx;
     padding: 18rpx;
-    font-size: 26rpx;
-    color: #999999;
+    font-size: 32rpx;
+    color: #666666;
     text-align: center;
 }
 
 .chev {
     flex: none;
     margin-left: 8rpx;
-    font-size: 28rpx;
+    font-size: 34rpx;
     color: #cccccc;
 }
 
@@ -665,7 +665,7 @@
 
 .dialog-title {
     display: block;
-    font-size: 32rpx;
+    font-size: 38rpx;
     font-weight: 600;
     color: #333333;
 }
@@ -673,9 +673,9 @@
 .dialog-text {
     display: block;
     margin-top: 16rpx;
-    font-size: 26rpx;
+    font-size: 32rpx;
     line-height: 1.6;
-    color: #666666;
+    color: #444444;
 }
 
 .dialog-primary {
@@ -683,7 +683,7 @@
     padding: 22rpx;
     border-radius: 999rpx;
     background: #ff8a4c;
-    font-size: 28rpx;
+    font-size: 34rpx;
     color: #ffffff;
     text-align: center;
 }
@@ -691,7 +691,7 @@
 .dialog-cancel {
     margin-top: 16rpx;
     padding: 16rpx;
-    font-size: 26rpx;
-    color: #999999;
+    font-size: 32rpx;
+    color: #666666;
     text-align: center;
 }
