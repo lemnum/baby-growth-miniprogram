@@ -733,9 +733,17 @@ function vaccinationCatalog(familyId, childId, options) {
     });
 }
 
-/** 疫苗详情 → `{name, schemes[], preventDiseases, routeText, priceText, introText, contraText, disclaimer, ...}` */
+/** 疫苗详情 → `{name, schemes[], diseases[], contraindicationText, cautionText, adverseReactionText, catchupText, disclaimer, ...}` */
 function vaccinationDetail(familyId, childId, vaccineId) {
     return call({ url: vaccinePath(familyId, childId) + `/catalog/${vaccineId}` });
+}
+
+/**
+ * 疾病介绍 → `{diseaseId, name, summary, introText, preventionText, sourceNote, disclaimer, vaccines[]}`。
+ * `vaccines[]` 每项 `{vaccineId, code, name, category, added, groupCount}`，点一行回疫苗详情。
+ */
+function vaccinationDisease(familyId, childId, diseaseId) {
+    return call({ url: vaccinePath(familyId, childId) + `/diseases/${diseaseId}` });
 }
 
 /**
@@ -1274,6 +1282,7 @@ module.exports = {
     vaccinationSummary,
     vaccinationCatalog,
     vaccinationDetail,
+    vaccinationDisease,
     addVaccinePlan,
     addCustomVaccine,
     updateVaccination,

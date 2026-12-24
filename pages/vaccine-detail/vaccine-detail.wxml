@@ -81,18 +81,63 @@
             </view>
         </view>
 
+        <!-- 知识区：疫苗简介 / 注意事项 / 补种原则（无补种原则时不出现第三个页签） -->
         <view class="card">
-            <text class="card-title">疫苗简介</text>
-            <view class="kv"><text class="kv-k">预防疾病</text><text class="kv-v">{{detail.preventDiseases || '—'}}</text></view>
-            <view class="kv"><text class="kv-k">接种对象</text><text class="kv-v">{{detail.targetGroup || '—'}}</text></view>
-            <view class="kv"><text class="kv-k">接种途径</text><text class="kv-v">{{detail.routeText || '—'}}</text></view>
-            <view class="kv"><text class="kv-k">疫苗费用</text><text class="kv-v">{{detail.priceText || '—'}}</text></view>
-            <text wx:if="{{detail.introText}}" class="card-text">{{detail.introText}}</text>
-        </view>
+            <view class="tabs">
+                <view
+                    wx:for="{{tabs}}"
+                    wx:key="key"
+                    class="tab {{tab === item.key ? 'tab-active' : ''}}"
+                    data-key="{{item.key}}"
+                    bindtap="onSwitchTab"
+                >{{item.label}}</view>
+            </view>
 
-        <view wx:if="{{detail.contraText}}" class="card">
-            <text class="card-title">注意事项</text>
-            <text class="card-text">{{detail.contraText}}</text>
+            <block wx:if="{{tab === 'intro'}}">
+                <!-- 预防疾病：每种病一行，单击进入疾病介绍页 -->
+                <view class="know-title">预防疾病</view>
+                <view wx:if="{{detail.diseases.length}}" class="disease-list">
+                    <view
+                        wx:for="{{detail.diseases}}"
+                        wx:key="diseaseId"
+                        class="disease-row"
+                        data-id="{{item.diseaseId}}"
+                        bindtap="onOpenDisease"
+                    >
+                        <text class="disease-name">{{item.name}}</text>
+                        <text class="disease-arrow">›</text>
+                    </view>
+                </view>
+                <text wx:else class="card-text">{{detail.preventDiseases || '—'}}</text>
+                <view class="kv"><text class="kv-k">接种对象</text><text class="kv-v">{{detail.targetGroup || '—'}}</text></view>
+                <view class="kv"><text class="kv-k">接种途径</text><text class="kv-v">{{detail.routeText || '—'}}</text></view>
+                <view class="kv"><text class="kv-k">疫苗费用</text><text class="kv-v">{{detail.priceText || '—'}}</text></view>
+                <text wx:if="{{detail.introText}}" class="card-text pre">{{detail.introText}}</text>
+            </block>
+
+            <block wx:elif="{{tab === 'caution'}}">
+                <block wx:if="{{detail.contraindicationText || detail.cautionText || detail.adverseReactionText}}">
+                    <view wx:if="{{detail.contraindicationText}}" class="know-block">
+                        <text class="know-title">接种禁忌</text>
+                        <text class="card-text pre">{{detail.contraindicationText}}</text>
+                    </view>
+                    <view wx:if="{{detail.cautionText}}" class="know-block">
+                        <text class="know-title">其他注意事项</text>
+                        <text class="card-text pre">{{detail.cautionText}}</text>
+                    </view>
+                    <view wx:if="{{detail.adverseReactionText}}" class="know-block">
+                        <text class="know-title">不良反应</text>
+                        <text class="card-text pre">{{detail.adverseReactionText}}</text>
+                    </view>
+                </block>
+                <text wx:else class="card-text pre">{{detail.contraText || '—'}}</text>
+            </block>
+
+            <block wx:elif="{{tab === 'catchup'}}">
+                <text class="card-text pre">{{detail.catchupText}}</text>
+            </block>
+
+            <text wx:if="{{detail.sourceNote}}" class="source-note">内容依据：{{detail.sourceNote}}</text>
         </view>
 
         <text class="foot-note">{{detail.disclaimer}}</text>

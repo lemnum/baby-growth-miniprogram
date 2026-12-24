@@ -49,45 +49,90 @@
         </view>
 
         <block wx:if="{{vaccine}}">
+            <!-- 知识区：疫苗简介（含预防疾病行与国家推荐剂次）/ 注意事项 / 补种原则 -->
             <view class="card">
-                <text class="card-title">疫苗简介</text>
-                <view class="kv"><text class="kv-k">预防疾病</text><text class="kv-v">{{vaccine.preventDiseases || '—'}}</text></view>
-                <view class="kv"><text class="kv-k">接种对象</text><text class="kv-v">{{vaccine.targetGroup || '—'}}</text></view>
-                <view class="kv"><text class="kv-k">接种途径</text><text class="kv-v">{{vaccine.routeText || '—'}}</text></view>
-                <view class="kv"><text class="kv-k">疫苗费用</text><text class="kv-v">{{vaccine.priceText || '—'}}</text></view>
-                <text wx:if="{{vaccine.introText}}" class="card-text">{{vaccine.introText}}</text>
-            </view>
-
-            <view wx:if="{{vaccine.contraText}}" class="card">
-                <text class="card-title">注意事项</text>
-                <text class="card-text">{{vaccine.contraText}}</text>
-            </view>
-
-            <view wx:if="{{schemes.length > 0}}" class="card">
-                <text class="card-title">国家推荐的剂次时间</text>
-
-                <view wx:if="{{schemes.length > 1}}" class="schemes">
+                <view class="tabs">
                     <view
-                        wx:for="{{schemes}}"
-                        wx:key="schemeId"
-                        class="scheme {{schemeIndex === index ? 'scheme-active' : ''}}"
-                        data-index="{{index}}"
-                        bindtap="onSwitchScheme"
-                    >{{item.name}}</view>
+                        wx:for="{{tabs}}"
+                        wx:key="key"
+                        class="tab {{tab === item.key ? 'tab-active' : ''}}"
+                        data-key="{{item.key}}"
+                        bindtap="onSwitchTab"
+                    >{{item.label}}</view>
                 </view>
-                <view wx:if="{{scheme && scheme.descText}}" class="scheme-desc">{{scheme.descText}}</view>
 
-                <view class="rec-list">
-                    <view wx:for="{{scheme.doses}}" wx:key="doseNo" class="rec-row">
-                        <view class="rec-main">
-                            <text class="rec-dose">第{{item.doseNo}}剂</text>
-                            <text class="rec-age">{{item.ageLabel}}</text>
-                            <text class="rec-fee">{{item.isFree ? '免费' : '自费'}}</text>
+                <block wx:if="{{tab === 'intro'}}">
+                    <!-- 预防疾病：每种病一行，单击进入疾病介绍页 -->
+                    <view class="know-title">预防疾病</view>
+                    <view wx:if="{{vaccine.diseases.length}}" class="disease-list">
+                        <view
+                            wx:for="{{vaccine.diseases}}"
+                            wx:key="diseaseId"
+                            class="disease-row"
+                            data-id="{{item.diseaseId}}"
+                            bindtap="onOpenDisease"
+                        >
+                            <text class="disease-name">{{item.name}}</text>
+                            <text class="disease-arrow">›</text>
                         </view>
-                        <text wx:if="{{item.note}}" class="rec-note">{{item.note}}</text>
                     </view>
-                </view>
-                <text class="card-tip">推荐月龄来自国家免疫程序与疫苗说明书，各接种门诊可能按实际排针调整。</text>
+                    <text wx:else class="card-text">{{vaccine.preventDiseases || '—'}}</text>
+                    <view class="kv"><text class="kv-k">接种对象</text><text class="kv-v">{{vaccine.targetGroup || '—'}}</text></view>
+                    <view class="kv"><text class="kv-k">接种途径</text><text class="kv-v">{{vaccine.routeText || '—'}}</text></view>
+                    <view class="kv"><text class="kv-k">疫苗费用</text><text class="kv-v">{{vaccine.priceText || '—'}}</text></view>
+                    <text wx:if="{{vaccine.introText}}" class="card-text pre">{{vaccine.introText}}</text>
+
+                    <view wx:if="{{schemes.length > 0}}" class="rec-section">
+                        <text class="know-title">国家推荐的剂次时间</text>
+
+                        <view wx:if="{{schemes.length > 1}}" class="schemes">
+                            <view
+                                wx:for="{{schemes}}"
+                                wx:key="schemeId"
+                                class="scheme {{schemeIndex === index ? 'scheme-active' : ''}}"
+                                data-index="{{index}}"
+                                bindtap="onSwitchScheme"
+                            >{{item.name}}</view>
+                        </view>
+                        <view wx:if="{{scheme && scheme.descText}}" class="scheme-desc">{{scheme.descText}}</view>
+
+                        <view class="rec-list">
+                            <view wx:for="{{scheme.doses}}" wx:key="doseNo" class="rec-row">
+                                <view class="rec-main">
+                                    <text class="rec-dose">第{{item.doseNo}}剂</text>
+                                    <text class="rec-age">{{item.ageLabel}}</text>
+                                    <text class="rec-fee">{{item.isFree ? '免费' : '自费'}}</text>
+                                </view>
+                                <text wx:if="{{item.note}}" class="rec-note">{{item.note}}</text>
+                            </view>
+                        </view>
+                        <text class="card-tip">推荐月龄来自国家免疫程序与疫苗说明书，各接种门诊可能按实际排针调整。</text>
+                    </view>
+                </block>
+
+                <block wx:elif="{{tab === 'caution'}}">
+                    <block wx:if="{{vaccine.contraindicationText || vaccine.cautionText || vaccine.adverseReactionText}}">
+                        <view wx:if="{{vaccine.contraindicationText}}" class="know-block">
+                            <text class="know-title">接种禁忌</text>
+                            <text class="card-text pre">{{vaccine.contraindicationText}}</text>
+                        </view>
+                        <view wx:if="{{vaccine.cautionText}}" class="know-block">
+                            <text class="know-title">其他注意事项</text>
+                            <text class="card-text pre">{{vaccine.cautionText}}</text>
+                        </view>
+                        <view wx:if="{{vaccine.adverseReactionText}}" class="know-block">
+                            <text class="know-title">不良反应</text>
+                            <text class="card-text pre">{{vaccine.adverseReactionText}}</text>
+                        </view>
+                    </block>
+                    <text wx:else class="card-text pre">{{vaccine.contraText || '—'}}</text>
+                </block>
+
+                <block wx:elif="{{tab === 'catchup'}}">
+                    <text class="card-text pre">{{vaccine.catchupText}}</text>
+                </block>
+
+                <text wx:if="{{vaccine.sourceNote}}" class="source-note">内容依据：{{vaccine.sourceNote}}</text>
             </view>
 
             <text class="foot-note">{{vaccine.disclaimer}}</text>

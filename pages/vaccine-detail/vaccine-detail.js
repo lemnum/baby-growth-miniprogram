@@ -26,6 +26,10 @@ Page({
         schemeIndex: 0,
         scheme: null,
 
+        /** 知识区页签：疫苗简介 / 注意事项 / 补种原则（catchupText 为空时第三个不出现） */
+        tabs: [],
+        tab: 'intro',
+
         /** 起始剂次选项：每一项 `{value, label}` */
         starts: [],
         startIndex: 0,
@@ -67,17 +71,44 @@ Page({
                 index = 0;
             }
             const scheme = schemes[index] || null;
+            if (!Array.isArray(detail.diseases)) {
+                detail.diseases = [];
+            }
+            const tabs = buildTabs(detail);
             this.setData({
                 state: 'ready',
                 detail,
                 schemes,
                 schemeIndex: index,
                 scheme,
+                tabs,
+                tab: tabs.some((item) => item.key === this.data.tab) ? this.data.tab : 'intro',
                 ...this.startState(scheme, 0),
             });
         } catch (error) {
             this.setData({ state: 'error', errorText: error.message || '网络不太顺，请重试' });
         }
+    },
+
+    /** 知识区页签：只切当前页签，不重新请求 */
+    onSwitchTab(event) {
+        const key = event.currentTarget.dataset.key;
+        if (!key || key === this.data.tab) {
+            return;
+        }
+        this.setData({ tab: key });
+    },
+
+    /** 预防疾病行 → 疾病介绍页 */
+    onOpenDisease(event) {
+        const diseaseId = Number(event.currentTarget.dataset.id);
+        if (!diseaseId) {
+            return;
+        }
+        wx.navigateTo({
+            url: `/pages/disease-detail/disease-detail?familyId=${this.data.familyId}`
+                + `&childId=${this.data.childId}&diseaseId=${diseaseId}`,
+        });
     },
 
     /** 换方案要连起始剂次一起重置：不同方案的剂次数不同，留着旧的 k 会指到不存在的剂次 */
@@ -226,6 +257,18 @@ Page({
         });
     },
 });
+
+/** 疫苗知识页签：补种原则只在 catchupText 有值时出现（自费品种不显示，用户已确认隐藏） */
+function buildTabs(detail) {
+    const tabs = [
+        { key: 'intro', label: '疫苗简介' },
+        { key: 'caution', label: '注意事项' },
+    ];
+    if (detail && detail.catchupText) {
+        tabs.push({ key: 'catchup', label: '补种原则' });
+    }
+    return tabs;
+}
 
 /** 5021 的确认弹窗：把"已有几组、这次会新增什么"写清楚，否则用户点完不知道自己造出了什么 */
 function confirmDuplicate(error) {

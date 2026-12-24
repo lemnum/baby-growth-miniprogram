@@ -39,6 +39,10 @@ Page({
         schemeIndex: 0,
         scheme: null,
 
+        /** 知识区页签：疫苗简介 / 注意事项 / 补种原则（无补种原则时不出现第三个页签） */
+        tabs: [],
+        tab: 'intro',
+
         demoMode: false,
     },
 
@@ -103,6 +107,23 @@ Page({
                 schemeIndex = byUsed >= 0 ? byUsed : (byDefault >= 0 ? byDefault : 0);
             }
 
+            const vaccine = detail ? {
+                preventDiseases: detail.preventDiseases || '',
+                targetGroup: detail.targetGroup || '',
+                routeText: detail.routeText || '',
+                priceText: detail.priceText || '',
+                introText: detail.introText || '',
+                contraText: detail.contraText || '',
+                disclaimer: detail.disclaimer || '',
+                contraindicationText: detail.contraindicationText || '',
+                cautionText: detail.cautionText || '',
+                adverseReactionText: detail.adverseReactionText || '',
+                catchupText: detail.catchupText || '',
+                sourceNote: detail.sourceNote || '',
+                diseases: detail.diseases || [],
+            } : null;
+            const tabs = buildTabs(vaccine);
+
             this.setData({
                 state: 'ready',
                 title: first.vaccineName || first.customName || '疫苗',
@@ -111,15 +132,9 @@ Page({
                 isFree: first.isFree === undefined ? null : first.isFree,
                 custom: first.source === 'custom' || !first.vaccineId,
                 planDoses,
-                vaccine: detail ? {
-                    preventDiseases: detail.preventDiseases || '',
-                    targetGroup: detail.targetGroup || '',
-                    routeText: detail.routeText || '',
-                    priceText: detail.priceText || '',
-                    introText: detail.introText || '',
-                    contraText: detail.contraText || '',
-                    disclaimer: detail.disclaimer || '',
-                } : null,
+                vaccine,
+                tabs,
+                tab: tabs.some((item) => item.key === this.data.tab) ? this.data.tab : 'intro',
                 schemes,
                 schemeIndex,
                 scheme: schemes[schemeIndex] || null,
@@ -157,6 +172,27 @@ Page({
 
     onRetry() {
         this.bootstrap();
+    },
+
+    /** 知识区页签：只切当前页签，不重新请求 */
+    onSwitchTab(event) {
+        const key = event.currentTarget.dataset.key;
+        if (!key || key === this.data.tab) {
+            return;
+        }
+        this.setData({ tab: key });
+    },
+
+    /** 预防疾病行 → 疾病介绍页 */
+    onOpenDisease(event) {
+        const diseaseId = Number(event.currentTarget.dataset.id);
+        if (!diseaseId) {
+            return;
+        }
+        wx.navigateTo({
+            url: `/pages/disease-detail/disease-detail?familyId=${this.data.familyId}`
+                + `&childId=${this.data.childId}&diseaseId=${diseaseId}`,
+        });
     },
 });
 
@@ -237,6 +273,21 @@ function decorateDose(item, birthday) {
         statusClass,
         isFree: item.isFree === undefined ? null : item.isFree,
     };
+}
+
+/** 疫苗知识页签：补种原则只在 catchupText 有值时出现（自费品种隐藏） */
+function buildTabs(vaccine) {
+    if (!vaccine) {
+        return [];
+    }
+    const tabs = [
+        { key: 'intro', label: '疫苗简介' },
+        { key: 'caution', label: '注意事项' },
+    ];
+    if (vaccine.catchupText) {
+        tabs.push({ key: 'catchup', label: '补种原则' });
+    }
+    return tabs;
 }
 
 /** 目录方案：把推荐月龄翻成家长读得懂的话，剂次按序号排稳 */

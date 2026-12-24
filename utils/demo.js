@@ -719,7 +719,12 @@ function vaccinationDetail(vaccineId) {
         priceText: '（示例）免疫规划疫苗，免费',
         introText: '这是示例疫苗说明文字：示例内容均为虚构，仅用于演示接种详情页的排版。',
         contraText: '（示例）接种前请如实告知健康状况，具体禁忌以说明书与接种医生意见为准。',
+        contraindicationText: '1．（示例）对疫苗成分严重过敏者。\n2．（示例）急性疾病或发热期暂缓接种。',
+        cautionText: '（示例）接种后现场留观30分钟；具体以接种门诊安排为准。',
+        adverseReactionText: '（示例）接种部位红肿、疼痛，一过性发热，多可自行缓解。',
+        catchupText: '（示例）未按程序完成接种者，应尽早补齐未完成剂次；示例内容不构成接种建议。',
         sourceNote: '示例数据',
+        diseases: [{ diseaseId: 9101, name: '（示例）相关传染病' }],
         schemes: [{
             schemeId: spec.schemeId,
             name: '示例免疫程序',
@@ -736,6 +741,26 @@ function vaccinationDetail(vaccineId) {
             groupCount: 0,
             groups: [],
         }],
+        disclaimer: '示例内容，不构成任何医疗建议；实际接种请以接种门诊安排为准。',
+    };
+}
+
+function vaccinationDisease(diseaseId) {
+    if (diseaseId !== 9101) {
+        return undefined;
+    }
+    return {
+        diseaseId: 9101,
+        code: 'demo_disease',
+        name: '（示例）相关传染病',
+        summary: '（示例）用于演示疾病介绍页的虚构疾病。',
+        introText: '这是示例疾病简介：示例内容均为虚构，仅用于演示疾病介绍页的排版与跳转。',
+        preventionText: '（示例）按时接种相应疫苗、注意日常卫生，可降低感染风险。',
+        sourceNote: '示例数据',
+        vaccines: [
+            { vaccineId: 501, code: 'demo_501', name: '乙肝疫苗', category: 'nepi', added: true, groupCount: 1 },
+            { vaccineId: 503, code: 'demo_503', name: '麻腮风疫苗', category: 'nepi', added: true, groupCount: 1 },
+        ],
         disclaimer: '示例内容，不构成任何医疗建议；实际接种请以接种门诊安排为准。',
     };
 }
@@ -840,6 +865,10 @@ function resolveGet(path, query) {
     match = /^\/families\/\d+\/children\/\d+\/vaccinations\/catalog\/(\d+)$/.exec(path);
     if (match) {
         return vaccinationDetail(Number(match[1]));
+    }
+    match = /^\/families\/\d+\/children\/\d+\/vaccinations\/diseases\/(\d+)$/.exec(path);
+    if (match) {
+        return vaccinationDisease(Number(match[1]));
     }
     return undefined;
 }

@@ -1,0 +1,57 @@
+<view class="page">
+    <view wx:if="{{state === 'loading'}}" class="state-box">
+        <view class="state-icon">· · ·</view>
+        <text class="state-title">正在读取疾病介绍</text>
+    </view>
+
+    <view wx:elif="{{state === 'error'}}" class="state-box">
+        <view class="state-icon">!</view>
+        <text class="state-title">{{errorText}}</text>
+        <view class="state-button" bindtap="onRetry">重试</view>
+    </view>
+
+    <block wx:else>
+        <view wx:if="{{demoMode}}" class="demo-tip">示例疾病介绍 · 内容均为虚构，不构成任何医疗建议</view>
+
+        <view class="head">
+            <text class="head-name">{{disease.name}}</text>
+            <text wx:if="{{disease.summary}}" class="head-summary">{{disease.summary}}</text>
+        </view>
+
+        <view wx:if="{{disease.introText}}" class="card">
+            <text class="card-title">疾病简介</text>
+            <text class="card-text pre">{{disease.introText}}</text>
+        </view>
+
+        <view wx:if="{{disease.preventionText}}" class="card">
+            <text class="card-title">如何预防</text>
+            <text class="card-text pre">{{disease.preventionText}}</text>
+        </view>
+
+        <view class="card">
+            <text class="card-title">可预防本病的疫苗</text>
+            <view wx:if="{{disease.vaccines.length}}" class="vaccine-list">
+                <view
+                    wx:for="{{disease.vaccines}}"
+                    wx:key="vaccineId"
+                    class="vaccine-row"
+                    data-id="{{item.vaccineId}}"
+                    bindtap="onOpenVaccine"
+                >
+                    <view class="vaccine-main">
+                        <text class="vaccine-name">{{item.name}}</text>
+                        <view class="vaccine-tags">
+                            <text class="tag {{item.category === 'nepi' ? 'tag-free' : 'tag-self'}}">{{item.category === 'nepi' ? '免疫规划' : '非免疫规划'}}</text>
+                            <text wx:if="{{item.added}}" class="tag tag-added">已在计划 · {{item.groupCount}} 组</text>
+                        </view>
+                    </view>
+                    <text class="vaccine-arrow">›</text>
+                </view>
+            </view>
+            <text wx:else class="card-text">暂时没有收录可预防本病的疫苗。</text>
+        </view>
+
+        <text wx:if="{{disease.sourceNote}}" class="source-note">内容依据：{{disease.sourceNote}}</text>
+        <text class="foot-note">{{disease.disclaimer}}</text>
+    </block>
+</view>

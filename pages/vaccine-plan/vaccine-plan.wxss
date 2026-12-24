@@ -314,6 +314,104 @@
     color: #aaaaaa;
 }
 
+/* ------------------------------------------------------------------ 知识区页签 */
+
+.tabs {
+    display: flex;
+    margin: -4rpx 0 8rpx;
+    border-bottom: 1rpx solid #f2f2f2;
+}
+
+.tab {
+    position: relative;
+    margin-right: 36rpx;
+    padding: 12rpx 0 18rpx;
+    font-size: 26rpx;
+    color: #999999;
+}
+
+.tab-active {
+    font-weight: 600;
+    color: #ff8a4c;
+}
+
+.tab-active::after {
+    position: absolute;
+    right: 0;
+    bottom: -1rpx;
+    left: 0;
+    height: 4rpx;
+    border-radius: 4rpx;
+    background: #ff8a4c;
+    content: '';
+}
+
+.know-title {
+    display: block;
+    margin-top: 18rpx;
+    font-size: 24rpx;
+    font-weight: 600;
+    color: #666666;
+}
+
+.know-block {
+    margin-top: 8rpx;
+}
+
+.know-block:first-child .know-title {
+    margin-top: 12rpx;
+}
+
+.card-text.pre {
+    white-space: pre-line;
+}
+
+.disease-list {
+    margin-top: 8rpx;
+}
+
+.disease-row {
+    display: flex;
+    align-items: center;
+    padding: 18rpx 0;
+    border-bottom: 1rpx solid #f7f7f7;
+}
+
+.disease-row:last-child {
+    border-bottom: none;
+}
+
+.disease-name {
+    flex: 1;
+    font-size: 26rpx;
+    line-height: 1.5;
+    color: #333333;
+}
+
+.disease-arrow {
+    flex: none;
+    margin-left: 12rpx;
+    font-size: 32rpx;
+    line-height: 1;
+    color: #cccccc;
+}
+
+.rec-section {
+    margin-top: 8rpx;
+    padding-top: 4rpx;
+    border-top: 1rpx solid #f5f5f5;
+}
+
+.source-note {
+    display: block;
+    margin-top: 24rpx;
+    padding-top: 16rpx;
+    border-top: 1rpx solid #f5f5f5;
+    font-size: 20rpx;
+    line-height: 1.6;
+    color: #b5b5b5;
+}
+
 .foot-note {
     display: block;
     padding: 28rpx 40rpx 0;

@@ -31,6 +31,7 @@
     "pages/vaccine-detail/vaccine-detail",
     "pages/vaccine-plan/vaccine-plan",
     "pages/vaccine-custom/vaccine-custom",
+    "pages/disease-detail/disease-detail",
     "pages/diary-search/diary-search",
     "pages/on-this-day/on-this-day",
     "pages/album-today/album-today",
